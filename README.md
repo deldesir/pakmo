@@ -7,7 +7,7 @@ Pakmo is a comprehensive eLearning platform designed to provide insightful analy
 ## Features Implemented
 
 *   **User Authentication & Roles:** Secure user registration and login, with distinct roles (Admin, Student, Teacher - though Teacher role not fully utilized yet).
-*   **Database Management:** Uses Flask-SQLAlchemy with PostgreSQL and Flask-Migrate for database schema management.
+*   **Database Management:** Uses Flask-SQLAlchemy with PostgreSQL and Flask-Migrate for database schema management. Default local setup simplified to SQLite.
 *   **Multi-language Support:** Internationalization using Flask-Babel, supporting English, French, Spanish, and Haitian Creole (via workaround).
 *   **CSV Data Imports:**
     *   User Import: Admins can import users from CSV files.
@@ -48,7 +48,7 @@ Pakmo is a comprehensive eLearning platform designed to provide insightful analy
 ## Technology Stack
 
 *   **Backend:** Python, Flask, Click (for CLI)
-*   **Database:** PostgreSQL (primary), SQLite (default for local dev if not using Docker)
+*   **Database:** PostgreSQL (for Docker/production), SQLite (default for non-Docker local setup)
 *   **ORM:** Flask-SQLAlchemy, Alembic (for migrations via Flask-Migrate)
 *   **Task Queue:** Celery
 *   **Message Broker/Result Backend:** Redis
@@ -66,11 +66,11 @@ Pakmo is a comprehensive eLearning platform designed to provide insightful analy
 
 *   **Common:** Git
 *   **For Non-Docker (Manual) Setup:**
-    *   Python 3.9+ (project tested with 3.9 in Docker, dev environment might use higher)
-    *   `pip` (Python package installer)
-    *   `venv` (for creating virtual environments)
-    *   PostgreSQL server installed and running.
-    *   Redis server installed and running.
+    *   Python 3.9+ (project tested with 3.9 in Docker, dev environment might use higher).
+    *   `pip` (Python package installer).
+    *   `venv` (for creating virtual environments).
+    *   **Database:** By default, this setup uses SQLite, which requires no separate server installation. The database file will be created automatically in an `instance` folder at the project root. If you prefer to use PostgreSQL (for a setup closer to production), you will need a PostgreSQL server installed and running (see 'Advanced Non-Docker: Using PostgreSQL' section below).
+    *   **Redis Server:** A Redis server is required for Celery task processing (e.g., CSV imports). Ensure it's installed and running.
 *   **For Docker-Based Setup:**
     *   Docker Desktop (Windows/Mac) or Docker Engine & Docker Compose (Linux).
 
@@ -92,20 +92,15 @@ cd <project_directory_name>
     *   `FLASK_APP`: Should be `wsgi:app`.
     *   `FLASK_ENV`: Set to `development` for development features (like debug mode).
     *   `DEBUG`: Set to `True` for development.
-    *   **Database (PostgreSQL):**
-        *   For **Docker setup**, these usually point to service names and values from `.env.example`:
-            *   `DATABASE_URL=postgresql://course_user:course_password@db:5432/course_db`
-            *   `POSTGRES_USER=course_user`
-            *   `POSTGRES_PASSWORD=course_password`
-            *   `POSTGRES_DB=course_db`
-        *   For **Non-Docker setup**, change `db` to `localhost` or your DB host, and update credentials:
-            *   `DATABASE_URL=postgresql://your_local_user:your_local_password@localhost:5432/your_local_db_name`
-    *   **Redis:**
-        *   For **Docker setup**: `REDIS_URL=redis://redis:6379/0` (service name `redis`)
-        *   For **Non-Docker setup**: `REDIS_URL=redis://localhost:6379/0`
-    *   **Celery:**
-        *   `CELERY_BROKER_URL=redis://redis:6379/0`
-        *   `CELERY_RESULT_BACKEND=redis://redis:6379/0`
+    *   **`DATABASE_URL`**: Defines the connection string for your database.
+        *   For **Docker setup**, this points to the PostgreSQL service: `DATABASE_URL=postgresql://course_user:course_password@db:5432/course_db` (ensure `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` in `.env` match these).
+        *   For **Non-Docker setup using the default SQLite database**, you can **remove or comment out this line** in your `.env` file. The application will then automatically create and use `pakmo_app.db` in an `instance` folder at the project root.
+        *   For **Non-Docker setup using PostgreSQL**, ensure this line is present and correctly points to your local PostgreSQL server (e.g., `DATABASE_URL=postgresql://your_local_user:your_local_password@localhost:5432/your_local_db_name`).
+    *   **Redis (`REDIS_URL`):**
+        *   For **Docker setup**: `REDIS_URL=redis://redis:6379/0` (service name `redis`).
+        *   For **Non-Docker setup**: `REDIS_URL=redis://localhost:6379/0` (ensure your local Redis is running).
+    *   **Celery (`CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`):**
+        *   These typically use the same value as `REDIS_URL`.
     *   `APP_LOGO_PATH_FOR_REPORTS`: Optional path to a logo file for reports.
 
 ### 3. Option A: Docker-Based Setup (Recommended)
@@ -151,6 +146,10 @@ This is the easiest way to get all services (app, database, redis, celery worker
 
 ### 4. Option B: Non-Docker Setup (Manual / Traditional)
 
+*   **Prerequisites Review:**
+    *   Ensure Python 3.9+ and `pip`/`venv` are installed.
+    *   **Database:** By default, SQLite will be used. No separate DB server installation is needed for this default.
+    *   **Redis:** Ensure a Redis server is installed and running locally for Celery task processing. (e.g., `sudo apt install redis-server` or via Homebrew on macOS).
 *   **Create and Activate Python Virtual Environment:**
     ```bash
     python3 -m venv venv
@@ -160,14 +159,17 @@ This is the easiest way to get all services (app, database, redis, celery worker
     ```bash
     pip install -r requirements.txt
     ```
-*   **Ensure Services are Running:**
-    *   Start your local PostgreSQL server. Create the database and user/role specified in your `.env` file's `DATABASE_URL`.
-    *   Start your local Redis server.
-*   **Apply Database Migrations:**
+*   **Environment Variables (`.env` file):**
+    *   Ensure your `.env` file is configured.
+    *   For default SQLite setup, **remove or comment out** the `DATABASE_URL` line.
+    *   Set `REDIS_URL=redis://localhost:6379/0`.
+*   **Initialize Database & Apply Migrations:**
     *   Ensure `FLASK_APP=wsgi:app` is set in your environment (e.g., `export FLASK_APP=wsgi:app`) or in a `.flaskenv` file.
     ```bash
     flask db upgrade
     ```
+    *   If you are using the default SQLite setup (i.e., `DATABASE_URL` is not set in your `.env` file), this command will create an SQLite database file (e.g., `pakmo_app.db`) inside an `instance` folder in your project root and apply all migrations.
+    *   If you have configured `DATABASE_URL` for PostgreSQL (see "Advanced Non-Docker" below), ensure your PostgreSQL server is running and accessible, then this command will apply migrations to your specified PostgreSQL database.
 *   **Creating an Initial Admin User:**
     *   Use the `flask create-admin` command after activating your virtual environment and ensuring `FLASK_APP` is set.
     *   **Command format:**
@@ -178,12 +180,6 @@ This is the easiest way to get all services (app, database, redis, celery worker
         ```bash
         flask create-admin admin@example.com Admin User yoursecurepassword --department_name="Administration"
         ```
-    *   **Parameters:** (Same as in Docker setup section)
-        *   `<email>`: Email address for the admin account.
-        *   `<first_name>`: First name of the admin.
-        *   `<last_name>`: Last name of the admin.
-        *   `<password>`: Password for the admin account.
-        *   `--department_name="<Your Desired Department Name>"`: (Optional) Specifies the department for the admin. Defaults to "Administration". The department will be created if it doesn't exist.
 *   **Running the Flask Application (Development Server):**
     ```bash
     # Ensure FLASK_APP and FLASK_ENV=development are set
@@ -193,11 +189,22 @@ This is the easiest way to get all services (app, database, redis, celery worker
 *   **Running the Celery Worker:**
     *   Open a new terminal.
     *   Activate the virtual environment: `source venv/bin/activate`.
+    *   **Ensure your Redis server is running and the `REDIS_URL` is correctly set in your `.env` file.**
     *   Ensure `FLASK_APP` is set if your Celery app relies on Flask app context for config.
     *   Run:
         ```bash
         celery -A pakmo.celery_app.celery worker -l info -Q default,notifications
         ```
+
+### 5. Advanced Non-Docker: Using PostgreSQL
+
+If you wish to run the application with PostgreSQL locally (to more closely mirror the Docker or production setup):
+
+1.  Ensure you have PostgreSQL installed and running. You can find installation guides at [postgresql.org](https://www.postgresql.org/download/).
+2.  Create a database (e.g., `pakmo_dev_db`) and a user/role (e.g., `pakmo_user` with a password) for the application in PostgreSQL. Grant necessary privileges to this user on the database.
+3.  Set the `DATABASE_URL` in your `.env` file to point to your PostgreSQL database, for example:
+    `DATABASE_URL=postgresql://pakmo_user:your_password@localhost:5432/pakmo_dev_db`
+4.  Then run `flask db upgrade` as described in the main Non-Docker setup to apply migrations to your PostgreSQL database. All other steps (virtual environment, dependencies, running the app, Celery worker) remain the same.
 
 ## Running Tests
 
@@ -207,7 +214,7 @@ This is the easiest way to get all services (app, database, redis, celery worker
     ```
 *   **Non-Docker (Manual):**
     *   Ensure your virtual environment is activated.
-    *   Set `FLASK_CONFIG=testing` in your `.env` file or environment to use a test-specific database (if configured in `config.py`). The current `testing` config in `tests/*.py` might set `SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'`.
+    *   It's recommended to use a separate test database. You can configure this by setting `FLASK_CONFIG=testing` in your `.env` file or as an environment variable. Ensure your `config.py` has a `TestingConfig` class that sets `SQLALCHEMY_DATABASE_URI` to a test database (e.g., a separate PostgreSQL test DB or an in-memory SQLite like `sqlite:///:memory:`). The current test setup in `tests/*.py` might default to an in-memory SQLite if `TestingConfig` is used.
     ```bash
     python -m unittest discover -s tests
     ```

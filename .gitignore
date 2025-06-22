@@ -1,0 +1,84 @@
+# Python Bytecode and Cache
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+pip-wheel-metadata/
+lib/
+lib64/
+include/
+share/
+bin/
+# If you are using pyenv with a local virtualenv:
+# .python-version
+
+# Environment Variables
+.env
+.env.*
+!.env.example # Ensure .env.example is NOT ignored if it exists
+
+# Database files
+instance/pakmo_app.db
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
+# Keep the instance folder itself, but ignore specific db files or all dbs if desired.
+# If you want to ignore everything in instance except for a .gitkeep:
+# instance/*
+# !instance/.gitkeep
+
+# Uploaded files
+instance/uploads/
+
+# Log files
+*.log
+logs/
+
+# Celery beat schedule file
+celerybeat-schedule
+
+# IDE / OS specific files
+.vscode/
+.idea/
+.project
+.pydevproject
+.settings/
+*.DS_Store
+Thumbs.db
+
+# Coverage reports
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+*.egg
+
+# Flask session files (if using filesystem session type, typically in instance or a tmp folder)
+# instance/flask_session/ # Example
+
+# Messages.pot (often version controlled, but can be ignored if always generated)
+# messages.pot
+
+# Node.js (if any frontend build steps are added later)
+# node_modules/
+# npm-debug.log*
+# yarn-debug.log*
+# yarn-error.log*
+# package-lock.json # If not committed
+# yarn.lock # If not committed
+# build/ # If frontend build output is in a root build dir
+
+# Report files (if generated locally and not meant for VCS)
+# *.pdf
+# *.docx
+# (Consider adding specific report output directories if they are standardized)

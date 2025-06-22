@@ -1,13 +1,68 @@
 import os
 import secrets
 
+# Define basedir for constructing paths
+basedir = os.path.abspath(os.path.dirname(__file__))
+
+# Define and ensure instance folder exists
+# Flask automatically creates app.instance_path if it doesn't exist when app.instance_path is accessed,
+# but explicitly creating it here can be done for clarity or if paths are needed before app init.
+# However, for SQLite URI, it's often better to rely on Flask's instance_path creation.
+# Let's use a path that Flask will also recognize as its instance path.
+# If the app is created with instance_relative_config=True, Flask sets app.instance_path.
+# For SQLite, Flask typically expects the db in app.instance_path.
+INSTANCE_FOLDER_PATH = os.path.join(basedir, 'instance')
+if not os.path.exists(INSTANCE_FOLDER_PATH):
+    try:
+        os.makedirs(INSTANCE_FOLDER_PATH)
+        print(f"INFO: Instance folder created at {INSTANCE_FOLDER_PATH}") # For logging/verification
+    except OSError as e:
+        # Handle potential race condition if another process creates it
+        if not os.path.isdir(INSTANCE_FOLDER_PATH):
+            raise # Raise error if it's not a directory after attempting to create
+
+
 class Config:
     """
     Configuration class for the Flask application.
     """
     SECRET_KEY = os.environ.get('SECRET_KEY') or secrets.token_hex(16)
+
+    # Database Configuration
+    # Use DATABASE_URL from environment if available (e.g., for PostgreSQL in Docker/production)
+    # Otherwise, default to a SQLite database in the 'instance' folder.
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
-        'sqlite:///pakmo.db'
+        'sqlite:///' + os.path.join(INSTANCE_FOLDER_PATH, 'pakmo_app.db')
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    UPLOAD_FOLDER = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'instance', 'uploads')
-    APP_LOGO_PATH_FOR_REPORTS = None # Or e.g., "instance/report_logo.png" or "static/images/logo.png"
+
+    # File Upload Configuration
+    # UPLOAD_FOLDER is defined relative to this config file's location (project root)
+    # and then into the instance folder.
+    UPLOAD_FOLDER = os.path.join(INSTANCE_FOLDER_PATH, 'uploads')
+    # Ensure UPLOAD_FOLDER also exists (can be done at app init or here)
+    # For now, assuming app or first upload will create it if needed, or add:
+    # if not os.path.exists(UPLOAD_FOLDER):
+    #     try:
+    #         os.makedirs(UPLOAD_FOLDER)
+    #     except OSError: pass # handle error
+
+    # Reporting Configuration
+    APP_LOGO_PATH_FOR_REPORTS = os.environ.get('APP_LOGO_PATH_FOR_REPORTS') or None # e.g., "instance/report_logo.png" (relative to instance_path) or "static/images/logo.png" (relative to static folder)
+    # If using relative path like "instance/report_logo.png", the report generators would need to prepend app.instance_path.
+    # If "static/images/logo.png", then app.static_folder.
+    # For simplicity, an absolute path or a path resolvable from where reports are generated is best.
+    # Setting to None if not provided in ENV. Report generators should handle None.
+
+    # Celery Configuration (defaults, can be overridden by environment variables)
+    # These are already set in pakmo/__init__.py using setdefault, which is good as ENV vars take precedence.
+    # CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL') or 'redis://localhost:6379/0'
+    # CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND') or 'redis://localhost:6379/0'
+
+    # Add other configurations as needed, e.g., for mail
+    # MAIL_SERVER = os.environ.get('MAIL_SERVER')
+    # MAIL_PORT = int(os.environ.get('MAIL_PORT') or 587)
+    # MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', 'true').lower() in ['true', 'on', '1']
+    # MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
+    # MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
+    # ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL')
