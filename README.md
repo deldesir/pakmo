@@ -146,55 +146,95 @@ This is the easiest way to get all services (app, database, redis, celery worker
 
 ### 4. Option B: Non-Docker Setup (Manual / Traditional)
 
-*   **Prerequisites Review:**
-    *   Ensure Python 3.9+ and `pip`/`venv` are installed.
-    *   **Database:** By default, SQLite will be used. No separate DB server installation is needed for this default.
-    *   **Redis:** Ensure a Redis server is installed and running locally for Celery task processing. (e.g., `sudo apt install redis-server` or via Homebrew on macOS).
-*   **Create and Activate Python Virtual Environment:**
-    ```bash
-    python3 -m venv venv
-    source venv/bin/activate  # On Windows: venv\Scripts\activate
-    ```
-*   **Install Dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    ```
-*   **Environment Variables (`.env` file):**
-    *   Ensure your `.env` file is configured.
-    *   For default SQLite setup, **remove or comment out** the `DATABASE_URL` line.
-    *   Set `REDIS_URL=redis://localhost:6379/0`.
-*   **Initialize Database & Apply Migrations:**
-    *   Ensure `FLASK_APP=wsgi:app` is set in your environment (e.g., `export FLASK_APP=wsgi:app`) or in a `.flaskenv` file.
-    ```bash
-    flask db upgrade
-    ```
-    *   If you are using the default SQLite setup (i.e., `DATABASE_URL` is not set in your `.env` file), this command will create an SQLite database file (e.g., `pakmo_app.db`) inside an `instance` folder in your project root and apply all migrations.
-    *   If you have configured `DATABASE_URL` for PostgreSQL (see "Advanced Non-Docker" below), ensure your PostgreSQL server is running and accessible, then this command will apply migrations to your specified PostgreSQL database.
-*   **Creating an Initial Admin User:**
-    *   Use the `flask create-admin` command after activating your virtual environment and ensuring `FLASK_APP` is set.
-    *   **Command format:**
+This setup allows you to run the application directly on your machine without Docker.
+
+*   **Prerequisites:**
+    *   Python 3.9+
+    *   `pip` (Python package installer)
+    *   `venv` (for creating virtual environments)
+    *   **Redis Server:** Celery requires a Redis server for task queuing. Ensure Redis is installed and running on its default port (6379).
+        *   Linux (Debian/Ubuntu): `sudo apt update && sudo apt install redis-server`
+        *   macOS (using Homebrew): `brew install redis && brew services start redis`
+        *   Windows: Refer to official Redis documentation for installation options (e.g., WSL or Memurai).
+
+*   **Setup Steps:**
+
+    1.  **Create and Activate Python Virtual Environment:**
+        Open your terminal in the project root directory and run:
         ```bash
-        flask create-admin <email> <first_name> <last_name> <password> --department_name="<Your Desired Department Name>"
+        python3 -m venv venv
+        source venv/bin/activate  # On Windows: venv\Scripts\activate
         ```
-    *   **Example:**
+
+    2.  **Install Dependencies:**
+        With the virtual environment activated, install the required Python packages:
         ```bash
-        flask create-admin admin@example.com Admin User yoursecurepassword --department_name="Administration"
+        pip install -r requirements.txt
         ```
-*   **Running the Flask Application (Development Server):**
-    ```bash
-    # Ensure FLASK_APP and FLASK_ENV=development are set
-    flask run --host=0.0.0.0 --port=5000
-    ```
-    *   Access at `http://localhost:5000`.
-*   **Running the Celery Worker:**
-    *   Open a new terminal.
-    *   Activate the virtual environment: `source venv/bin/activate`.
-    *   **Ensure your Redis server is running and the `REDIS_URL` is correctly set in your `.env` file.**
-    *   Ensure `FLASK_APP` is set if your Celery app relies on Flask app context for config.
-    *   Run:
+        *(Note: This will also install `python-dotenv`, which helps Flask automatically load variables from a `.env` file if you set `FLASK_APP` and `FLASK_ENV` there or use `flask run` which loads it by default in development.)*
+
+    3.  **Configure Environment Variables (`.env` file):**
+        *   Copy the example environment file:
+            ```bash
+            cp .env.example .env
+            ```
+        *   **Edit the `.env` file:**
+            *   **`SECRET_KEY`**: This is critical for security. Generate a new one:
+                ```bash
+                # You can run this in your terminal (with Python installed) and copy the output:
+                python -c 'import secrets; print(secrets.token_hex(24))'
+                ```
+                Replace `your_very_secret_flask_key_here_please_change_me` with the generated key.
+            *   **`FLASK_APP`**: Ensure it's `wsgi:app`.
+            *   **`FLASK_ENV`**: Set to `development`.
+            *   **`DEBUG`**: Set to `True`.
+            *   **`DATABASE_URL`**:
+                *   For the **default SQLite setup** (easiest for local dev): **Comment out or remove** the existing `DATABASE_URL` line. The application will automatically create `instance/pakmo_app.db`.
+                    ```
+                    # DATABASE_URL=postgresql://course_user:course_password@db:5432/course_db
+                    ```
+                *   For **PostgreSQL setup**, see the "Advanced Non-Docker: Using PostgreSQL" section below.
+            *   **Redis Configuration**: Ensure these point to your local Redis instance:
+                ```
+                REDIS_URL=redis://localhost:6379/0
+                CELERY_BROKER_URL=redis://localhost:6379/0
+                CELERY_RESULT_BACKEND=redis://localhost:6379/0
+                ```
+            *   Review other variables like `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (these are mainly for Docker but good to be aware of) and `APP_LOGO_PATH_FOR_REPORTS`.
+
+    4.  **Initialize Database & Apply Migrations:**
+        Ensure your virtual environment is active and `FLASK_APP=wsgi:app` is effectively set (either in `.env` or exported). Then run:
         ```bash
-        celery -A pakmo.celery_app.celery worker -l info -Q default,notifications
+        flask db upgrade
         ```
+        This will create the SQLite database file (e.g., `instance/pakmo_app.db`) if it doesn't exist and apply all database migrations.
+
+    5.  **Create an Initial Admin User:**
+        After database setup, create an administrator account:
+        ```bash
+        flask create-admin <your_email> <your_first_name> <your_last_name> <your_password> --department_name="Administration"
+        ```
+        Replace placeholders with your desired admin credentials. The department "Administration" will be created if it doesn't exist.
+        **Example:**
+        ```bash
+        flask create-admin admin@example.com Admin User securepass123 --department_name="Administration"
+        ```
+
+    6.  **Running the Flask Application (Development Server):**
+        ```bash
+        flask run --host=0.0.0.0 --port=5000
+        ```
+        *(Flask will typically pick up `FLASK_APP` and `FLASK_ENV=development` from the `.env` file automatically if `python-dotenv` is installed, or if they are exported in your shell.)*
+        Access the application at `http://localhost:5000`.
+
+    7.  **Running the Celery Worker (for background tasks like CSV imports):**
+        *   Open a **new terminal window/tab**.
+        *   Activate the virtual environment: `source venv/bin/activate` (or `venv\Scripts\activate` on Windows).
+        *   Ensure your Redis server (from Prerequisites) is running.
+        *   Run the Celery worker:
+            ```bash
+            celery -A pakmo.celery_app.celery worker -l info -Q default,notifications
+            ```
 
 ### 5. Advanced Non-Docker: Using PostgreSQL
 

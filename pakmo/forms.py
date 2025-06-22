@@ -1,7 +1,8 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, SelectField, BooleanField # Added BooleanField
-from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional # Added Length, Optional
+from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, ValidationError # Added Length, Optional, ValidationError
 from flask_babel import lazy_gettext as _l
+from .models import User # Import User model for validation
 
 class RegistrationForm(FlaskForm):
     first_name = StringField(_l('First Name'), validators=[DataRequired(), Length(min=1, max=100)])
@@ -11,6 +12,11 @@ class RegistrationForm(FlaskForm):
     confirm_password = PasswordField(_l('Confirm Password'), validators=[DataRequired()])
     department_id = SelectField(_l('Department'), coerce=int, validators=[DataRequired()])
     submit = SubmitField(_l('Register'))
+
+    def validate_email(self, email):
+        user = User.query.filter_by(email=email.data.strip().lower()).first()
+        if user:
+            raise ValidationError(_l('Email already exists. Please choose a different one.'))
 
 class LoginForm(FlaskForm):
     email = StringField(_l('Email'), validators=[DataRequired(), Email()])
