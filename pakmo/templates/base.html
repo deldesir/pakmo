@@ -17,34 +17,30 @@
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav ml-auto">
+            <ul class="navbar-nav mr-auto"> {# Changed ml-auto to mr-auto to push nav items to the left #}
                 {% if current_user.is_authenticated %}
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('main.index') }}">{{ _('Home') }}</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('auth.logout') }}">{{ _('Logout') }}</a>
-                    </li>
+=======
                     {% if current_user.role == 'Admin' %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('admin.index') }}">{{ _('Admin') }}</a>
+                    <li class="nav-item mr-2"> {# Added margin for spacing between buttons #}
+                        <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('admin.index') }}">{{ _('Admin') }}</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('dashboard.index') }}">{{ _('Dashboards') }}</a>
+                    <li class="nav-item mr-2">
+                        <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.index') }}">{{ _('Dashboards') }}</a>
                     </li>
-                    {# Example: Add Action Needed to a dropdown or directly if space allows #}
-                    {# For now, adding it directly for visibility during development #}
-                    <li class="nav-item">
-                         <a class="nav-link" href="{{ url_for('dashboard.action_needed_dashboard') }}">{{ _('Action Needed') }}</a>
+                    <li class="nav-item mr-2">
+                         <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.action_needed_dashboard') }}">{{ _('Action Needed') }}</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('dashboard.department_list') }}">{{ _('Departments Overview') }}</a>
+                    <li class="nav-item mr-2">
+                        <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.department_list') }}">{{ _('Departments Overview') }}</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('dashboard.trends_dashboard') }}">{{ _('Platform Trends') }}</a>
+                    <li class="nav-item mr-2">
+                        <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.trends_dashboard') }}">{{ _('Platform Trends') }}</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('dashboard.reports_dashboard') }}">{{ _('Reporting') }}</a>
+                    <li class="nav-item"> {# No margin on the last item #}
+                        <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.reports_dashboard') }}">{{ _('Reporting') }}</a>
                     </li>
                     {% endif %}
                 {% else %}
@@ -56,6 +52,18 @@
                     </li>
                 {% endif %}
             </ul>
+            {% if current_user.is_authenticated %}
+            <form class="form-inline ml-auto my-2 my-lg-0" action="{{ url_for('auth.logout') }}" method="POST">
+                {# Add CSRF token if available in context, e.g., via Flask-WTF's form.hidden_tag() or a global csrf_token() function #}
+                {# This is a placeholder; actual CSRF method might differ. #}
+                {% if form and form.csrf_token %} {# Common pattern with Flask-WTF #}
+                    {{ form.csrf_token }}
+                {% elif csrf_token %} {# Alternative if csrf_token is a function available globally #}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% endif %}
+                <button class="btn btn-outline-danger btn-sm" type="submit">{{ _('Logout') }}</button>
+            </form>
+            {% endif %}
         </div>
     </nav>
     <div class="container mt-3">
