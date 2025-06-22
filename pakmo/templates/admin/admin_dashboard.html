@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>{{ _('Admin Dashboard') }}</h1>
+    <p>{{ _('Welcome to the admin area.') }}</p>
+    <p>{{ _('From here you can manage various aspects of the application.') }}</p>
+    <ul class="list-group">
+        <li class="list-group-item"><a href="{{ url_for('admin.list_users') }}">{{ _('Manage Users') }}</a></li>
+        <li class="list-group-item"><a href="{{ url_for('admin.import_users') }}">{{ _('Import Users from CSV') }}</a></li>
+        <li class="list-group-item"><a href="{{ url_for('admin.list_courses') }}">{{ _('Manage Courses') }}</a></li>
+        <li class="list-group-item"><a href="{{ url_for('admin.import_course_progress') }}">{{ _('Import Course Progress from CSV') }}</a></li>
+        {# Add other admin links here as needed #}
+    </ul>
+</div>
+{% endblock %}

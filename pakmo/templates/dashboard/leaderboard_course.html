@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Course Leaderboard') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ _('Leaderboard for:') }} {{ course_name }}</h1>
+    <p><a href="{{ url_for('dashboard.course_performance_dashboard', course_id=course_id) }}">&laquo; {{_('Back to Course Performance Dashboard')}}</a></p>
+    <hr>
+
+    {# Optional: Limit selector
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <label for="leaderboardLimitSelector" class="form-label">{{_('Show Top:')}}</label>
+            <select id="leaderboardLimitSelector" class="form-select form-select-sm" style="width: auto;">
+                <option value="10" selected>10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select>
+        </div>
+    </div>
+    #}
+
+    <div id="leaderboardTableContainer">
+        <p><em>{{_('Loading leaderboard...')}}</em></p>
+        <!-- Leaderboard table will be generated here by JavaScript -->
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    <script>
+        const APP_COURSE_ID = {{ course_id|tojson }};
+        const APP_COURSE_NAME = {{ course_name|tojson }}; // Though not strictly used by current JS plan, good to have
+    </script>
+    {# charts_helper.js not strictly needed for a table, but doesn't hurt if already in super() or for future additions #}
+    {# <script src="{{ url_for('static', filename='js/charts_helper.js') }}"></script>  #}
+    <script src="{{ url_for('static', filename='js/leaderboard_course.js') }}"></script>
+{% endblock %}

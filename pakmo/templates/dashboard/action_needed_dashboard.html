@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Action Needed Dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ _('Action Needed Dashboard') }}</h1>
+    <p>{{ _('This dashboard highlights students who may require attention, e.g., due to inactivity.') }}</p>
+    <hr>
+
+    {# Future: Add filter controls here for min_activity_gap, course, etc. #}
+    {# <div class="row mb-3">
+        <div class="col-md-4">
+            <label for="minGapFilter">{{_('Minimum Activity Gap (days):')}}</label>
+            <input type="number" id="minGapFilter" class="form-control" value="30">
+        </div>
+        <div class="col-md-4">
+            <button id="applyFiltersBtn" class="btn btn-primary mt-4">{{_('Apply Filters')}}</button>
+        </div>
+    </div> #}
+
+    <div id="actionNeededStudentsContainer">
+        <p><em>{{_('Loading students needing action...')}}</em></p>
+        <!-- Student list will be generated here by JavaScript -->
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }} {# Includes Chart.js and charts_helper.js if loaded in base #}
+    {# We might not need charts_helper.js specifically for this page unless displaying charts #}
+    <script src="{{ url_for('static', filename='js/action_needed_dashboard.js') }}"></script>
+
+    <!-- Contact Log Modal -->
+    <div class="modal fade" id="contactLogModal" tabindex="-1" aria-labelledby="contactLogModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="contactLogModalLabel">{{_('Log Contact for')}} <span id="contactLogStudentName"></span></h5>
+                    {# Bootstrap 5 uses btn-close without specific text, data-bs-dismiss handles it #}
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{_('Close')}}"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="contactLogForm">
+                        <input type="hidden" id="logStudentId" name="student_id">
+                        <input type="hidden" id="logCourseId" name="course_id">
+
+                        <div class="mb-3">
+                            <label for="logMethod" class="form-label">{{_('Method')}}</label>
+                            <select class="form-select" id="logMethod" name="method" required>
+                                <option value="WhatsApp" selected>WhatsApp</option>
+                                <option value="Email">{{_('Email')}}</option>
+                                <option value="Call">{{_('Call')}}</option>
+                                <option value="Meeting">{{_('Meeting')}}</option>
+                                <option value="Other">{{_('Other')}}</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="logReason" class="form-label">{{_('Reason')}}</label>
+                            <input type="text" class="form-control" id="logReason" name="reason" readonly> <!-- Pre-fill from button -->
+                        </div>
+                        <div class="mb-3">
+                            <label for="logNotes" class="form-label">{{_('Notes (Optional)')}}</label>
+                            <textarea class="form-control" id="logNotes" name="notes" rows="3"></textarea>
+                        </div>
+                        <div id="contactLogError" class="alert alert-danger" style="display:none;" role="alert"></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{_('Close')}}</button>
+                    <button type="button" class="btn btn-primary" id="saveContactLogBtn">{{_('Save Log')}}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

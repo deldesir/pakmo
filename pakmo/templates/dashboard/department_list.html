@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Departments Overview') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>{{ _('Departments Overview') }}</h1>
+        <a href="{{ url_for('dashboard.department_compare_dashboard') }}" class="btn btn-info">{{ _('View Performance Comparison') }} &raquo;</a>
+    </div>
+    <hr>
+
+    <div id="departmentListContainer">
+        <p><em>{{_('Loading departments...')}}</em></p>
+        <!-- Department list/table will be generated here by JavaScript -->
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    <script src="{{ url_for('static', filename='js/department_list.js') }}"></script>
+{% endblock %}

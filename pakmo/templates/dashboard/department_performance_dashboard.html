@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Department Dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ department_name }} <small class="text-muted">({{ _('Department Performance') }})</small></h1>
+    <hr>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">{{_('Overall Student Stats')}}</div>
+                <div class="card-body">
+                    <p><strong>{{_('Total Student Enrollments')}}:</strong> <span id="deptTotalStudentEnrollments"><em>{{_('Loading...')}}</em></span></p>
+                    <p><strong>{{_('Total Completed Enrollments (by Students)')}}:</strong> <span id="deptTotalCompletedEnrollments"><em>{{_('Loading...')}}</em></span></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            {# Potentially another summary card here, e.g., number of courses engaged with #}
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h3>{{_('Course Engagement by Students in this Department')}}</h3>
+            <div id="deptCourseEngagementContainer">
+                <p><em>{{_('Loading course engagement statistics...')}}</em></p>
+                <canvas id="deptCourseEngagementChart" style="min-height: 300px; max-height:400px;"></canvas>
+                {# Table or list of courses can also be rendered here by JS if needed #}
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h3>{{_('Users in this Department')}}</h3>
+            <div id="deptUserListContainer">
+                <p><em>{{_('Loading users...')}}</em></p>
+                {# User list/table will be rendered here by JS #}
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    <script>
+        const APP_DEPARTMENT_ID = {{ department_id|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='js/department_dashboard.js') }}"></script>
+{% endblock %}

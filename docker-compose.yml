@@ -1,0 +1,115 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env # Load environment variables from .env file
+    volumes:
+      # Mounts for development to see code changes without rebuilding:
+      - ./pakmo:/app/pakmo
+      - ./migrations:/app/migrations
+      - ./instance:/app/instance
+      # Mount root directory files needed at runtime and not already in Dockerfile's final stage
+      # Dockerfile already copies ./*.py and babel.cfg
+      # If any other root files (e.g. specific config files) are needed, mount them.
+      # Example: - ./specific_config.json:/app/specific_config.json
+    # The 'ports' mapping here is for Gunicorn's port.
+    # Nginx will be the main entry point on port 80 from the host.
+    # Exposing 5000 can be useful for direct access to Gunicorn during development/debugging.
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy # Wait for DB to be healthy
+      redis:
+        condition: service_started # Wait for Redis to start
+    networks:
+      - app-network
+    # Healthcheck for Flask/Gunicorn app (optional but good)
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://localhost:5000/api/v1/ping"] # or a dedicated healthcheck endpoint
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 3
+    #   start_period: 30s # Give some time for app to start
+
+  worker: # Celery worker
+    build:
+      context: .
+      dockerfile: Dockerfile # Uses the same image as the main app
+    restart: unless-stopped
+    # Command to start Celery worker. Ensure 'pakmo.celery_app.celery' is the correct path to your Celery instance.
+    # The Dockerfile's CMD is for Gunicorn; this overrides it for the worker service.
+    command: ["/opt/venv/bin/celery", "-A", "pakmo.celery_app.celery", "worker", "-l", "info", "-Q", "default,notifications"] # Example queues
+    env_file:
+      - .env
+    volumes:
+      - ./pakmo:/app/pakmo
+      - ./migrations:/app/migrations # If tasks ever trigger migrations (unlikely)
+      - ./instance:/app/instance
+      # Mount root files if worker needs them directly (e.g. config.py)
+    depends_on:
+      redis:
+        condition: service_started
+      db: # If tasks interact with DB
+        condition: service_healthy
+    networks:
+      - app-network
+
+  db:
+    image: postgres:13-alpine # Using a specific version is good practice
+    restart: unless-stopped
+    env_file:
+      - .env # For POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB from .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    ports:
+      - "5432:5432" # Expose PostgreSQL port for direct access if needed from host
+    networks:
+      - app-network
+    healthcheck: # Basic healthcheck for PostgreSQL
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:6-alpine # Using a specific version
+    restart: unless-stopped
+    ports:
+      - "6379:6379" # Expose Redis port for direct access if needed from host
+    networks:
+      - app-network
+    healthcheck: # Basic healthcheck for Redis
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  nginx:
+    image: nginx:latest # Or a specific version like nginx:1.21-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80" # Host port 80 to container port 80 (Nginx)
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro # Mount custom Nginx config (read-only)
+      # If Nginx were to serve static files directly from host:
+      # - ./pakmo/static:/app/pakmo/static:ro
+      # However, current nginx.conf proxies /static/ to the app service.
+    depends_on:
+      - app
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres_data: # Named volume for PostgreSQL data persistence
+  # If you had other persistent data, define volumes here
+  # e.g., instance_data:

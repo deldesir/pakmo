@@ -1,0 +1,12 @@
+Flask-Login
+Flask-Babel
+Flask-WTF
+celery[redis]>=5.0
+redis # For the redis Python client, though celery[redis] might include it. Explicit is safer.
+Bootstrap-Flask>=2.0 # For Bootstrap integration and WTF macros
+Flask-SQLAlchemy>=3.0 # Added Flask-SQLAlchemy
+Flask-Migrate>=4.0    # Added Flask-Migrate
+python-dateutil>=2.8  # For relativedelta
+reportlab>=3.6.0
+python-docx>=0.8.11
+gunicorn>=20.0 # For running the app in production
