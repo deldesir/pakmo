@@ -1,50 +1,41 @@
 from celery import Celery
-from flask import current_app # To access app context in ContextTask if app is not passed directly
+from flask import current_app
 
-# Define celery instance globally but unconfigured initially.
-# It will be configured by make_celery when called from create_app.
-# The main app name for Celery can be set here or dynamically.
-# Using a placeholder name initially, will be updated by make_celery.
-celery = Celery(__name__, backend='redis://localhost', broker='redis://localhost')
+# Define ContextTask once
+class ContextTask(Celery.Task): # Inherit from Celery.Task directly
+    abstract = True
+    _flask_app = None # Class variable to hold the app
+
+    def __call__(self, *args, **kwargs):
+        if ContextTask._flask_app is not None:
+            with ContextTask._flask_app.app_context():
+                return self.run(*args, **kwargs)
+        else:
+            # Fallback or error if app context is needed but not set
+            # This might happen if a task is called before make_celery initializes _flask_app
+            # Or if running in a context where current_app is not available/correct
+            # For now, let's assume make_celery will set it.
+            # A more robust solution might involve ensuring app is always available.
+            # print("Warning: Flask app context not available for ContextTask")
+            return self.run(*args, **kwargs) # Run without context if app not set
+
+# Initialize Celery with this custom task class
+celery = Celery(__name__, task_cls=ContextTask, backend='redis://localhost', broker='redis://localhost')
 
 def make_celery(app):
     """
     Configures the existing Celery instance with the Flask application.
     """
-    celery.main = app.import_name # Set the Celery app name to the Flask app's import name
+    celery.main = app.import_name
     celery.conf.broker_url = app.config.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
     celery.conf.result_backend = app.config.get('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
     celery.conf.update(app.config)
 
-    class ContextTask(celery.Task):
-        abstract = True
-        def __call__(self, *args, **kwargs):
-            # Use current_app if app passed to make_celery is the one tasks should run under
-            # Or, if multiple apps, this needs more complex handling.
-            # For a single app, current_app within task should work due to app_context.
-            # However, the original approach of using the 'app' instance from make_celery's closure is safer.
-            # Reverting to use the 'app' from the closure for ContextTask.
-            # To do this, ContextTask must be defined *inside* make_celery or have 'app' passed to it.
-            # The original implementation was correct in defining ContextTask inside make_celery.
-            # Let's stick to that. The global celery object will be updated.
+    # Set the Flask app instance on our ContextTask
+    ContextTask._flask_app = app
 
-            # The issue is tasks.py needs to import 'celery' which is a Celery instance.
-            # If ContextTask is defined inside make_celery, it needs to be set on the global 'celery' instance.
-            print(f"ContextTask called with app: {app.name if app else 'No App'}")
-            with app.app_context():
-                return self.run(*args, **kwargs)
-
-    # Re-defining ContextTask inside make_celery to capture 'app' from closure
-    class NewContextTask(Celery.Task): # Inherit from Celery.Task directly
-        abstract = True
-        def __call__(self, *args, **kwargs):
-            # print(f"NewContextTask app: {app.import_name}") # Debug
-            with app.app_context():
-                return self.run(*args, **kwargs)
-
-    celery.Task = NewContextTask # Set the custom task class on the global celery instance
-    # celery.set_default() # Might be needed if multiple celery apps exist.
-    return celery # Return the configured global instance
+    # celery.set_default() # Optional, if you have multiple Celery apps
+    return celery
 
 # Instructions for running a Celery worker:
 # 1. Ensure Redis server is running.
