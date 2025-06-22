@@ -1,4 +1,4 @@
-from flask import render_template, redirect, url_for, flash, request
+from flask import render_template, redirect, url_for, flash, request, current_app as flask_current_app
 from flask_login import login_user, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from ..forms import RegistrationForm, LoginForm
@@ -47,7 +47,7 @@ def login():
             return redirect(next_page or url_for('main.index')) # Assuming a main.index route
         else:
             flash(_('Login Unsuccessful. Please check email and password'), 'danger')
-    return render_template('login.html', title=_('Login'), form=form)
+    return render_template('login.html', title=_('Login'), form=form, current_app=flask_current_app)
 
 @bp.route('/logout')
 def logout():
