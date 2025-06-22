@@ -16,21 +16,21 @@ from ..tasks import process_user_import_csv, process_course_progress_csv # Impor
 @login_required
 @admin_required
 def index():
-    return render_template('admin_dashboard.html', title=_('Admin Dashboard'))
+    return render_template('admin_dashboard.html', title=_('Admin Dashboard'), current_app=current_app)
 
 @bp.route('/users')
 @login_required
 @admin_required
 def list_users():
     users = User.query.all()
-    return render_template('users.html', title=_('Manage Users'), users=users)
+    return render_template('users.html', title=_('Manage Users'), users=users, current_app=current_app)
 
 @bp.route('/courses')
 @login_required
 @admin_required
 def list_courses():
     courses = Course.query.all()
-    return render_template('courses.html', title=_('Manage Courses'), courses=courses)
+    return render_template('courses.html', title=_('Manage Courses'), courses=courses, current_app=current_app)
 
 @bp.route('/add_course', methods=['GET', 'POST'])
 @login_required
@@ -43,7 +43,7 @@ def add_course():
         db.session.commit()
         flash(_('Course "%(course_name)s" has been added successfully.', course_name=new_course.name), 'success')
         return redirect(url_for('admin.list_courses'))
-    return render_template('course_form.html', title=_('Add New Course'), form=form, form_action=url_for('admin.add_course'))
+    return render_template('course_form.html', title=_('Add New Course'), form=form, form_action=url_for('admin.add_course'), current_app=current_app)
 
 @bp.route('/edit_course/<int:course_id>', methods=['GET', 'POST'])
 @login_required
@@ -57,7 +57,7 @@ def edit_course(course_id):
         db.session.commit()
         flash(_('Course "%(course_name)s" has been updated successfully.', course_name=course.name), 'success')
         return redirect(url_for('admin.list_courses'))
-    return render_template('course_form.html', title=_('Edit Course'), form=form, form_action=url_for('admin.edit_course', course_id=course_id))
+    return render_template('course_form.html', title=_('Edit Course'), form=form, form_action=url_for('admin.edit_course', course_id=course_id), current_app=current_app)
 
 @bp.route('/import_users', methods=['GET', 'POST'])
 @login_required
@@ -81,7 +81,7 @@ def import_users():
         flash(_('User import task started. You will be notified upon completion (notification feature pending).'), 'info')
         return redirect(url_for('admin.index')) # Redirect to admin dashboard or user list
 
-    return render_template('import_users.html', title=_('Import Users from CSV'), form=form)
+    return render_template('import_users.html', title=_('Import Users from CSV'), form=form, current_app=current_app)
 
 @bp.route('/import_course_progress', methods=['GET', 'POST'])
 @login_required
@@ -108,4 +108,4 @@ def import_course_progress():
         flash(_('Course progress import task started. This will delete existing progress and reload from the file. You will be notified upon completion (notification feature pending).'), 'info')
         return redirect(url_for('admin.index'))
 
-    return render_template('import_course_progress.html', title=_('Import Course Progress'), form=form)
+    return render_template('import_course_progress.html', title=_('Import Course Progress'), form=form, current_app=current_app)

@@ -1,4 +1,4 @@
-from flask import render_template
+from flask import render_template, current_app
 from flask_login import login_required
 from . import dashboard_bp
 
@@ -9,7 +9,7 @@ def index():
     # For now, a placeholder response or a very simple template.
     # return "Dashboard Blueprint Index - Placeholder"
     # Let's assume we'll create a simple dashboard_index.html for it.
-    return render_template('dashboard_index.html', title="Dashboard Overview")
+    return render_template('dashboard_index.html', title="Dashboard Overview", current_app=current_app)
 
 from pakmo.models import Course # To verify course exists before rendering template
 # from flask import abort # Not strictly needed if using get_or_404
@@ -22,7 +22,7 @@ def course_performance_dashboard(course_id):
     return render_template('course_performance_dashboard.html',
                            title=f"Dashboard: {course.name}",
                            course_id=course.id,
-                           course_name=course.name)
+                           course_name=course.name, current_app=current_app)
 
 from pakmo.models import User # Ensure User model is imported
 
@@ -44,14 +44,14 @@ def student_detail_dashboard(student_id):
                            student_id=student.id,
                            student_full_name=student_full_name,
                            student_first_name=student.first_name,
-                           student_phone_number=student.phone_number
-                          )
+                           student_phone_number=student.phone_number,
+                           current_app=current_app)
 
 @dashboard_bp.route('/action_needed')
 @login_required
 def action_needed_dashboard():
     return render_template('action_needed_dashboard.html',
-                           title="Action Needed Dashboard")
+                           title="Action Needed Dashboard", current_app=current_app)
 
 from pakmo.models import Department # Added Department import
 
@@ -59,7 +59,7 @@ from pakmo.models import Department # Added Department import
 @login_required
 def department_list():
     # No data needs to be passed to template initially, JS will fetch.
-    return render_template('department_list.html', title="Departments Overview")
+    return render_template('department_list.html', title="Departments Overview", current_app=current_app)
 
 @dashboard_bp.route('/department/<int:department_id>')
 @login_required
@@ -68,7 +68,7 @@ def department_performance_dashboard(department_id):
     return render_template('department_performance_dashboard.html',
                            title=f"Department: {department.name}",
                            department_id=department.id,
-                           department_name=department.name)
+                           department_name=department.name, current_app=current_app)
 
 @dashboard_bp.route('/course/<int:course_id>/health')
 @login_required
@@ -77,19 +77,19 @@ def course_health_dashboard(course_id):
     return render_template('course_health_dashboard.html',
                            title=f"Health Dashboard: {course.name}",
                            course_id=course.id,
-                           course_name=course.name)
+                           course_name=course.name, current_app=current_app)
 
 @dashboard_bp.route('/departments/compare')
 @login_required
 def department_compare_dashboard():
     return render_template('department_compare_dashboard.html',
-                           title="Departmental Performance Comparison")
+                           title="Departmental Performance Comparison", current_app=current_app)
 
 @dashboard_bp.route('/trends')
 @login_required
 def trends_dashboard():
     return render_template('trends_dashboard.html',
-                           title="Platform Trends")
+                           title="Platform Trends", current_app=current_app)
 
 @dashboard_bp.route('/course/<int:course_id>/leaderboard')
 @login_required
@@ -99,7 +99,7 @@ def course_leaderboard_page(course_id):
     return render_template('leaderboard_course.html',
                            title=f"Leaderboard: {course.name}",
                            course_id=course.id,
-                           course_name=course.name)
+                           course_name=course.name, current_app=current_app)
 
 @dashboard_bp.route('/reports')
 @login_required
@@ -125,5 +125,5 @@ def reports_dashboard():
                            students=students,
                            contacters=contacters,
                            courses=courses,
-                           departments=departments) # Pass departments to template
+                           departments=departments, current_app=current_app) # Pass departments to template
 # More specific dashboard routes like /course_performance will be added later.

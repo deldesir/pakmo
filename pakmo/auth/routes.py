@@ -31,7 +31,7 @@ def register():
         db.session.commit()
         flash(_('Your account has been created! You are now able to log in'), 'success')
         return redirect(url_for('auth.login'))
-    return render_template('register.html', title=_('Register'), form=form)
+    return render_template('register.html', title=_('Register'), form=form, current_app=flask_current_app)
 
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
