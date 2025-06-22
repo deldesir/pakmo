@@ -22,7 +22,6 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('main.index') }}">{{ _('Home') }}</a>
                     </li>
-=======
                     {% if current_user.role == 'Admin' %}
                     <li class="nav-item mr-2"> {# Added margin for spacing between buttons #}
                         <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('admin.index') }}">{{ _('Admin') }}</a>
