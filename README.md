@@ -76,207 +76,196 @@ Pakmo is a comprehensive eLearning platform designed to provide insightful analy
 
 ## Local Development Setup
 
-### 1. Cloning the Repository
-```bash
-git clone <repository_url> # Replace <repository_url> with the actual URL
-cd <project_directory_name>
-```
+### 1. Quick Setup with `setup.sh` and `Makefile` (Recommended for Non-Docker)
+
+For the most straightforward non-Docker local setup, use the provided `setup.sh` script and `Makefile`.
+
+1.  **Clone the Repository:**
+    ```bash
+    git clone <repository_url> # Replace <repository_url> with the actual URL
+    cd <project_directory_name>
+    ```
+2.  **Run the Setup Script:**
+    This script will check prerequisites, set up a Python virtual environment, install dependencies, guide you through `.env` configuration, and initialize the database.
+    ```bash
+    chmod +x setup.sh  # Ensure it's executable (setup.sh does this for itself too)
+    ./setup.sh
+    # Or using make:
+    make setup
+    ```
+3.  **Follow Post-Setup Instructions:**
+    The script will output next steps, including how to create an admin user and run the application.
+
+4.  **Using the Makefile:**
+    The `Makefile` provides convenient shortcuts for common tasks. Run `make` or `make help` to see all available targets. Key targets include:
+    *   `make run-app`: Starts the Flask development server.
+    *   `make run-worker`: Starts the Celery worker.
+    *   `make test`: Runs unit tests for non-Docker setup.
+    *   `make translations`: Manages language translation files.
+    *   `make clean`: Cleans up generated files and directories.
+    *   Docker commands: `make docker-build`, `make docker-up`, `make docker-down`, `make docker-test`, etc. (see `make help` for full list).
 
 ### 2. Environment Variables
-*   Copy the example environment file `.env.example` to a new file named `.env`:
+
+Whether using Docker or non-Docker setup, you'll need a `.env` file.
+*   If using `make setup` or `./setup.sh`, this file will be created and configured interactively.
+*   If setting up manually or for Docker, copy `.env.example` to `.env`:
     ```bash
     cp .env.example .env
     ```
 *   Open the `.env` file and **edit the variables as needed**. Key variables:
-    *   `SECRET_KEY`: **Critical for security.** Generate a strong, random key (e.g., using `python -c 'import secrets; print(secrets.token_hex(24))'`).
+    *   `SECRET_KEY`: **Critical for security.** Generate a strong, random key (e.g., using `python -c 'import secrets; print(secrets.token_hex(24))'`). The `setup.sh` script does this automatically.
     *   `FLASK_APP`: Should be `wsgi:app`.
-    *   `FLASK_ENV`: Set to `development` for development features (like debug mode).
+    *   `FLASK_ENV`: Set to `development` for development features.
     *   `DEBUG`: Set to `True` for development.
-    *   **`DATABASE_URL`**: Defines the connection string for your database.
+    *   **`DATABASE_URL`**:
         *   For **Docker setup**, this points to the PostgreSQL service: `DATABASE_URL=postgresql://course_user:course_password@db:5432/course_db` (ensure `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` in `.env` match these).
-        *   For **Non-Docker setup using the default SQLite database**, you can **remove or comment out this line** in your `.env` file. The application will then automatically create and use `pakmo_app.db` in an `instance` folder at the project root.
-        *   For **Non-Docker setup using PostgreSQL**, ensure this line is present and correctly points to your local PostgreSQL server (e.g., `DATABASE_URL=postgresql://your_local_user:your_local_password@localhost:5432/your_local_db_name`).
-    *   **Redis (`REDIS_URL`):**
-        *   For **Docker setup**: `REDIS_URL=redis://redis:6379/0` (service name `redis`).
-        *   For **Non-Docker setup**: `REDIS_URL=redis://localhost:6379/0` (ensure your local Redis is running).
-    *   **Celery (`CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`):**
-        *   These typically use the same value as `REDIS_URL`.
+        *   For **Non-Docker setup using SQLite (default via `setup.sh`)**: The script will comment out this line, and the application will use `instance/pakmo_app.db`.
+        *   For **Non-Docker setup using PostgreSQL**: Ensure this line points to your local PostgreSQL (e.g., `DATABASE_URL=postgresql://your_user:your_pass@localhost:5432/your_db`). The `setup.sh` script can configure this.
+    *   **Redis (`REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`):**
+        *   For **Docker setup**: `REDIS_URL=redis://redis:6379/0`.
+        *   For **Non-Docker setup**: `REDIS_URL=redis://localhost:6379/0`. The `setup.sh` script sets these.
     *   `APP_LOGO_PATH_FOR_REPORTS`: Optional path to a logo file for reports.
 
-### 3. Option A: Docker-Based Setup (Recommended)
+### 3. Option A: Docker-Based Setup (Recommended for Production-like Environment)
 
-This is the easiest way to get all services (app, database, redis, celery worker, nginx) running with consistent environments.
+This is the easiest way to get all services (app, database, redis, celery worker, nginx) running with consistent environments. The `Makefile` provides shortcuts.
 
 *   **Build and Start Services:**
     ```bash
-    docker-compose build  # Only needed initially or if Dockerfile/requirements change
-    docker-compose up -d  # Starts services in detached mode
+    make docker-build  # Only needed initially or if Dockerfile/requirements change
+    make docker-up     # Starts services in detached mode
+    # Or combined:
+    make docker
     ```
 *   **Accessing the Application:**
-    *   Open your browser and go to: `http://localhost` (Nginx serves on port 80 by default, proxying to the app).
+    *   Open your browser and go to: `http://localhost` (Nginx serves on port 80).
 *   **Database Migrations:**
-    *   Migrations are handled automatically by the `entrypoint.sh` script when the `app` container starts. It runs `flask db upgrade`. You can view migration logs: `docker-compose logs app`.
+    *   Handled automatically by `entrypoint.sh` in the `app` container. View logs: `make docker-logs-app`.
 *   **Creating an Initial Admin User:**
-    *   Use the `flask create-admin` command. Run this command after the services are up and the database migrations have completed.
-    *   **Command format:**
-        ```bash
-        docker-compose exec app flask create-admin <email> <first_name> <last_name> <password> --department_name="<Your Desired Department Name>"
-        ```
+    *   Use `make docker-admin`. This will print the command template. Fill in your details and run it.
     *   **Example:**
         ```bash
         docker-compose exec app flask create-admin admin@example.com Admin User yoursecurepassword --department_name="Administration"
         ```
-    *   **Parameters:**
-        *   `<email>`: Email address for the admin account.
-        *   `<first_name>`: First name of the admin.
-        *   `<last_name>`: Last name of the admin.
-        *   `<password>`: Password for the admin account.
-        *   `--department_name="<Your Desired Department Name>"`: (Optional) Specifies the department for the admin. Defaults to "Administration". The department will be created if it doesn't exist.
 *   **Viewing Logs:**
-    ```bash
-    docker-compose logs -f          # View logs for all services (Ctrl+C to stop)
-    docker-compose logs -f app      # View logs for the Flask app service
-    docker-compose logs -f worker   # View logs for the Celery worker
-    ```
+    *   `make docker-logs` (all services)
+    *   `make docker-logs-app` (Flask app)
+    *   `make docker-logs-worker` (Celery worker)
 *   **Stopping Services:**
+    *   `make docker-down` (stops and removes containers)
+    *   `make docker-down-v` (stops and removes containers AND volumes - **deletes DB data**)
+*   **Running Tests (Docker):**
     ```bash
-    docker-compose down             # Stops and removes containers, networks, etc.
-    docker-compose down -v        # Stops and removes containers, networks, AND volumes (deletes DB data)
+    make docker-test
+    ```
+*   **Accessing Shell in App Container:**
+    ```bash
+    make docker-shell
     ```
 
-### 4. Option B: Non-Docker Setup (Manual / Traditional)
+### 4. Option B: Non-Docker Setup (Traditional / Manual)
 
-This setup allows you to run the application directly on your machine without Docker.
+**Using `make setup` (which runs `./setup.sh`) is highly recommended for this.**
+The script automates most of the steps below.
 
-*   **Prerequisites:**
+*   **Prerequisites (checked by `setup.sh`):**
     *   Python 3.9+
-    *   `pip` (Python package installer)
-    *   `venv` (for creating virtual environments)
-    *   **Redis Server:** Celery requires a Redis server for task queuing. Ensure Redis is installed and running on its default port (6379).
+    *   `pip`, `venv`
+    *   Redis Server (running on default port 6379).
         *   Linux (Debian/Ubuntu): `sudo apt update && sudo apt install redis-server`
-        *   macOS (using Homebrew): `brew install redis && brew services start redis`
-        *   Windows: Refer to official Redis documentation for installation options (e.g., WSL or Memurai).
+        *   macOS (Homebrew): `brew install redis && brew services start redis`
+        *   Windows: Use WSL or Memurai.
 
-*   **Setup Steps:**
+*   **Simplified Setup Steps (using `make setup`):**
+    1.  Run `make setup`.
+    2.  Follow prompts.
+    3.  After setup, activate venv: `source venv/bin/activate` (or use `make env` to see the command to source).
+    4.  Create admin: `flask create-admin ...` (template provided by `setup.sh`).
+    5.  Run app: `make run-app`.
+    6.  Run worker (new terminal, venv activated): `make run-worker`.
 
-    1.  **Create and Activate Python Virtual Environment:**
-        Open your terminal in the project root directory and run:
+*   **Detailed Manual Steps (if NOT using `setup.sh`):**
+
+    1.  **Clone Repository** (if not done).
+    2.  **Create and Activate Python Virtual Environment:**
         ```bash
         python3 -m venv venv
-        source venv/bin/activate  # On Windows: venv\Scripts\activate
+        source venv/bin/activate  # Windows: venv\Scripts\activate
         ```
+        (Or use `make env` to see the command to source).
 
-    2.  **Install Dependencies:**
-        With the virtual environment activated, install the required Python packages:
+    3.  **Install Dependencies:**
         ```bash
         pip install -r requirements.txt
         ```
-        *(Note: This will also install `python-dotenv`, which helps Flask automatically load variables from a `.env` file if you set `FLASK_APP` and `FLASK_ENV` there or use `flask run` which loads it by default in development.)*
 
-    3.  **Configure Environment Variables (`.env` file):**
-        *   Copy the example environment file:
-            ```bash
-            cp .env.example .env
-            ```
-        *   **Edit the `.env` file:**
-            *   **`SECRET_KEY`**: This is critical for security. Generate a new one:
-                ```bash
-                # You can run this in your terminal (with Python installed) and copy the output:
-                python -c 'import secrets; print(secrets.token_hex(24))'
-                ```
-                Replace `your_very_secret_flask_key_here_please_change_me` with the generated key.
-            *   **`FLASK_APP`**: Ensure it's `wsgi:app`.
-            *   **`FLASK_ENV`**: Set to `development`.
-            *   **`DEBUG`**: Set to `True`.
-            *   **`DATABASE_URL`**:
-                *   For the **default SQLite setup** (easiest for local dev): **Comment out or remove** the existing `DATABASE_URL` line. The application will automatically create `instance/pakmo_app.db`.
-                    ```
-                    # DATABASE_URL=postgresql://course_user:course_password@db:5432/course_db
-                    ```
-                *   For **PostgreSQL setup**, see the "Advanced Non-Docker: Using PostgreSQL" section below.
-            *   **Redis Configuration**: Ensure these point to your local Redis instance:
-                ```
-                REDIS_URL=redis://localhost:6379/0
-                CELERY_BROKER_URL=redis://localhost:6379/0
-                CELERY_RESULT_BACKEND=redis://localhost:6379/0
-                ```
-            *   Review other variables like `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (these are mainly for Docker but good to be aware of) and `APP_LOGO_PATH_FOR_REPORTS`.
+    4.  **Configure `.env` file:** (See "Environment Variables" section above).
+        *   Copy `cp .env.example .env`.
+        *   Generate `SECRET_KEY`.
+        *   Set `FLASK_APP`, `FLASK_ENV`, `DEBUG`.
+        *   Configure `DATABASE_URL` (comment out for SQLite, or set for PostgreSQL).
+        *   Set `REDIS_URL`s.
 
-    4.  **Initialize Database & Apply Migrations:**
-        Ensure your virtual environment is active and `FLASK_APP=wsgi:app` is effectively set (either in `.env` or exported). Then run:
+    5.  **Initialize Database & Apply Migrations:**
         ```bash
         flask db upgrade
         ```
-        This will create the SQLite database file (e.g., `instance/pakmo_app.db`) if it doesn't exist and apply all database migrations.
 
-    5.  **Create an Initial Admin User:**
-        After database setup, create an administrator account:
+    6.  **Create an Initial Admin User:**
         ```bash
-        flask create-admin <your_email> <your_first_name> <your_last_name> <your_password> --department_name="Administration"
-        ```
-        Replace placeholders with your desired admin credentials. The department "Administration" will be created if it doesn't exist.
-        **Example:**
-        ```bash
-        flask create-admin admin@example.com Admin User securepass123 --department_name="Administration"
+        flask create-admin <email> <first_name> <last_name> <password> --department_name="Administration"
         ```
 
-    6.  **Running the Flask Application (Development Server):**
-        ```bash
-        flask run --host=0.0.0.0 --port=5000
-        ```
-        *(Flask will typically pick up `FLASK_APP` and `FLASK_ENV=development` from the `.env` file automatically if `python-dotenv` is installed, or if they are exported in your shell.)*
-        Access the application at `http://localhost:5000`.
-
-    7.  **Running the Celery Worker (for background tasks like CSV imports):**
-        *   Open a **new terminal window/tab**.
-        *   Activate the virtual environment: `source venv/bin/activate` (or `venv\Scripts\activate` on Windows).
-        *   Ensure your Redis server (from Prerequisites) is running.
-        *   Run the Celery worker:
+    7.  **Running the Application:**
+        *   Flask App:
             ```bash
-            celery -A pakmo.celery_app.celery worker -l info -Q default,notifications
+            make run-app
+            # Or manually (ensure venv active): flask run --host=0.0.0.0 --port=5000
             ```
+        *   Celery Worker (new terminal, venv activated):
+            ```bash
+            make run-worker
+            # Or manually (ensure venv active): celery -A pakmo.celery_app.celery worker -l info -Q default,notifications
+            ```
+        *   Access at `http://localhost:5000`.
+        *   For convenience, `make run-dev` prints instructions on how to run both concurrently.
 
-### 5. Advanced Non-Docker: Using PostgreSQL
+### 5. Advanced Non-Docker: Using PostgreSQL (Manual or via `setup.sh`)
 
-If you wish to run the application with PostgreSQL locally (to more closely mirror the Docker or production setup):
-
-1.  Ensure you have PostgreSQL installed and running. You can find installation guides at [postgresql.org](https://www.postgresql.org/download/).
-2.  Create a database (e.g., `pakmo_dev_db`) and a user/role (e.g., `pakmo_user` with a password) for the application in PostgreSQL. Grant necessary privileges to this user on the database.
-3.  Set the `DATABASE_URL` in your `.env` file to point to your PostgreSQL database, for example:
-    `DATABASE_URL=postgresql://pakmo_user:your_password@localhost:5432/pakmo_dev_db`
-4.  Then run `flask db upgrade` as described in the main Non-Docker setup to apply migrations to your PostgreSQL database. All other steps (virtual environment, dependencies, running the app, Celery worker) remain the same.
+1.  Ensure PostgreSQL is installed and running. Create a database and user.
+2.  If using `setup.sh`: When prompted for SQLite, choose 'n' and provide your PostgreSQL `DATABASE_URL`.
+3.  If configuring `.env` manually: Set `DATABASE_URL` (e.g., `postgresql://user:pass@localhost/dbname`).
+4.  Run `flask db upgrade` (done by `setup.sh` if used).
 
 ## Running Tests
 
 *   **Using Docker:**
     ```bash
-    docker-compose exec app python -m unittest discover -s tests
+    make docker-test
     ```
-*   **Non-Docker (Manual):**
-    *   Ensure your virtual environment is activated.
-    *   It's recommended to use a separate test database. You can configure this by setting `FLASK_CONFIG=testing` in your `.env` file or as an environment variable. Ensure your `config.py` has a `TestingConfig` class that sets `SQLALCHEMY_DATABASE_URI` to a test database (e.g., a separate PostgreSQL test DB or an in-memory SQLite like `sqlite:///:memory:`). The current test setup in `tests/*.py` might default to an in-memory SQLite if `TestingConfig` is used.
+*   **Non-Docker:**
+    *   Ensure `venv` is active (e.g. `source venv/bin/activate`).
+    *   It's recommended to use a separate test database. You can configure this by setting `FLASK_CONFIG=testing` in your `.env` file or as an environment variable. Ensure your `config.py` has a `TestingConfig` class that sets `SQLALCHEMY_DATABASE_URI` to a test database.
     ```bash
-    python -m unittest discover -s tests
+    make test
     ```
 
 ## Translations (Flask-Babel)
 
-If you add or modify any user-facing text in templates (`.html` files) or Python code (`_('text')`, `gettext('text')`):
+Use `make` targets for translation management (ensure `venv` is active, e.g. `source venv/bin/activate`):
 
-1.  **Extract strings into `.pot` file:**
+1.  **Extract strings, update PO files, compile MO files:**
     ```bash
-    # Ensure venv is active if not using Docker
-    pybabel extract -F babel.cfg -o messages.pot .
+    make translations
     ```
-2.  **Update language files (`.po`):**
+    *This runs `make translations-extract`, then `make translations-update`.*
+2.  **Manually translate** new/updated strings in each `pakmo/translations/<lang>/LC_MESSAGES/messages.po`.
+3.  **Compile translations:**
     ```bash
-    pybabel update -i messages.pot -d pakmo/translations
+    make translations-compile
     ```
-3.  **Manually translate** new/updated strings in each `pakmo/translations/<lang>/LC_MESSAGES/messages.po` file.
-4.  **Compile translations into `.mo` files:**
-    ```bash
-    pybabel compile -d pakmo/translations
-    ```
+    *(Individual targets `make translations-extract`, `make translations-update`, `make translations-compile` are also available.)*
 
 ## Reporting Feature
 
