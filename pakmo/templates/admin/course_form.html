@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% import "bootstrap/wtf.html" as wtf %} {# Assuming Flask-Bootstrap is used or wtf macros are available #}
+{% from "bootstrap/form.html" import render_field %} {# Assuming Flask-Bootstrap is used or wtf macros are available #}
 
 {% block title %}{{ title }}{% endblock %}
 
@@ -20,9 +20,9 @@
     {% endwith %}
     <form method="POST" action="{{ form_action }}">
         {{ form.hidden_tag() }}
-        {{ wtf.form_field(form.name) }}
-        {{ wtf.form_field(form.category) }}
-        {{ wtf.form_field(form.submit, button_map={'submit': 'btn-primary'}) }}
+        {{ render_field(form.name) }}
+        {{ render_field(form.category) }}
+        {{ render_field(form.submit, button_map={'submit': 'btn-primary'}) }}
     </form>
     <p class="mt-3">
         <a href="{{ url_for('admin.list_courses') }}">{{ _('Back to Course List') }}</a>
