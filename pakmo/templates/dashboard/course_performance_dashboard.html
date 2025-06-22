@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Course Dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1 id="courseNameHeader">{{ course_name }}</h1>
+        <div>
+            <a href="{{ url_for('dashboard.course_health_dashboard', course_id=course_id) }}" class="btn btn-sm btn-outline-info">{{ _('Health Stats') }}</a>
+            <a href="{{ url_for('dashboard.course_leaderboard_page', course_id=course_id) }}" class="btn btn-sm btn-outline-secondary ms-2">{{ _('View Leaderboard') }}</a>
+        </div>
+    </div>
+    <hr>
+
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('Category') }}</h5>
+                    <p class="card-text" id="courseCategory"><span><em>{{_('Loading...')}}</em></span></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('Total Enrollments') }}</h5>
+                    <p class="card-text" id="totalEnrollments"><span><em>{{_('Loading...')}}</em></span></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('Students Completed') }}</h5>
+                    <p class="card-text" id="studentsCompleted"><span><em>{{_('Loading...')}}</em></span></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('Avg. Progress (Active)') }}</h5>
+                    <p class="card-text" id="averageProgress"><span><em>{{_('Loading...')}}</em></span>%</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <h2>{{ _('Activity Summary') }}</h2>
+            {# Placeholder for activity summary chart or table - to be populated by JS #}
+            <div class="card">
+                <div class="card-body">
+                    <canvas id="activityCompletionChart" style="min-height: 300px;"></canvas>
+                    <div id="activitySummaryTableContainer" class="mt-3">
+                        <p><em>{{_('Activity details loading...')}}</em></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <h3>{{ _('Enrolled Students') }}</h3>
+        <div id="enrolledStudentsTableContainer">
+            <p><em>{{_('Loading student data...')}}</em></p>
+            <!-- Table will be generated here by JavaScript -->
+        </div>
+    </div>
+
+    {# Add more sections for other charts/data as needed #}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }} {# Include scripts from base.html if any (like Chart.js) #}
+    <script>
+        // Pass course_id and course_name to JavaScript
+        const APP_COURSE_ID = {{ course_id|tojson }};
+        const APP_COURSE_NAME = {{ course_name|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='js/charts_helper.js') }}"></script> {# Include the helper #}
+    <script src="{{ url_for('static', filename='js/course_dashboard.js') }}"></script>
+{% endblock %}

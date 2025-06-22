@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Student Dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ student_full_name }}</h1>
+    <hr>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <p id="studentEmail"><strong>{{ _('Email') }}:</strong> <span><em>{{_('Loading...')}}</em></span></p>
+            <p id="studentDepartment"><strong>{{ _('Department') }}:</strong> <span><em>{{_('Loading...')}}</em></span></p>
+            <p id="studentPhone"><strong>{{ _('Phone') }}:</strong> <span><em>{{_('Loading...')}}</em></span></p>
+        </div>
+        <div class="col-md-6 text-md-right">
+            <a id="whatsappContactBtn" class="btn btn-success" href="#" target="_blank" style="display:none;">
+                <i class="fab fa-whatsapp"></i> {{ _('Contact via WhatsApp') }}
+            </a>
+            {# Font Awesome might need to be added to base.html for the icon #}
+        </div>
+    </div>
+
+    <h2>{{ _('Enrollments') }}</h2>
+    <div id="enrollmentsContainer">
+        <p><em>{{_('Loading enrollments...')}}</em></p>
+        <!-- Enrollments table/list will be generated here by JavaScript -->
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }} {# Include scripts from base.html if any (like Chart.js) #}
+    {# Add Font Awesome if you want icons, e.g., in base.html:
+       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    #}
+    <script>
+        const APP_STUDENT_ID = {{ student_id|tojson }};
+        const APP_STUDENT_FIRST_NAME = {{ student_first_name|tojson }};
+        const APP_STUDENT_PHONE_NUMBER = {{ student_phone_number|tojson }}; // Passed from route
+    </script>
+    {# charts_helper.js might not be needed here unless this page also has charts #}
+    <script src="{{ url_for('static', filename='js/student_dashboard.js') }}"></script>
+{% endblock %}

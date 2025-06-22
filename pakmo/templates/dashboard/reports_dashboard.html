@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Generate Reports') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ _('Generate Reports') }}</h1>
+    <hr>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4>{{ _('Contact Log Report') }}</h4>
+        </div>
+        <div class="card-body">
+            <form id="contactLogReportForm">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label for="contactLogStartDate" class="form-label">{{_('Start Date')}}</label>
+                        <input type="date" class="form-control" id="contactLogStartDate" name="start_date">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="contactLogEndDate" class="form-label">{{_('End Date')}}</label>
+                        <input type="date" class="form-control" id="contactLogEndDate" name="end_date">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="contactLogStudentId" class="form-label">{{_('Student')}}</label>
+                        <select class="form-select" id="contactLogStudentId" name="student_id">
+                            <option value="">{{_('All Students')}}</option>
+                            {% for student in students %}
+                            <option value="{{ student.id }}">{{ student.first_name }} {{ student.last_name if student.last_name else '' }} ({{ student.email }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="contactLogAdminId" class="form-label">{{_('Contacted By')}}</label>
+                        <select class="form-select" id="contactLogAdminId" name="contacted_by_id">
+                            <option value="">{{_('Anyone')}}</option>
+                             {% for admin in contacters %} {# Changed from admins to contacters #}
+                            <option value="{{ admin.id }}">{{ admin.first_name }} {{ admin.last_name if admin.last_name else '' }} ({{ admin.role }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label for="contactLogCourseId" class="form-label">{{_('Course (Context)')}}</label>
+                        <select class="form-select" id="contactLogCourseId" name="course_id">
+                            <option value="">{{_('Any Course')}}</option>
+                            {% for course in courses %}
+                            <option value="{{ course.id }}">{{ course.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-primary" id="generateContactLogPdfBtn">{{_('Generate PDF')}}</button>
+                    <button type="button" class="btn btn-secondary" id="generateContactLogDocxBtn">{{_('Generate DOCX')}}</button>
+                </div>
+            </form>
+            <div id="contactLogReportStatus" class="mt-3"></div>
+        </div>
+    </div>
+
+    {# Student Progress Report Section #}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h4>{{ _('Student Progress Report') }}</h4>
+        </div>
+        <div class="card-body">
+            <form id="studentProgressReportForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="progressReportStudentId" class="form-label">{{ _('Select Student') }}</label>
+                        <select class="form-select" id="progressReportStudentId" name="student_id" required>
+                            <option value="" selected disabled>{{ _('Choose a student...') }}</option>
+                            {% for student in students %} {# Assumes 'students' list is passed to template #}
+                            <option value="{{ student.id }}">{{ student.first_name }} {{ student.last_name or '' }} ({{ student.email }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-primary" id="generateStudentProgressPdfBtn">{{ _('Generate PDF') }}</button>
+                    <button type="button" class="btn btn-secondary" id="generateStudentProgressDocxBtn">{{ _('Generate DOCX') }}</button>
+                </div>
+            </form>
+            <div id="studentProgressReportStatus" class="mt-3"></div>
+        </div>
+    </div>
+
+    {# Course Completion Report Section #}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h4>{{ _('Course Completion Report') }}</h4>
+        </div>
+        <div class="card-body">
+            <form id="courseCompletionReportForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="completionReportCourseId" class="form-label">{{ _('Select Course') }}</label>
+                        <select class="form-select" id="completionReportCourseId" name="course_id" required>
+                            <option value="" selected disabled>{{ _('Choose a course...') }}</option>
+                            {% for course in courses %} {# Assumes 'courses' list is passed to template #}
+                            <option value="{{ course.id }}">{{ course.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-primary" id="generateCourseCompletionPdfBtn">{{ _('Generate PDF') }}</button>
+                    <button type="button" class="btn btn-secondary" id="generateCourseCompletionDocxBtn">{{ _('Generate DOCX') }}</button>
+                </div>
+            </form>
+            <div id="courseCompletionReportStatus" class="mt-3"></div>
+        </div>
+    </div>
+
+    {# Department Summary Report Section #}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h4>{{ _('Department Summary Report') }}</h4>
+        </div>
+        <div class="card-body">
+            <form id="departmentSummaryReportForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="summaryReportDepartmentId" class="form-label">{{ _('Select Department') }}</label>
+                        <select class="form-select" id="summaryReportDepartmentId" name="department_id" required>
+                            <option value="" selected disabled>{{ _('Choose a department...') }}</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-primary" id="generateDepartmentSummaryPdfBtn">{{ _('Generate PDF') }}</button>
+                    <button type="button" class="btn btn-secondary" id="generateDepartmentSummaryDocxBtn">{{ _('Generate DOCX') }}</button>
+                </div>
+            </form>
+            <div id="departmentSummaryReportStatus" class="mt-3"></div>
+        </div>
+    </div>
+
+    {# Placeholder for other report sections #}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    <script src="{{ url_for('static', filename='js/reports_dashboard.js') }}"></script>
+{% endblock %}

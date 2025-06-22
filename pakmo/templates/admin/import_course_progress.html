@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+{% block title %}{{ _('Import Course Progress from CSV') }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>{{ _('Import Course Progress from CSV') }}</h1>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="{{ _('Close') }}">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card border-info mb-3">
+        <div class="card-header">{{ _('CSV File Format Instructions') }}</div>
+        <div class="card-body">
+            <p>{{ _('The CSV file should have columns representing student identification and course activities.') }}</p>
+            <p>{{ _('Example Structure:') }}</p>
+            <ul>
+                <li><strong>{{ _('Email address') }}</strong> (or another student identifier like 'ID') - Used to find existing users.</li>
+                <li><em>{{ _('Other student identifying columns like "First name", "Last name", "Department" can be present but might be ignored by the import if email is primary identifier.') }}</em></li>
+                <li><strong>{{ _('Activity Name 1') }}</strong> (e.g., "1.1 Welcome") - Column header is the activity name. Cell value indicates completion (e.g., "Completed").</li>
+                <li><strong>{{ _('Activity Name 1 - Completion date') }}</strong> (e.g., "1.1 Welcome - Completion date") - Cell value is the completion date (e.g., "YYYY-MM-DD HH:MM:SS" or "MM/DD/YYYY").</li>
+                <li><strong>{{ _('Activity Name 2') }}</strong></li>
+                <li><strong>{{ _('Activity Name 2 - Completion date') }}</strong></li>
+                <li>... (repeat for all activities)</li>
+            </ul>
+            <p><strong>{{ _('Important Notes:') }}</strong></p>
+            <ul>
+                <li>{{ _('The import process will first DELETE ALL existing progress for the selected course for ALL users.') }}</li>
+                <li>{{ _('It will then reload progress based on this CSV.') }}</li>
+                <li>{{ _('Users in the CSV not found in the system will be skipped.') }}</li>
+                <li>{{ _('Activities (column headers) in the CSV not matching existing activities for the course might be dynamically created. Ensure headers are accurate.') }}</li>
+                <li>{{ _('A cell value like "Completed" (or other non-empty, non-error values) in an activity column signifies that the activity is completed by the student.')}}</li>
+                <li>{{ _('Ensure completion dates are in a recognizable format (YYYY-MM-DD or MM/DD/YYYY, with optional time).') }}</li>
+            </ul>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.import_course_progress') }}" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+        {{ wtf.form_field(form.course_id) }}
+        {{ wtf.form_field(form.csv_file) }}
+        {{ wtf.form_field(form.submit, button_map={'submit': 'btn-primary'}) }}
+    </form>
+</div>
+{% endblock %}

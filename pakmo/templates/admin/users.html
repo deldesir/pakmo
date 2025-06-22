@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>{{ _('Manage Users') }}</h1>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>{{ _('ID') }}</th>
+                <th>{{ _('First Name') }}</th>
+                <th>{{ _('Last Name') }}</th>
+                <th>{{ _('Email') }}</th>
+                <th>{{ _('Role') }}</th>
+                <th>{{ _('Department') }}</th> {# Assuming User has a department relationship #}
+                {# Add other relevant headers here #}
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.first_name }}</td>
+                <td>{{ user.last_name if user.last_name else '' }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td>{% if user.department %}{{ user.department.name }}{% else %}{{_('N/A')}}{% endif %}</td>
+                {# Add other relevant user data cells here #}
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6">{{ _('No users found.') }}</td> {# Adjusted colspan for new column #}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

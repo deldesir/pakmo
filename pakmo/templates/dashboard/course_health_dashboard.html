@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Course Health Dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ _('Health Dashboard:') }} {{ course_name }}</h1>
+    <p><a href="{{ url_for('dashboard.course_performance_dashboard', course_id=course_id) }}">&laquo; {{_('Back to Main Course Dashboard')}}</a></p>
+    <hr>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>{{ _('Average Time Between Activity Completions') }}</h4>
+                </div>
+                <div class="card-body">
+                    <canvas id="activityLagTimeChart" style="min-height: 300px; max-height:500px;"></canvas>
+                    <div id="activityLagTimeChartError" class="alert alert-warning" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Optional placeholder for a table of detailed stats if desired later #}
+    {# <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>{{ _('Detailed Timing Statistics') }}</h4>
+                </div>
+                <div class="card-body">
+                    <div id="activityTimingTableContainer">
+                        <p><em>{{_('Loading details...')}}</em></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> #}
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }} {# Includes Chart.js from base.html #}
+    <script>
+        const APP_COURSE_ID = {{ course_id|tojson }};
+        const APP_COURSE_NAME = {{ course_name|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='js/charts_helper.js') }}"></script> {# Ensure ChartHelpers is available #}
+    <script src="{{ url_for('static', filename='js/course_health.js') }}"></script>
+{% endblock %}

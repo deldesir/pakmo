@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Platform Trends') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ _('Platform Trends') }}</h1>
+    <hr>
+
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label for="metricSelector" class="form-label">{{ _('Select Metric:') }}</label>
+            <select id="metricSelector" class="form-select">
+                <option value="enrollments" selected>{{ _('New Enrollments') }}</option>
+                <option value="completions">{{ _('Course Completions') }}</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="rangeSelector" class="form-label">{{ _('Select Date Range:') }}</label>
+            <select id="rangeSelector" class="form-select">
+                <option value="6">{{ _('Last 6 Months') }}</option>
+                <option value="12" selected>{{ _('Last 12 Months') }}</option>
+                <option value="24">{{ _('Last 24 Months') }}</option>
+                <option value="36">{{ _('Last 36 Months') }}</option>
+            </select>
+        </div>
+        {# Granularity is hardcoded to 'monthly' in JS for V1 #}
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 id="trendsChartTitle">{{ _('Trends') }}</h4> {# Title will be updated by JS #}
+                </div>
+                <div class="card-body">
+                    <canvas id="trendsLineChart" style="min-height: 300px; max-height:500px;"></canvas>
+                    <div id="trendsChartError" class="alert alert-warning" style="display:none;" role="alert"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }} {# Includes Chart.js from base.html #}
+    <script src="{{ url_for('static', filename='js/charts_helper.js') }}"></script> {# Ensure ChartHelpers is available if used #}
+    <script src="{{ url_for('static', filename='js/trends_dashboard.js') }}"></script>
+{% endblock %}

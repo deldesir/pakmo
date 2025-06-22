@@ -1,75 +1,249 @@
-# Pakmo - Course Analytics Web Platform
+# Pakmo - eLearning Analytics and Reporting Platform
 
-## Brief Description
-Pakmo is a Flask-based web application designed to track and analyze student progress in various courses. It aims to replace and enhance an existing Excel-based system by providing a more robust, scalable, and user-friendly platform for managing course data, enrollments, and activity completions.
+## Overview
 
-## Getting Started / Setup Instructions
+Pakmo is a comprehensive eLearning platform designed to provide insightful analytics, detailed reporting, and a user-friendly interface for managing courses, students, and their progress. It features role-based access control, multi-language support, and background task processing for a robust and scalable experience. The platform aims to help educators and administrators track engagement, identify students needing support, and understand overall educational performance.
 
-Follow these steps to set up and run the Pakmo application locally:
+## Features Implemented
 
-1.  **Clone the repository:**
+*   **User Authentication & Roles:** Secure user registration and login, with distinct roles (Admin, Student, Teacher - though Teacher role not fully utilized yet).
+*   **Database Management:** Uses Flask-SQLAlchemy with PostgreSQL and Flask-Migrate for database schema management.
+*   **Multi-language Support:** Internationalization using Flask-Babel, supporting English, French, Spanish, and Haitian Creole (via workaround).
+*   **CSV Data Imports:**
+    *   User Import: Admins can import users from CSV files.
+    *   Course Progress Import: Admins can import student progress for courses from CSV files (delete and reload logic).
+*   **Background Tasks:** Celery with Redis for handling asynchronous tasks like CSV processing.
+*   **Dynamic Enrollment Properties:** `Enrollment` model includes dynamic properties to calculate `total_activities`, `completed_activities_count`, `progress_percentage`, `last_activity_date`, `activity_gap`, and `status`.
+*   **Query Helpers:** Utility functions for fetching student data based on activity gap, progress, and course completion.
+*   **CLI Commands:** Includes a `flask create-admin` command for initial admin user setup.
+*   **Comprehensive API:**
+    *   Endpoints for Courses (list, detail, activity summary, activity timing stats, leaderboard).
+    *   Endpoints for Students (list with filters, detail including enrollments and contact history).
+    *   Endpoints for Departments (list, detail with user list and aggregated student stats, performance summary).
+    *   Endpoints for Trends (enrollments, completions over time).
+    *   Endpoints for Contact Log creation.
+    *   JSON error handling for API routes.
+*   **Reporting System:**
+    *   API endpoints to generate downloadable PDF and DOCX reports for:
+        *   Contact Logs (with filtering).
+        *   Student Progress.
+        *   Course Completions.
+        *   Department Summary.
+    *   Base report generation classes and generator functions.
+*   **Interactive Dashboards:**
+    *   Course Performance Dashboard: Overview, activity summary, student list, links to health/leaderboard.
+    *   Student Detail Dashboard: Individual student information and all their course enrollments/progress.
+    *   Action Needed Dashboard: Lists students with significant activity gaps, with options to log contact and link to WhatsApp.
+    *   Course Health Dashboard: Visualizes average time between activity completions.
+    *   Department List & Performance Dashboard: Overview of departments, and detailed view with user list and course engagement stats/chart.
+    *   Department Comparison Dashboard: Compares key performance indicators across departments.
+    *   Platform Trends Dashboard: Visualizes new enrollments and course completions over time.
+    *   Reporting Dashboard: UI for generating various reports with filters.
+*   **Deployment:**
+    *   Docker and Docker Compose setup for development and production-like environment.
+    *   Gunicorn for WSGI server.
+    *   Nginx as a reverse proxy.
+    *   Entrypoint script for automatic database migrations.
+
+## Technology Stack
+
+*   **Backend:** Python, Flask, Click (for CLI)
+*   **Database:** PostgreSQL (primary), SQLite (default for local dev if not using Docker)
+*   **ORM:** Flask-SQLAlchemy, Alembic (for migrations via Flask-Migrate)
+*   **Task Queue:** Celery
+*   **Message Broker/Result Backend:** Redis
+*   **WSGI Server:** Gunicorn
+*   **Web Server/Reverse Proxy:** Nginx (in Docker setup)
+*   **Frontend:** HTML, Bootstrap, JavaScript, Chart.js (for dashboards)
+*   **Internationalization:** Flask-Babel
+*   **Forms:** Flask-WTF
+*   **Authentication:** Flask-Login
+*   **Reporting:** ReportLab (for PDF), python-docx (for DOCX)
+*   **Containerization:** Docker, Docker Compose
+*   **Utilities:** python-dateutil
+
+## Prerequisites
+
+*   **Common:** Git
+*   **For Non-Docker (Manual) Setup:**
+    *   Python 3.9+ (project tested with 3.9 in Docker, dev environment might use higher)
+    *   `pip` (Python package installer)
+    *   `venv` (for creating virtual environments)
+    *   PostgreSQL server installed and running.
+    *   Redis server installed and running.
+*   **For Docker-Based Setup:**
+    *   Docker Desktop (Windows/Mac) or Docker Engine & Docker Compose (Linux).
+
+## Local Development Setup
+
+### 1. Cloning the Repository
+```bash
+git clone <repository_url> # Replace <repository_url> with the actual URL
+cd <project_directory_name>
+```
+
+### 2. Environment Variables
+*   Copy the example environment file `.env.example` to a new file named `.env`:
     ```bash
-    git clone <repository-url>
-    cd <repository-directory>
+    cp .env.example .env
+    ```
+*   Open the `.env` file and **edit the variables as needed**. Key variables:
+    *   `SECRET_KEY`: **Critical for security.** Generate a strong, random key (e.g., using `python -c 'import secrets; print(secrets.token_hex(24))'`).
+    *   `FLASK_APP`: Should be `wsgi:app`.
+    *   `FLASK_ENV`: Set to `development` for development features (like debug mode).
+    *   `DEBUG`: Set to `True` for development.
+    *   **Database (PostgreSQL):**
+        *   For **Docker setup**, these usually point to service names and values from `.env.example`:
+            *   `DATABASE_URL=postgresql://course_user:course_password@db:5432/course_db`
+            *   `POSTGRES_USER=course_user`
+            *   `POSTGRES_PASSWORD=course_password`
+            *   `POSTGRES_DB=course_db`
+        *   For **Non-Docker setup**, change `db` to `localhost` or your DB host, and update credentials:
+            *   `DATABASE_URL=postgresql://your_local_user:your_local_password@localhost:5432/your_local_db_name`
+    *   **Redis:**
+        *   For **Docker setup**: `REDIS_URL=redis://redis:6379/0` (service name `redis`)
+        *   For **Non-Docker setup**: `REDIS_URL=redis://localhost:6379/0`
+    *   **Celery:**
+        *   `CELERY_BROKER_URL=redis://redis:6379/0`
+        *   `CELERY_RESULT_BACKEND=redis://redis:6379/0`
+    *   `APP_LOGO_PATH_FOR_REPORTS`: Optional path to a logo file for reports.
+
+### 3. Option A: Docker-Based Setup (Recommended)
+
+This is the easiest way to get all services (app, database, redis, celery worker, nginx) running with consistent environments.
+
+*   **Build and Start Services:**
+    ```bash
+    docker-compose build  # Only needed initially or if Dockerfile/requirements change
+    docker-compose up -d  # Starts services in detached mode
+    ```
+*   **Accessing the Application:**
+    *   Open your browser and go to: `http://localhost` (Nginx serves on port 80 by default, proxying to the app).
+*   **Database Migrations:**
+    *   Migrations are handled automatically by the `entrypoint.sh` script when the `app` container starts. It runs `flask db upgrade`. You can view migration logs: `docker-compose logs app`.
+*   **Creating an Initial Admin User:**
+    *   Use the `flask create-admin` command. Run this command after the services are up and the database migrations have completed.
+    *   **Command format:**
+        ```bash
+        docker-compose exec app flask create-admin <email> <first_name> <last_name> <password> --department_name="<Your Desired Department Name>"
+        ```
+    *   **Example:**
+        ```bash
+        docker-compose exec app flask create-admin admin@example.com Admin User yoursecurepassword --department_name="Administration"
+        ```
+    *   **Parameters:**
+        *   `<email>`: Email address for the admin account.
+        *   `<first_name>`: First name of the admin.
+        *   `<last_name>`: Last name of the admin.
+        *   `<password>`: Password for the admin account.
+        *   `--department_name="<Your Desired Department Name>"`: (Optional) Specifies the department for the admin. Defaults to "Administration". The department will be created if it doesn't exist.
+*   **Viewing Logs:**
+    ```bash
+    docker-compose logs -f          # View logs for all services (Ctrl+C to stop)
+    docker-compose logs -f app      # View logs for the Flask app service
+    docker-compose logs -f worker   # View logs for the Celery worker
+    ```
+*   **Stopping Services:**
+    ```bash
+    docker-compose down             # Stops and removes containers, networks, etc.
+    docker-compose down -v        # Stops and removes containers, networks, AND volumes (deletes DB data)
     ```
 
-2.  **Create and activate a virtual environment:**
+### 4. Option B: Non-Docker Setup (Manual / Traditional)
+
+*   **Create and Activate Python Virtual Environment:**
     ```bash
-    python -m venv venv
+    python3 -m venv venv
+    source venv/bin/activate  # On Windows: venv\Scripts\activate
     ```
-    -   On Linux/macOS:
-        ```bash
-        source venv/bin/activate
-        ```
-    -   On Windows:
-        ```bash
-        venv\Scripts\activate
-        ```
-
-3.  **Install dependencies:**
-    *(Initially, a `requirements.txt` file will be provided. For now, install packages manually)*
+*   **Install Dependencies:**
     ```bash
-    pip install Flask Flask-SQLAlchemy Flask-Migrate python-dotenv Werkzeug
+    pip install -r requirements.txt
     ```
-    *(Note: `python-dotenv` is useful for managing environment variables, and `Werkzeug` is a dependency of Flask)*
-
-4.  **Set the `FLASK_APP` environment variable:**
-    -   On Linux/macOS:
-        ```bash
-        export FLASK_APP=wsgi.py
-        ```
-    -   On Windows:
-        ```bash
-        set FLASK_APP=wsgi.py
-        ```
-    *(This tells Flask where to find the application instance. Our `wsgi.py` creates the app using the factory pattern from the `pakmo` package.)*
-
-5.  **Initialize/Upgrade the Database:**
-    This command applies any pending database migrations. For the first time, it will create the database schema.
+*   **Ensure Services are Running:**
+    *   Start your local PostgreSQL server. Create the database and user/role specified in your `.env` file's `DATABASE_URL`.
+    *   Start your local Redis server.
+*   **Apply Database Migrations:**
+    *   Ensure `FLASK_APP=wsgi:app` is set in your environment (e.g., `export FLASK_APP=wsgi:app`) or in a `.flaskenv` file.
     ```bash
     flask db upgrade
     ```
-    *(This will create a `pakmo.db` file in an `instance` folder in your project root if it doesn't exist, and set up all the tables.)*
-
-6.  **Run the development server:**
+*   **Creating an Initial Admin User:**
+    *   Use the `flask create-admin` command after activating your virtual environment and ensuring `FLASK_APP` is set.
+    *   **Command format:**
+        ```bash
+        flask create-admin <email> <first_name> <last_name> <password> --department_name="<Your Desired Department Name>"
+        ```
+    *   **Example:**
+        ```bash
+        flask create-admin admin@example.com Admin User yoursecurepassword --department_name="Administration"
+        ```
+    *   **Parameters:** (Same as in Docker setup section)
+        *   `<email>`: Email address for the admin account.
+        *   `<first_name>`: First name of the admin.
+        *   `<last_name>`: Last name of the admin.
+        *   `<password>`: Password for the admin account.
+        *   `--department_name="<Your Desired Department Name>"`: (Optional) Specifies the department for the admin. Defaults to "Administration". The department will be created if it doesn't exist.
+*   **Running the Flask Application (Development Server):**
     ```bash
-    flask run
+    # Ensure FLASK_APP and FLASK_ENV=development are set
+    flask run --host=0.0.0.0 --port=5000
     ```
-    The application should now be running on `http://127.0.0.1:5000/` (or another port if specified).
+    *   Access at `http://localhost:5000`.
+*   **Running the Celery Worker:**
+    *   Open a new terminal.
+    *   Activate the virtual environment: `source venv/bin/activate`.
+    *   Ensure `FLASK_APP` is set if your Celery app relies on Flask app context for config.
+    *   Run:
+        ```bash
+        celery -A pakmo.celery_app.celery worker -l info -Q default,notifications
+        ```
 
-## Project Structure
+## Running Tests
 
--   `pakmo/`: This is the main application package.
-    -   `__init__.py`: Contains the application factory (`create_app`) and initializes extensions.
-    -   `models.py`: Defines the SQLAlchemy database models.
-    -   *(Other blueprints, routes, services, etc., will be added here.)*
--   `migrations/`: Contains database migration scripts managed by Flask-Migrate.
--   `instance/`: Contains instance-specific files, like the SQLite database (`pakmo.db`) when running locally. This directory should typically be in `.gitignore`.
--   `config.py`: Stores configuration settings for the application (e.g., database URI, secret key).
--   `wsgi.py`: The entry point for WSGI servers, creates the Flask app instance.
--   `README.md`: This file.
--   `venv/`: (If created) The Python virtual environment directory.
+*   **Using Docker:**
+    ```bash
+    docker-compose exec app python -m unittest discover -s tests
+    ```
+*   **Non-Docker (Manual):**
+    *   Ensure your virtual environment is activated.
+    *   Set `FLASK_CONFIG=testing` in your `.env` file or environment to use a test-specific database (if configured in `config.py`). The current `testing` config in `tests/*.py` might set `SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'`.
+    ```bash
+    python -m unittest discover -s tests
+    ```
 
----
+## Translations (Flask-Babel)
 
-This README provides a good starting point. It can be expanded later with more details on API endpoints, deployment, testing, etc.
+If you add or modify any user-facing text in templates (`.html` files) or Python code (`_('text')`, `gettext('text')`):
+
+1.  **Extract strings into `.pot` file:**
+    ```bash
+    # Ensure venv is active if not using Docker
+    pybabel extract -F babel.cfg -o messages.pot .
+    ```
+2.  **Update language files (`.po`):**
+    ```bash
+    pybabel update -i messages.pot -d pakmo/translations
+    ```
+3.  **Manually translate** new/updated strings in each `pakmo/translations/<lang>/LC_MESSAGES/messages.po` file.
+4.  **Compile translations into `.mo` files:**
+    ```bash
+    pybabel compile -d pakmo/translations
+    ```
+
+## Reporting Feature
+
+*   Access the reporting dashboard via the "Reporting" link in the main navigation (visible to admins).
+*   This dashboard allows users to select filters and generate reports (e.g., Contact Log, Student Progress, Course Completions, Department Summary) in PDF or DOCX format.
+*   The reports are generated via API calls and downloaded by the browser.
+
+## Deployment Notes (Production Considerations)
+
+*   **WSGI Server:** Gunicorn is configured via `gunicorn.conf.py` and used in the `Dockerfile`.
+*   **Environment:** Set `FLASK_ENV=production` and `DEBUG=False` in your production `.env` file or environment variables.
+*   **Database & Redis:** Use managed, robust instances of PostgreSQL and Redis in production. Ensure `DATABASE_URL` and `REDIS_URL` point to these production services.
+*   **Static Files:** For optimal performance, configure Nginx (or your chosen web server/CDN) to serve static files directly from a collected static volume rather than proxying to Flask/Gunicorn. The provided `nginx.conf` has comments on this.
+*   **Environment Variables:** Manage sensitive information (like `SECRET_KEY`, `DATABASE_URL`, API keys) securely using your deployment platform's environment variable management system. Do not commit production `.env` files or secrets to version control.
+*   **Celery Workers:** Ensure Celery workers are appropriately scaled, monitored, and managed in a production environment (e.g., using Supervisor, systemd, or a container orchestration platform).
+*   **HTTPS:** Configure Nginx or your load balancer to handle HTTPS termination and secure communication.
+*   **Logging:** Configure Gunicorn and Flask logging to output to appropriate locations or a centralized logging service in production.

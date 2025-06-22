@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid"> {# Using container-fluid for potentially wider content #}
+    <h1>{{ _('Dashboard Overview') }}</h1>
+    <p>{{ _('Welcome to your dashboard. More content and charts will be added here.') }}</p>
+
+    {# Example of where a chart could go - will be populated by specific dashboard pages later #}
+    {# <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    {{ _('Sample Chart Area') }}
+                </div>
+                <div class="card-body">
+                    <canvas id="mySampleChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div> #}
+
+    {# Link to more specific dashboards - this will be built out in next steps #}
+    <div class.row mt-3>
+        <div class="col">
+            <p><strong>{{_('Available Dashboards:')}}</strong></p>
+            <ul class="list-group">
+                 <li class="list-group-item"><a href="{{ url_for('dashboard.course_performance') }}">{{_('Course Performance Dashboard')}}</a></li>
+                 {# Add other dashboard links here as they are created #}
+            </ul>
+        </div>
+    </div>
+
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }} {# Include scripts from base.html if any #}
+    {# <script src="{{ url_for('static', filename='js/charts_helper.js') }}"></script> #}
+    {# Example for a specific chart on this page - usually done in more specific templates
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (document.getElementById('mySampleChart')) {
+                ChartHelpers.createBarChart('mySampleChart', 'Sample Data', ['A', 'B', 'C'], [10, 20, 30], 'My Sample Chart');
+            }
+        });
+    </script>
+    #}
+{% endblock %}

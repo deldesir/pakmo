@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(title) if title else _('Department Comparison') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1>{{ _('Departmental Performance Comparison') }}</h1>
+    <p><a href="{{ url_for('dashboard.department_list') }}">&laquo; {{_('Back to Departments List')}}</a></p>
+    <hr>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h4>{{ _('Overall Completion Rate by Department') }}</h4>
+                </div>
+                <div class="card-body">
+                    <canvas id="deptCompletionRateChart" style="min-height: 250px; max-height:350px;"></canvas>
+                    <div id="deptCompletionRateChartError" class="alert alert-warning" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h4>{{ _('Average Progress (Active Enrollments) by Department') }}</h4>
+                </div>
+                <div class="card-body">
+                    <canvas id="deptAvgProgressChart" style="min-height: 250px; max-height:350px;"></canvas>
+                    <div id="deptAvgProgressChartError" class="alert alert-warning" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>{{ _('Performance Summary Table') }}</h4>
+                </div>
+                <div class="card-body">
+                    <div id="deptPerformanceTableContainer">
+                        <p><em>{{_('Loading table data...')}}</em></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }} {# Includes Chart.js from base.html #}
+    <script src="{{ url_for('static', filename='js/charts_helper.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/department_compare.js') }}"></script>
+{% endblock %}

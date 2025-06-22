@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+{% block title %}{{ _('Import Users from CSV') }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>{{ _('Import Users from CSV') }}</h1>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="{{ _('Close') }}">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card border-info mb-3">
+        <div class="card-header">{{ _('CSV File Format Instructions') }}</div>
+        <div class="card-body">
+            <p>{{ _('Please ensure your CSV file has the following columns in order:') }}</p>
+            <ul>
+                <li><strong>{{ _('Name') }}</strong> (Required)</li>
+                <li><strong>{{ _('Email') }}</strong> (Required, Unique)</li>
+                <li><strong>{{ _('Phone Number') }}</strong> (Optional)</li>
+                <li><strong>{{ _('Professional Phone Number') }}</strong> (Optional)</li>
+                <li><strong>{{ _('Department Name') }}</strong> (Required, must match an existing department name)</li>
+                <li><strong>{{ _('Role') }}</strong> (Required, e.g., "Student", "Admin")</li>
+            </ul>
+            <p>{{ _('The first row should be headers matching these names (or similar, but order is important).') }}</p>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.import_users') }}" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+        {{ wtf.form_field(form.csv_file) }}
+        {{ wtf.form_field(form.submit, button_map={'submit': 'btn-primary'}) }}
+    </form>
+</div>
+{% endblock %}

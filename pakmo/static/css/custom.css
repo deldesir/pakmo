@@ -1,0 +1,11 @@
+/* Pakmo Global Custom Styles */
+
+body {
+    font-family: 'Arial', sans-serif; /* Example global font */
+}
+
+.navbar-brand {
+    font-weight: bold;
+}
+
+/* Add more global styles or component-specific overrides here */
