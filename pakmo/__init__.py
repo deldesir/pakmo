@@ -1,11 +1,11 @@
+import os # For os.makedirs if used, and other path operations
 from flask import Flask, request, session, g, current_app
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager, current_user
 from flask_babel import Babel
-from flask_bootstrap import Bootstrap5 # Import Bootstrap
-from config import Config
-# Import the celery instance and the make_celery function (which now configures the imported instance)
+from flask_bootstrap import Bootstrap5
+from config import config # Import the config dictionary
 from .celery_app import celery, make_celery
 
 db = SQLAlchemy()
@@ -25,14 +25,35 @@ def get_locale():
     return request.accept_languages.best_match(supported_langs)
 
 
-def create_app(config_class=Config):
+def create_app(config_name='default'): # Parameter is now config_name string
     """
     Factory function to create and configure the Flask application.
+    Uses a config_name to select configuration from config.py.
     """
-    app = Flask(__name__)
-    app.config.from_object(config_class)
+    app = Flask(__name__, instance_relative_config=True) # Enable instance folder
 
-    # Celery Configuration
+    # Load configuration from the selected class in config.py
+    selected_config_class = config.get(config_name)
+    if selected_config_class is None:
+        raise ValueError(f"Configuration '{config_name}' not found in config.py. Available: {list(config.keys())}")
+    app.config.from_object(selected_config_class)
+
+    # Ensure instance folder exists (Flask creates it on first access to app.instance_path if instance_relative_config=True)
+    # Explicit creation can be done here if needed before any extension accesses it,
+    # but selected_config_class.init_app(app) is a better place for such app-specific init.
+    try:
+        if not os.path.exists(app.instance_path):
+            os.makedirs(app.instance_path)
+    except OSError:
+        pass # Folder already exists or other issue (e.g. permissions)
+
+    # Call init_app from the config class if it exists
+    if hasattr(selected_config_class, 'init_app'):
+        selected_config_class.init_app(app)
+
+
+    # Celery Configuration - can be set in config classes or use defaults
+    # These setdefault calls ensure Celery config is present if not in the chosen Config object.
     # Use environment variables for sensitive info in production
     app.config.setdefault('CELERY_BROKER_URL', 'redis://localhost:6379/0')
     app.config.setdefault('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
