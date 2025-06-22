@@ -1,40 +1,44 @@
 from celery import Celery
 from flask import current_app
 
-# Define ContextTask once
-class ContextTask(Celery.Task): # Inherit from Celery.Task directly
+# Global celery instance, unconfigured initially
+celery = Celery(__name__, backend='redis://localhost', broker='redis://localhost')
+
+# Define ContextTask globally, inheriting from celery.Task
+# This ensures that when tasks are decorated, they use this as a base if it's set
+# on the celery instance by then.
+class ContextTask(celery.Task):
     abstract = True
-    _flask_app = None # Class variable to hold the app
+    _flask_app = None  # To store the Flask app instance
 
     def __call__(self, *args, **kwargs):
-        if ContextTask._flask_app is not None:
+        if ContextTask._flask_app:
             with ContextTask._flask_app.app_context():
                 return self.run(*args, **kwargs)
         else:
-            # Fallback or error if app context is needed but not set
-            # This might happen if a task is called before make_celery initializes _flask_app
-            # Or if running in a context where current_app is not available/correct
-            # For now, let's assume make_celery will set it.
-            # A more robust solution might involve ensuring app is always available.
-            # print("Warning: Flask app context not available for ContextTask")
-            return self.run(*args, **kwargs) # Run without context if app not set
-
-# Initialize Celery with this custom task class
-celery = Celery(__name__, task_cls=ContextTask, backend='redis://localhost', broker='redis://localhost')
+            # This case should ideally not be hit if make_celery has been called.
+            # Consider logging a warning or raising an error if app context is critical.
+            # print("Warning: ContextTask called without Flask app context.")
+            return self.run(*args, **kwargs)
 
 def make_celery(app):
     """
-    Configures the existing Celery instance with the Flask application.
+    Configures the Celery instance with the Flask application.
+    This should be called when the Flask app is created.
     """
     celery.main = app.import_name
     celery.conf.broker_url = app.config.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
     celery.conf.result_backend = app.config.get('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
     celery.conf.update(app.config)
 
-    # Set the Flask app instance on our ContextTask
+    # Set the custom task class on the celery instance.
+    # Tasks decorated after this point (or if they use this instance) will use ContextTask.
+    celery.Task = ContextTask
+
+    # Store the app instance for use by ContextTask
     ContextTask._flask_app = app
 
-    # celery.set_default() # Optional, if you have multiple Celery apps
+    # celery.set_default() # Optional
     return celery
 
 # Instructions for running a Celery worker:
