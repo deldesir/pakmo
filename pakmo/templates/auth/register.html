@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% import "bootstrap/form.html" as wtf %}
+{% from "bootstrap/form.html" import render_field %}
 
 {% block title %}{{ _('Register') }}{% endblock %}
 
@@ -8,13 +8,13 @@
     <h1>{{ _('Register') }}</h1>
     <form method="POST" action="{{ url_for('auth.register') }}">
         {{ form.hidden_tag() }}
-        {{ wtf.render_field(form.first_name) }}
-        {{ wtf.render_field(form.last_name) }}
-        {{ wtf.render_field(form.email) }}
-        {{ wtf.render_field(form.password) }}
-        {{ wtf.render_field(form.confirm_password) }}
-        {{ wtf.render_field(form.department_id) }}
-        {{ wtf.render_field(form.submit) }}
+        {{ render_field(form.first_name) }}
+        {{ render_field(form.last_name) }}
+        {{ render_field(form.email) }}
+        {{ render_field(form.password) }}
+        {{ render_field(form.confirm_password) }}
+        {{ render_field(form.department_id) }}
+        {{ render_field(form.submit) }}
     </form>
 </div>
 {% endblock %}
