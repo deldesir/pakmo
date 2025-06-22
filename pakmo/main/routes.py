@@ -31,6 +31,27 @@ def forbidden_error(error):
 
 # Import admin_required decorator
 from ..auth.decorators import admin_required
+from flask import redirect, url_for, session, current_app, request, flash
+from flask_login import current_user
+from .. import db # For database operations
+
+@bp.route('/set_language/<language_code>')
+def set_language(language_code):
+    # Validate the language code
+    if language_code not in current_app.config['LANGUAGES']:
+        flash(_('Invalid language selected.'), 'danger')
+        return redirect(request.referrer or url_for('main.index'))
+
+    session['locale'] = language_code
+    if current_user.is_authenticated:
+        current_user.locale = language_code
+        db.session.commit()
+        flash(_('Language updated to %(language)s.', language=current_app.config['LANGUAGES'][language_code]), 'success')
+    else:
+        flash(_('Language set to %(language)s for this session.', language=current_app.config['LANGUAGES'][language_code]), 'info')
+
+    return redirect(request.referrer or url_for('main.index'))
+
 
 @bp.route('/admin_only')
 @login_required
