@@ -11,58 +11,63 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 # Let's use a path that Flask will also recognize as its instance path.
 # If the app is created with instance_relative_config=True, Flask sets app.instance_path.
 # For SQLite, Flask typically expects the db in app.instance_path.
+# Ensure instance folder exists (Flask creates it if `instance_relative_config=True` and path is accessed)
 INSTANCE_FOLDER_PATH = os.path.join(basedir, 'instance')
-if not os.path.exists(INSTANCE_FOLDER_PATH):
-    try:
-        os.makedirs(INSTANCE_FOLDER_PATH)
-        print(f"INFO: Instance folder created at {INSTANCE_FOLDER_PATH}") # For logging/verification
-    except OSError as e:
-        # Handle potential race condition if another process creates it
-        if not os.path.isdir(INSTANCE_FOLDER_PATH):
-            raise # Raise error if it's not a directory after attempting to create
-
+# No need to manually create INSTANCE_FOLDER_PATH here if Flask's instance_relative_config=True is used.
+# Flask will create it when app.instance_path is first accessed if it doesn't exist.
 
 class Config:
-    """
-    Configuration class for the Flask application.
-    """
+    """Base configuration class."""
     SECRET_KEY = os.environ.get('SECRET_KEY') or secrets.token_hex(16)
-
-    # Database Configuration
-    # Use DATABASE_URL from environment if available (e.g., for PostgreSQL in Docker/production)
-    # Otherwise, default to a SQLite database in the 'instance' folder.
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
-        'sqlite:///' + os.path.join(INSTANCE_FOLDER_PATH, 'pakmo_app.db')
-
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    UPLOAD_FOLDER = os.path.join(INSTANCE_FOLDER_PATH, 'uploads') # Will resolve correctly if app.instance_path is used
+    APP_LOGO_PATH_FOR_REPORTS = os.environ.get('APP_LOGO_PATH_FOR_REPORTS') or None
 
-    # File Upload Configuration
-    # UPLOAD_FOLDER is defined relative to this config file's location (project root)
-    # and then into the instance folder.
-    UPLOAD_FOLDER = os.path.join(INSTANCE_FOLDER_PATH, 'uploads')
-    # Ensure UPLOAD_FOLDER also exists (can be done at app init or here)
-    # For now, assuming app or first upload will create it if needed, or add:
-    # if not os.path.exists(UPLOAD_FOLDER):
-    #     try:
-    #         os.makedirs(UPLOAD_FOLDER)
-    #     except OSError: pass # handle error
+    # Celery default config (can be overridden by ENV or specific app config)
+    CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL') or 'redis://localhost:6379/0'
+    CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND') or 'redis://localhost:6379/0'
 
-    # Reporting Configuration
-    APP_LOGO_PATH_FOR_REPORTS = os.environ.get('APP_LOGO_PATH_FOR_REPORTS') or None # e.g., "instance/report_logo.png" (relative to instance_path) or "static/images/logo.png" (relative to static folder)
-    # If using relative path like "instance/report_logo.png", the report generators would need to prepend app.instance_path.
-    # If "static/images/logo.png", then app.static_folder.
-    # For simplicity, an absolute path or a path resolvable from where reports are generated is best.
-    # Setting to None if not provided in ENV. Report generators should handle None.
+    # Default values for other common settings
+    DEBUG = False
+    TESTING = False
 
-    # Celery Configuration (defaults, can be overridden by environment variables)
-    # These are already set in pakmo/__init__.py using setdefault, which is good as ENV vars take precedence.
-    # CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL') or 'redis://localhost:6379/0'
-    # CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND') or 'redis://localhost:6379/0'
+    @staticmethod
+    def init_app(app):
+        # This method can be used to perform further app-specific configurations
+        # not easily set by from_object, or to initialize extensions if not done in factory.
+        # For example, ensuring UPLOAD_FOLDER exists:
+        if not os.path.exists(app.config.get('UPLOAD_FOLDER', os.path.join(app.instance_path, 'uploads'))):
+            try:
+                os.makedirs(app.config.get('UPLOAD_FOLDER', os.path.join(app.instance_path, 'uploads')))
+            except OSError as e:
+                if not os.path.isdir(app.config.get('UPLOAD_FOLDER')):
+                    raise # Re-raise if it's not a directory after attempting to create
+        pass
 
-    # Add other configurations as needed, e.g., for mail
-    # MAIL_SERVER = os.environ.get('MAIL_SERVER')
-    # MAIL_PORT = int(os.environ.get('MAIL_PORT') or 587)
-    # MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', 'true').lower() in ['true', 'on', '1']
-    # MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
-    # MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
-    # ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL')
+class DevelopmentConfig(Config):
+    DEBUG = True
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
+        'sqlite:///' + os.path.join(INSTANCE_FOLDER_PATH, 'pakmo_dev.db') # Specific dev DB
+
+class TestingConfig(Config):
+    TESTING = True
+    SQLALCHEMY_DATABASE_URI = os.environ.get('TEST_DATABASE_URL') or \
+        'sqlite:///:memory:' # In-memory SQLite for tests
+    WTF_CSRF_ENABLED = False # Often disabled for tests
+
+class ProductionConfig(Config):
+    # Production specific settings
+    # DATABASE_URL should be set in environment for production (e.g. PostgreSQL)
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
+    # Ensure SECRET_KEY is definitely set from environment in production
+    if not Config.SECRET_KEY and 'your_very_secret_flask_key_here' in Config.SECRET_KEY: # Check against default placeholder
+        raise ValueError("SECRET_KEY must be set in environment for production.")
+    if not SQLALCHEMY_DATABASE_URI:
+        raise ValueError("DATABASE_URL must be set in environment for production.")
+
+config = {
+    'development': DevelopmentConfig,
+    'testing': TestingConfig,
+    'production': ProductionConfig,
+    'default': DevelopmentConfig # Default to development if FLASK_CONFIG not set
+}
