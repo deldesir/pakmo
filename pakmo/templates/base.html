@@ -55,10 +55,32 @@
                         <a class="nav-link" href="{{ url_for('auth.register') }}">{{ _('Register') }}</a>
                     </li>
                 {% endif %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        {{ _('Language') }} ({{ current_app.config.LANGUAGES[session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE)] }})
+                    </a>
+                    <div class="dropdown-menu" aria-labelledby="languageDropdown">
+                        {% for lang_code, lang_name in current_app.config.LANGUAGES.items() %}
+                        <a class="dropdown-item {% if session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE) == lang_code %}active{% endif %}" href="{{ url_for('main.set_language', language_code=lang_code) }}">{{ lang_name }}</a>
+                        {% endfor %}
+                    </div>
+                </li>
             </ul>
         </div>
     </nav>
     <div class="container mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
         {% block content %}
         {% endblock %}
     </div>

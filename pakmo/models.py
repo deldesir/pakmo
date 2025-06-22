@@ -22,6 +22,7 @@ class User(UserMixin, db.Model):
     role = Column(String(50), nullable=False) # e.g., 'Student', 'Admin'
     phone_number = Column(String(20), nullable=True)
     professional_phone_number = Column(String(20), nullable=True)
+    locale = Column(String(10), nullable=True)  # Added locale field
     enrollments = relationship('Enrollment', backref='student')
 
     # Flask-Login required properties/methods
