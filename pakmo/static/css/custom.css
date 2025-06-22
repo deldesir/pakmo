@@ -8,4 +8,20 @@ body {
     font-weight: bold;
 }
 
+/* Customizations for navbar buttons */
+.navbar .form-inline .btn {
+    margin-left: 0.5rem; /* Add a little space if it's too close to other elements */
+}
+
+.navbar-nav .nav-item .nav-link.btn {
+    padding-top: 0.375rem; /* Adjust padding to match default nav-link if needed */
+    padding-bottom: 0.375rem;
+    line-height: 1.5; /* Ensure text is centered vertically */
+}
+
+/* Ensure proper alignment for the logout form/button if needed */
+.navbar .form-inline {
+    align-items: center; /* Helps vertically align items in the form */
+}
+
 /* Add more global styles or component-specific overrides here */
