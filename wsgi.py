@@ -7,7 +7,8 @@ import os
 # The create_app function in pakmo/__init__.py already handles config_class=Config by default.
 # If FLASK_CONFIG is set, it can be used by create_app if create_app is modified to accept it.
 # For now, this is functionally similar to existing, but adds os.getenv structure.
-app = create_app(os.getenv('FLASK_CONFIG') or 'default')
+from config import Config # Import the default config
+app = create_app(os.getenv('FLASK_CONFIG') or Config)
 
 # The if __name__ == "__main__": block is typically for local development runs (python wsgi.py)
 # and is not used by Gunicorn. It can be kept or removed.

@@ -6,12 +6,15 @@ from pakmo import create_app, db
 from pakmo.models import User, Course, Enrollment, ActivityCompletion, Department, CourseActivity
 # No query helpers needed here directly, we test their effect via API
 
+from config import TestingConfig
+
 class BaseAPITestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = create_app(config_class='testing')
-        cls.app.config['TESTING'] = True
-        cls.app.config['WTF_CSRF_ENABLED'] = False
+        cls.app = create_app(config_class=TestingConfig)
+        # These are now set in TestingConfig, but can be overridden here if needed
+        # cls.app.config['TESTING'] = True
+        # cls.app.config['WTF_CSRF_ENABLED'] = False
         # Ensure SERVER_NAME is set if url_for is used without request context in app code being tested
         # cls.app.config['SERVER_NAME'] = 'localhost.localdomain' # Or appropriate
         # For testing login_required, we need session handling to work.
@@ -148,9 +151,12 @@ class TestAPIEndpoints(BaseAPITestCase):
 
     def test_ping_unauthenticated(self):
         response = self.client.get('/api/v1/ping')
-        self.assertEqual(response.status_code, 401) # Expecting JSON 401 due to error handler
+        self.assertEqual(response.status_code, 401)
         data = json.loads(response.data)
         self.assertEqual(data.get('error'), 'Unauthorized')
+        # self._logout() # No longer needed to be commented out if template error is fixed.
+        # However, logout is not typically part of an unauthenticated test.
+        # Let's keep it commented to ensure the test focuses on the unauthenticated ping.
 
     def test_ping_authenticated(self):
         self._login(self.admin_user.email) # Log in as admin

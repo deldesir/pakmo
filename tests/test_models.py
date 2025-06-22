@@ -5,12 +5,13 @@ from datetime import date, datetime, timedelta
 # This setup will vary based on your project structure (e.g., using Flask-Testing)
 # For this example, let's assume a basic setup structure:
 from pakmo import create_app, db
-from pakmo.models import User, Course, Enrollment, ActivityCompletion, Department
+from pakmo.models import User, Course, Enrollment, ActivityCompletion, Department, CourseActivity
+from config import TestingConfig
 
 class TestEnrollmentProperties(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = create_app(config_class='testing') # Use a test config if available
+        cls.app = create_app(config_class=TestingConfig) # Use a test config if available
         # If 'testing' config doesn't set SQLALCHEMY_DATABASE_URI to in-memory,
         # ensure it does, e.g., app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
         # app.config['TESTING'] = True
@@ -151,6 +152,8 @@ class TestEnrollmentProperties(unittest.TestCase):
         # Scenario: Completed
         enroll_completed = Enrollment(student=self.student1, course=self.course1, enrollment_date=date.today() - timedelta(days=60))
         db.session.add(enroll_completed)
+        db.session.flush() # Flush to assign ID
+        db.session.refresh(enroll_completed) # Refresh to load ID into instance
         # Add all activity completions
         for act in [self.act1, self.act2, self.act3]:
             db.session.add(ActivityCompletion(enrollment_id=enroll_completed.id, activity_id=act.id, completion_date=datetime.utcnow() - timedelta(days=10)))
@@ -158,13 +161,28 @@ class TestEnrollmentProperties(unittest.TestCase):
         self.assertEqual(enroll_completed.status, "Completed")
 
         # Scenario: Inactive (due to old activity)
-        enroll_inactive_old_activity = Enrollment(student=self.student1, course=self.course1, enrollment_date=date.today() - timedelta(days=60))
+        enroll_inactive_old_activity_data = {
+            "student_id": self.student1.id,
+            "course_id": self.course1.id,
+            "enrollment_date": date.today() - timedelta(days=60)
+        }
+        enroll_inactive_old_activity = Enrollment(**enroll_inactive_old_activity_data)
         db.session.add(enroll_inactive_old_activity)
-        # Add one activity completion, 40 days ago
-        ac_inactive1 = ActivityCompletion(enrollment_id=enroll_inactive_old_activity.id, activity_id=self.act1.id, completion_date=datetime.utcnow() - timedelta(days=40))
+        db.session.commit()
+
+        # Re-fetch to ensure we have the ID
+        persisted_enrollment_inactive = Enrollment.query.get(enroll_inactive_old_activity.id)
+        self.assertIsNotNone(persisted_enrollment_inactive, "Failed to fetch inactive enrollment after commit")
+        self.assertIsNotNone(persisted_enrollment_inactive.id, "Fetched inactive enrollment ID is None")
+
+        ac_inactive1 = ActivityCompletion(
+            enrollment_id=persisted_enrollment_inactive.id, # Use ID from re-fetched object
+            activity_id=self.act1.id,
+            completion_date=datetime.utcnow() - timedelta(days=40)
+        )
         db.session.add(ac_inactive1)
         db.session.commit()
-        self.assertEqual(enroll_inactive_old_activity.status, "Inactive")
+        self.assertEqual(persisted_enrollment_inactive.status, "Inactive")
 
         # Scenario: Inactive (due to old enrollment, 0% progress)
         enroll_inactive_old_enroll = Enrollment(student=self.student1, course=self.course1, enrollment_date=date.today() - timedelta(days=40))
@@ -206,6 +224,7 @@ class TestEnrollmentProperties(unittest.TestCase):
         # Scenario: In Progress (some progress, recent activity)
         enroll_in_progress = Enrollment(student=self.student1, course=self.course1, enrollment_date=date.today() - timedelta(days=15))
         db.session.add(enroll_in_progress)
+        db.session.commit() # Commit to get enroll_in_progress.id
         ac_progress1 = ActivityCompletion(enrollment_id=enroll_in_progress.id, activity_id=self.act1.id, completion_date=datetime.utcnow() - timedelta(days=5))
         db.session.add(ac_progress1)
         db.session.commit()

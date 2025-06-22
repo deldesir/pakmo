@@ -10,3 +10,4 @@ python-dateutil>=2.8  # For relativedelta
 reportlab>=3.6.0
 python-docx>=0.8.11
 gunicorn>=20.0 # For running the app in production
+email-validator>=1.1 # For email validation in forms

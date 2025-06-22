@@ -1,4 +1,4 @@
-from . import db
+from . import db, login_manager
 from flask_login import UserMixin
 from sqlalchemy import Column, Integer, String, ForeignKey, Date, DateTime
 from sqlalchemy.orm import relationship
@@ -42,6 +42,10 @@ class User(UserMixin, db.Model):
 
     def __repr__(self):
         return f'<User {self.email}>'
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
 
 class Course(db.Model):
     __tablename__ = 'course'

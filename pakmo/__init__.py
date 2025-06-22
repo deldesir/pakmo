@@ -1,4 +1,4 @@
-from flask import Flask, request, session, g, current_app
+from flask import Flask, request, session, g, current_app, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager, current_user
@@ -42,6 +42,17 @@ def create_app(config_class=Config):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
+
+    # Custom unauthorized handler for API requests
+    from .api.errors import json_error_response # Ensure this import is available
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        # Check if the request endpoint is part of the API blueprint or path starts with /api/
+        if request.blueprint == 'api_v1' or (request.endpoint and request.endpoint.startswith('api_v1.')) or request.path.startswith('/api/'):
+            return json_error_response(401, "Authentication is required to access this resource.", error_type="Unauthorized")
+        # For non-API requests, redirect to login page as default
+        return redirect(url_for('auth.login', next=request.path))
+
     babel.init_app(app, locale_selector=get_locale) # Removed JIT_domain=False
     bootstrap.init_app(app) # Initialize Bootstrap with the app
 

@@ -2,17 +2,18 @@ import unittest
 from datetime import date, datetime, timedelta
 
 from pakmo import create_app, db
-from pakmo.models import User, Course, Enrollment, ActivityCompletion, Department
+from pakmo.models import User, Course, Enrollment, ActivityCompletion, Department, CourseActivity
 from pakmo.utils.query_helpers import (
     get_students_with_activity_gap,
     get_students_by_progress,
     get_completed_students
 )
+from config import TestingConfig
 
 class TestQueryHelpers(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = create_app(config_class='testing') # Ensure your app has a 'testing' config
+        cls.app = create_app(config_class=TestingConfig) # Ensure your app has a 'testing' config
         # Example: app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
         # app.config['TESTING'] = True
         # app.config['WTF_CSRF_ENABLED'] = False

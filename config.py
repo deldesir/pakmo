@@ -60,6 +60,18 @@ class Config:
     # CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND') or 'redis://localhost:6379/0'
 
     # Add other configurations as needed, e.g., for mail
+
+
+class TestingConfig(Config):
+    TESTING = True
+    SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'  # Use in-memory SQLite for tests
+    WTF_CSRF_ENABLED = False  # Disable CSRF forms protection in testing
+    # Add any other test-specific configurations
+    # For example, if Celery tasks should run synchronously for tests:
+    # CELERY_TASK_ALWAYS_EAGER = True
+    # CELERY_TASK_EAGER_PROPAGATES = True
+    DEBUG = True # Often useful for tests too
+    BOOTSTRAP_SERVE_LOCAL = True # Ensure local bootstrap files are used for tests
     # MAIL_SERVER = os.environ.get('MAIL_SERVER')
     # MAIL_PORT = int(os.environ.get('MAIL_PORT') or 587)
     # MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', 'true').lower() in ['true', 'on', '1']
