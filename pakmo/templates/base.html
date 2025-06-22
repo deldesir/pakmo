@@ -57,11 +57,11 @@
                 {% endif %}
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        {{ _('Language') }} ({{ current_app.config.LANGUAGES[session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE)] }})
+                        {{ _('Language') }} ({{ settings_languages[session.get('locale', settings_babel_default_locale)] }})
                     </a>
                     <div class="dropdown-menu" aria-labelledby="languageDropdown">
-                        {% for lang_code, lang_name in current_app.config.LANGUAGES.items() %}
-                        <a class="dropdown-item {% if session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE) == lang_code %}active{% endif %}" href="{{ url_for('main.set_language', language_code=lang_code) }}">{{ lang_name }}</a>
+                        {% for lang_code, lang_name in settings_languages.items() %}
+                        <a class="dropdown-item {% if session.get('locale', settings_babel_default_locale) == lang_code %}active{% endif %}" href="{{ url_for('main.set_language', language_code=lang_code) }}">{{ lang_name }}</a>
                         {% endfor %}
                     </div>
                 </li>

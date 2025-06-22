@@ -112,6 +112,14 @@ def create_app(config_class=Config):
     # For example:
     # app.register_blueprint(main_blueprint)
 
+    # Context processor to inject global vars into templates
+    @app.context_processor
+    def inject_global_template_vars():
+        return {
+            'settings_languages': current_app.config.get('LANGUAGES', {}),
+            'settings_babel_default_locale': current_app.config.get('BABEL_DEFAULT_LOCALE', 'en')
+        }
+
     # Register CLI commands
     from . import cli
     cli.register_cli_commands(app)
