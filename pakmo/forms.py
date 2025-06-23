@@ -36,9 +36,7 @@ class EditCourseForm(FlaskForm):
 
 from flask_wtf.file import FileField, FileRequired, FileAllowed # This import is correctly placed later in user's code, but good to note it's separate
 
-class UserUpdateForm(FlaskForm): # Renamed form
-    csv_file = FileField(_l('CSV File'), validators=[FileRequired(), FileAllowed(['csv'], _l('CSV files only!'))])
-    submit = SubmitField(_l('Update Users from CSV')) # Updated submit label
+# Removed UserUpdateForm
 
 class CourseProgressImportForm(FlaskForm):
     course_id = SelectField(_l('Course'), coerce=int, validators=[DataRequired()])
