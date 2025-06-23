@@ -95,77 +95,146 @@ def get_course_activity_summary(course_id):
 @api_bp.route('/students', methods=['GET'])
 @login_required
 def list_students():
+    # Filter parameters
+    course_id = request.args.get('course_id', type=int)
+    department_id = request.args.get('department_id', type=int)
+    status = request.args.get('status', type=str)
     min_activity_gap = request.args.get('min_activity_gap', type=int)
-    min_progress = request.args.get('min_progress', type=float)
-    max_progress = request.args.get('max_progress', type=float)
-    course_id_filter = request.args.get('course_id', type=int)
+    progress_min = request.args.get('progress_min', type=float)
+    progress_max = request.args.get('progress_max', type=float)
 
-    # Base query for students
-    students_base_query = User.query.filter(User.role.ilike('%Student%'))
+    # Sorting parameters
+    sort_by = request.args.get('sort_by', 'last_name') # Default sort
+    sort_order = request.args.get('sort_order', 'asc') # Default order
 
-    # Apply filters using helper functions and intersect results
-    # Set of student IDs that match all applied filters
-    final_matching_student_ids = None
+    # Base query for students, preloading necessary relationships for filtering and serialization
+    query = User.query.filter(User.role.ilike('%Student%')).options(
+        selectinload(User.enrollments).selectinload(Enrollment.course).selectinload(Course.department),
+        selectinload(User.enrollments).selectinload(Enrollment.activity_completions), # For status, progress, activity_gap
+        selectinload(User.department), # For direct department filtering on user
+        selectinload(User.contact_history) # For contact history in serialization
+    )
 
-    if min_activity_gap is not None:
-        students_from_gap = get_students_with_activity_gap(min_days=min_activity_gap, course_id=course_id_filter)
-        ids_from_gap = {s.id for s in students_from_gap}
-        if final_matching_student_ids is None:
-            final_matching_student_ids = ids_from_gap
-        else:
-            final_matching_student_ids.intersection_update(ids_from_gap)
-        # If intersection results in empty set, no need to proceed with further filters
-        if not final_matching_student_ids and min_activity_gap is not None: # Check if this filter was active
-            return jsonify([])
+    # --- Filtering Logic ---
+    # Department filter (on User.department_id)
+    if department_id:
+        query = query.filter(User.department_id == department_id)
+
+    # Filters that require inspecting enrollments
+    if course_id or status or progress_min is not None or progress_max is not None or min_activity_gap is not None:
+        query = query.join(User.enrollments) # Join to Enrollment table
+
+        if course_id:
+            query = query.filter(Enrollment.course_id == course_id)
+
+        # The following filters (status, progress, activity_gap) depend on Enrollment properties.
+        # These properties might do calculations or further queries.
+        # Efficient filtering would require these to be actual columns or more complex subqueries.
+        # For this implementation, we'll fetch users based on joinable criteria first,
+        # then filter in Python if properties are too complex for direct SQL.
+        # However, let's try to construct direct SQL filters where possible.
+
+        # Status Filter: Enrollment.status is a property.
+        # If Enrollment.status logic is simple (e.g., based on a 'status' column), it's easy.
+        # If complex, this might be slow. For now, assume we might need to filter post-query for status.
+        # Let's assume 'status' is a filterable column for now or a simple case expression.
+        # Placeholder: If Enrollment had a `status_column`, it would be:
+        # if status:
+        #     query = query.filter(Enrollment.status_column == status) # Fictional direct column
+
+        # Progress Filter: Enrollment.progress_percentage is a property.
+        # Placeholder: If Enrollment had a `progress_column`, it would be:
+        # if progress_min is not None:
+        #     query = query.filter(Enrollment.progress_column >= progress_min)
+        # if progress_max is not None:
+        #     query = query.filter(Enrollment.progress_column <= progress_max)
+
+        # Activity Gap Filter: Enrollment.activity_gap is a property.
+        # Placeholder: if Enrollment had `last_activity_date_column`
+        # if min_activity_gap is not None:
+        #     gap_date = datetime.utcnow().date() - timedelta(days=min_activity_gap)
+        #     query = query.filter(Enrollment.last_activity_date_column <= gap_date)
+
+    # Due to the complexity of filtering by properties (status, progress, activity_gap)
+    # which are calculated in Python, a common approach for moderate datasets is to
+    # fetch a broader set of users based on joinable criteria (course, department)
+    # and then perform the final filtering in Python. This is less efficient for large datasets.
+    # For a more robust solution, these properties would need to be queryable via SQL.
+
+    # Execute query to get potentially relevant students
+    candidate_students = query.distinct().all() # distinct() because of join with enrollments
+
+    # Python-side filtering for property-based criteria
+    filtered_students = []
+    for student in candidate_students:
+        matches_all_criteria = True
+        relevant_enrollment_for_student = None # Store the enrollment that makes student match
+
+        # If any enrollment-specific filter is active, we need to find at least one enrollment that matches ALL criteria.
+        if course_id or status or progress_min is not None or progress_max is not None or min_activity_gap is not None:
+            found_matching_enrollment = False
+            for enrollment in student.enrollments:
+                # Apply course_id filter first if it was not part of the SQL query (it was, so this is redundant here)
+                if course_id and enrollment.course_id != course_id:
+                    continue
+
+                # Status check
+                if status and enrollment.status != status:
+                    continue
+
+                # Progress check
+                current_progress = enrollment.progress_percentage
+                if progress_min is not None and (current_progress is None or current_progress < progress_min):
+                    continue
+                if progress_max is not None and (current_progress is None or current_progress > progress_max):
+                    continue
+
+                # Activity Gap check
+                current_gap = enrollment.activity_gap
+                if min_activity_gap is not None and (current_gap is None or current_gap < min_activity_gap):
+                    continue
+
+                # If all checks pass for this enrollment
+                found_matching_enrollment = True
+                relevant_enrollment_for_student = enrollment # This enrollment makes the student relevant
+                break # Found a matching enrollment for this student
+
+            if not found_matching_enrollment:
+                matches_all_criteria = False
+
+        if matches_all_criteria:
+            # Attach the specific enrollment that matched filters to the student object for serialization
+            # This helps the frontend understand context if filters were enrollment-specific
+            student.relevant_enrollment_for_action_dashboard = relevant_enrollment_for_student
+            filtered_students.append(student)
+
+    # --- Sorting Logic ---
+    # Sorting is also tricky with properties if not done in SQL.
+    # For simplicity, sorting is applied after Python filtering.
+    # This is not ideal for performance with large `filtered_students` lists.
+
+    reverse_sort = sort_order == 'desc'
+
+    if sort_by == 'first_name':
+        filtered_students.sort(key=lambda s: (s.first_name or "").lower(), reverse=reverse_sort)
+    elif sort_by == 'last_name':
+        filtered_students.sort(key=lambda s: (s.last_name or "").lower(), reverse=reverse_sort)
+    elif sort_by == 'activity_gap':
+        # Sort by activity_gap of the relevant_enrollment or a default if not applicable
+        # This requires relevant_enrollment_for_action_dashboard to be consistently set.
+        # Handle None gaps: typically None means "no gap" or "not applicable", sort them first (or last).
+        filtered_students.sort(key=lambda s: getattr(s.relevant_enrollment_for_action_dashboard, 'activity_gap', float('inf' if reverse_sort else -1)) or (float('inf' if reverse_sort else -1)), reverse=reverse_sort)
+    elif sort_by == 'progress_percentage':
+        filtered_students.sort(key=lambda s: getattr(s.relevant_enrollment_for_action_dashboard, 'progress_percentage', float('-inf' if reverse_sort else float('inf'))) or (float('-inf' if reverse_sort else float('inf'))), reverse=reverse_sort)
+    elif sort_by == 'last_activity_date':
+         # Handle None dates: treat as very old for ascending, very new for descending to group them.
+        default_date = date.min if not reverse_sort else date.max
+        filtered_students.sort(key=lambda s: getattr(s.relevant_enrollment_for_action_dashboard, 'last_activity_date', default_date) or default_date, reverse=reverse_sort)
 
 
-    if min_progress is not None or max_progress is not None:
-        current_min_progress = min_progress if min_progress is not None else 0.0
-        current_max_progress = max_progress if max_progress is not None else 100.0
-
-        students_from_progress = get_students_by_progress(
-            min_percentage=current_min_progress,
-            max_percentage=current_max_progress,
-            course_id=course_id_filter
-        )
-        ids_from_progress = {s.id for s in students_from_progress}
-        if final_matching_student_ids is None:
-            final_matching_student_ids = ids_from_progress
-        else:
-            final_matching_student_ids.intersection_update(ids_from_progress)
-        # If intersection results in empty set
-        if not final_matching_student_ids and (min_progress is not None or max_progress is not None):
-             return jsonify([])
-
-    # If only course_id_filter is provided and no other filters have run yet
-    if final_matching_student_ids is None and course_id_filter is not None:
-        enrollments = Enrollment.query.filter_by(course_id=course_id_filter).all()
-        # Ensure student is a 'Student' role before adding
-        final_matching_student_ids = {e.student.id for e in enrollments if e.student and 'Student' in e.student.role}
-
-
-    if final_matching_student_ids is not None:
-        # Fetch the User objects for the final set of IDs
-        # Ensure the base role filter is also applied if not implicitly handled by helpers
-        student_results_query = students_base_query.filter(User.id.in_(list(final_matching_student_ids if final_matching_student_ids else [])))
-    else: # No filters applied, return all students (consider pagination for production)
-        student_results_query = students_base_query
-
-    student_results = student_results_query.order_by(User.first_name, User.last_name).all()
-
-    students_data = []
-    students_data = []
-    for student in student_results:
-        data = serializers.serialize_user_summary(student)
-        if course_id_filter:
-            enrollment = Enrollment.query.filter_by(student_id=student.id, course_id=course_id_filter).first()
-            if enrollment:
-                data['enrollment_specific_to_course_filter'] = serializers.serialize_enrollment(enrollment, detailed=False) # Use simplified enrollment details
-            else:
-                data['enrollment_specific_to_course_filter'] = "N/A"
-        else:
-            data['enrollment_specific_to_course_filter'] = "No course_id_filter applied"
-        students_data.append(data)
+    # Serialize results
+    # The serializer will need to be aware of `student.relevant_enrollment_for_action_dashboard`
+    students_data = [serializers.serialize_user_for_action_dashboard(s) for s in filtered_students]
     return jsonify(students_data)
 
 

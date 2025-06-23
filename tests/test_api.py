@@ -350,5 +350,165 @@ class TestAPIEndpoints(BaseAPITestCase):
         self.assertEqual(data.get('error'), 'Not Found')
         self._logout()
 
+    # Tests for /api/v1/students with new filters and sorting
+    def test_list_students_filter_by_course(self):
+        self._login(self.admin_user.email)
+        response = self.client.get(f'/api/v1/students?course_id={self.course_py.id}')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 2) # S1 and S2 are in Python
+        student_names = {s['full_name'] for s in data}
+        self.assertIn('Student One', student_names)
+        self.assertIn('Student Two', student_names)
+        self._logout()
+
+    def test_list_students_filter_by_department(self):
+        self._login(self.admin_user.email)
+        response = self.client.get(f'/api/v1/students?department_id={self.dept_eng.id}')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        # S1 and S3 are in Engineering. Admin is also in Eng but not 'Student' role.
+        self.assertEqual(len(data), 2)
+        student_names = {s['full_name'] for s in data}
+        self.assertIn('Student One', student_names)
+        self.assertIn('Student Three', student_names) # S3 has no enrollments but is in dept.
+        self._logout()
+
+    def test_list_students_filter_by_status_completed(self):
+        self._login(self.admin_user.email)
+        # S1 completed Python, S2 completed ML
+        response = self.client.get(f'/api/v1/students?status=Completed&course_id={self.course_py.id}')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['full_name'], 'Student One')
+
+        response_ml = self.client.get(f'/api/v1/students?status=Completed&course_id={self.course_ml.id}')
+        data_ml = json.loads(response_ml.data)
+        self.assertEqual(response_ml.status_code, 200)
+        self.assertEqual(len(data_ml), 1)
+        self.assertEqual(data_ml[0]['full_name'], 'Student Two')
+        self._logout()
+
+    def test_list_students_filter_by_status_in_progress(self):
+        self._login(self.admin_user.email)
+        # S1 is In Progress for ML (50%)
+        response = self.client.get(f'/api/v1/students?status=In Progress&course_id={self.course_ml.id}')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['full_name'], 'Student One')
+        self._logout()
+
+    def test_list_students_filter_by_status_not_started(self):
+        self._login(self.admin_user.email)
+        # S2 is Not Started (actually "Just Started" which is 0%) for Python
+        # The status property might map 0% to "Not Started" or "In Progress".
+        # Let's assume "Not Started" is the status for 0% and no activity.
+        # Student 2, Python course: 0% progress, enrolled 3 days ago.
+        # This test depends on the exact logic of Enrollment.status property.
+        # If "Just Started" is a distinct status, test for that.
+        # Current Enrollment.status for 0% is "Just Started".
+        response = self.client.get(f'/api/v1/students?status=Just Started&course_id={self.course_py.id}')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['full_name'], 'Student Two')
+        self._logout()
+
+    def test_list_students_filter_by_progress_range(self):
+        self._login(self.admin_user.email)
+        # S1 in ML is 50%
+        response = self.client.get(f'/api/v1/students?progress_min=40&progress_max=60&course_id={self.course_ml.id}')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['full_name'], 'Student One')
+        self._logout()
+
+    def test_list_students_filter_by_min_activity_gap(self):
+        self._login(self.admin_user.email)
+        # S1 in ML has activity gap of 35 days
+        response = self.client.get(f'/api/v1/students?min_activity_gap=30&course_id={self.course_ml.id}')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['full_name'], 'Student One')
+        self._logout()
+
+    def test_list_students_combined_filters(self):
+        self._login(self.admin_user.email)
+        # S1 in ML: dept_eng, course_ml, status In Progress, progress 50%, gap 35 days
+        response = self.client.get(
+            f'/api/v1/students?department_id={self.dept_eng.id}&course_id={self.course_ml.id}&status=In Progress&progress_min=40&progress_max=60&min_activity_gap=30'
+        )
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['full_name'], 'Student One')
+        self._logout()
+
+    def test_list_students_sort_by_first_name_asc(self):
+        self._login(self.admin_user.email)
+        # All students have first_name "Student". Last names: One, Two, Three
+        # Sorting by first_name won't change order much, rely on secondary sort (last_name by default in model or tie-break by id)
+        # The API implementation sorts by last_name if first_names are equal.
+        response = self.client.get(f'/api/v1/students?sort_by=first_name&sort_order=asc')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 3)
+        # Default sort in model is (first_name, last_name). API is now explicit.
+        # Expected: One, Three, Two (alphabetical by last name)
+        self.assertEqual(data[0]['last_name'], 'One')
+        self.assertEqual(data[1]['last_name'], 'Three')
+        self.assertEqual(data[2]['last_name'], 'Two')
+        self._logout()
+
+    def test_list_students_sort_by_last_name_desc(self):
+        self._login(self.admin_user.email)
+        response = self.client.get(f'/api/v1/students?sort_by=last_name&sort_order=desc')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 3)
+        # Expected: Two, Three, One
+        self.assertEqual(data[0]['last_name'], 'Two')
+        self.assertEqual(data[1]['last_name'], 'Three')
+        self.assertEqual(data[2]['last_name'], 'One')
+        self._logout()
+
+    def test_list_students_sort_by_progress_on_course_asc(self):
+        self._login(self.admin_user.email)
+        # On Python course: S2 is 0%, S1 is 100%
+        response = self.client.get(f'/api/v1/students?course_id={self.course_py.id}&sort_by=progress_percentage&sort_order=asc')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 2)
+        self.assertEqual(data[0]['full_name'], 'Student Two') # 0%
+        self.assertEqual(data[1]['full_name'], 'Student One') # 100%
+        self.assertTrue(data[0]['relevant_enrollment']['progress_percentage'] <= data[1]['relevant_enrollment']['progress_percentage'])
+        self._logout()
+
+    def test_list_students_sort_by_activity_gap_on_course_desc(self):
+        self._login(self.admin_user.email)
+        # On ML course: S1 gap 35 days, S2 gap is small (completed recently)
+        # S2 last_activity_date is 1 day ago, so gap is 1 day.
+        response = self.client.get(f'/api/v1/students?course_id={self.course_ml.id}&sort_by=activity_gap&sort_order=desc')
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 2)
+        self.assertEqual(data[0]['full_name'], 'Student One') # 35 days gap
+        self.assertEqual(data[1]['full_name'], 'Student Two') # smaller gap
+        self.assertTrue(data[0]['relevant_enrollment']['activity_gap'] >= data[1]['relevant_enrollment']['activity_gap'])
+        self._logout()
+
+    def test_list_students_empty_result_with_filters(self):
+        self._login(self.admin_user.email)
+        response = self.client.get(f'/api/v1/students?course_id={self.course_hist.id}') # No one enrolled in History
+        data = json.loads(response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 0)
+        self._logout()
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -101,8 +101,57 @@ def serialize_user_summary(user):
         'email': user.email, # Consider PII implications for listing APIs
         'role': user.role,
         'department_name': user.department.name if user.department else None,
-        'phone_number': user.phone_number # Added phone_number
+        'phone_number': user.phone_number
     }
+
+def serialize_user_for_action_dashboard(user):
+    """
+    Custom serializer for the Action Needed Dashboard.
+    Includes basic user info and details of the 'relevant_enrollment' if available.
+    """
+    if not user:
+        return None
+
+    summary = serialize_user_summary(user) # Get basic fields
+
+    # Initialize fields that might come from relevant_enrollment
+    summary['relevant_enrollment'] = None
+    summary['activity_gap'] = None # Top-level for sorting convenience if needed
+    summary['progress_percentage'] = None # Top-level
+    summary['last_activity_date'] = None # Top-level
+    summary['status'] = None # Top-level enrollment status
+
+    # Check for the dynamically attached relevant enrollment
+    relevant_enrollment = getattr(user, 'relevant_enrollment_for_action_dashboard', None)
+    if relevant_enrollment:
+        serialized_enrollment = serialize_enrollment(relevant_enrollment, detailed=True) # Use detailed for more info
+        summary['relevant_enrollment'] = serialized_enrollment
+        # Promote key fields from relevant_enrollment to top-level for easier access/sorting by JS if needed
+        summary['activity_gap'] = serialized_enrollment.get('activity_gap')
+        summary['progress_percentage'] = serialized_enrollment.get('progress_percentage')
+        summary['last_activity_date'] = serialized_enrollment.get('last_activity_date')
+        summary['status'] = serialized_enrollment.get('status')
+    elif user.enrollments: # Fallback: if no specific one, maybe provide info from the first/most relevant?
+        # This logic can be refined. For now, if no single "relevant" one was flagged by the route,
+        # we don't automatically pick one here, to avoid misrepresenting why a student is on the list
+        # if the filtering was broad (e.g., just by department).
+        # The frontend JS already has some logic for this; this serializer provides the building blocks.
+        pass # Keep relevant_enrollment as None
+
+    # Include contact history (same as user_detail)
+    from pakmo.models import ContactLog
+    recent_logs = ContactLog.query.filter_by(student_id=user.id).order_by(ContactLog.contact_date.desc()).limit(3).all()
+    summary['contact_history'] = [serialize_contact_log_summary(log) for log in recent_logs]
+
+    # Ensure all enrollments are available if needed by frontend, even if one is 'relevant'
+    # This could be large. Consider if only relevant_enrollment is enough.
+    # For now, let's match user_detail and provide all.
+    sorted_enrollments = sorted(user.enrollments, key=lambda e: e.course.name if e.course else "") if user.enrollments else []
+    summary['enrollments'] = [serialize_enrollment(e, detailed=False) for e in sorted_enrollments]
+
+
+    return summary
+
 
 def serialize_user_detail(user, course_id_filter_details=None): # course_id_filter_details seems unused now
     if not user:
