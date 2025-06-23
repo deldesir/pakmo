@@ -49,7 +49,7 @@ def login():
             flash(_('Login Unsuccessful. Please check email and password'), 'danger')
     return render_template('login.html', title=_('Login'), form=form, current_app=flask_current_app)
 
-@bp.route('/logout')
+@bp.route('/logout', methods=['GET', 'POST'])
 def logout():
     logout_user()
     flash(_('You have been logged out.'), 'success')
