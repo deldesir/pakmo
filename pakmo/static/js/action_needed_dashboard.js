@@ -10,12 +10,66 @@ document.addEventListener('DOMContentLoaded', function() {
     const sortOrderFilter = document.getElementById('sortOrderFilter');
     const applyFiltersBtn = document.getElementById('applyFiltersBtn');
 
-    if (!studentsContainer || !applyFiltersBtn) {
-        console.error('Required page elements (studentsContainer or applyFiltersBtn) not found.');
+    // WhatsApp Reason Modal Elements
+    const whatsAppReasonModalElement = document.getElementById('whatsappReasonModal');
+    let whatsAppReasonModalInstance = null; // To store Bootstrap modal instance
+    const whatsappModalStudentName = document.getElementById('whatsappModalStudentName');
+    const whatsappModalStudentIdInput = document.getElementById('whatsappModalStudentId');
+    const whatsappReasonSelect = document.getElementById('whatsappReasonSelect');
+    const whatsappPhoneNumberSelect = document.getElementById('whatsappPhoneNumberSelect');
+    const whatsappPhoneNumberStatic = document.getElementById('whatsappPhoneNumberStatic');
+    const whatsappMessagePreview = document.getElementById('whatsappMessagePreview');
+    const sendWhatsAppModalBtn = document.getElementById('sendWhatsAppModalBtn');
+    const whatsappModalError = document.getElementById('whatsappModalError');
+
+
+    if (!studentsContainer || !applyFiltersBtn || !whatsAppReasonModalElement) {
+        console.error('Required page elements (studentsContainer, applyFiltersBtn, or whatsappReasonModal) not found.');
         return;
     }
+    if (whatsAppReasonModalElement) { // Initialize modal instance
+        whatsAppReasonModalInstance = new bootstrap.Modal(whatsAppReasonModalElement);
+    }
+
+
+    // Store fetched templates to avoid re-fetching
+    const fetchedTemplatesCache = {};
+    let currentModalStudentData = null; // To store student data for the currently open modal
+
 
     // --- Helper Functions ---
+    function renderTemplate(templateString, data) {
+        if (typeof templateString !== 'string') {
+            console.error("renderTemplate: templateString is not a string.", templateString);
+            return ""; // Or throw an error
+        }
+        if (typeof data !== 'object' || data === null) {
+            console.error("renderTemplate: data is not an object.", data);
+            return templateString; // Or throw an error, or return templateString as is
+        }
+
+        return templateString.replace(/\{\{(.*?)\}\}/g, (match, path) => {
+            const keys = path.trim().split('.');
+            let value = data;
+            try {
+                for (const key of keys) {
+                    if (value && typeof value === 'object' && key in value) {
+                        value = value[key];
+                    } else {
+                        // Path not found in data object
+                        console.warn(`renderTemplate: Path "{{${path}}}" not found in data object. Data:`, data);
+                        return ""; // Replace with empty string if path is invalid or value is undefined/null at some point
+                    }
+                }
+                // If value is null or undefined after successfully traversing the path, replace with empty string.
+                return (value === null || value === undefined) ? "" : String(value);
+            } catch (e) {
+                console.error(`Error accessing path "{{${path}}}" in data:`, e, data);
+                return ""; // Replace with empty string on error
+            }
+        });
+    }
+
     function escapeHtml(unsafe) {
         if (unsafe === null || unsafe === undefined) return '';
         return String(unsafe)
@@ -247,22 +301,26 @@ document.addEventListener('DOMContentLoaded', function() {
                     .replace(/{{admin_name}}/g, ''); // Admin name placeholder
             }
 
-            const baseMessage = generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction);
+            // const baseMessage = generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction); // Will be generated in modal
 
+            // New WhatsApp button that triggers the modal
+            let whatsAppModalButtonHtml = '';
+            if (personalPhone || profPhone) { // Only show button if there's at least one phone number
+                whatsAppModalButtonHtml = `
+                    <button type="button" class="btn btn-sm btn-success me-1 open-whatsapp-modal-btn"
+                            data-student-id="${student.id}"
+                            title="Send WhatsApp to ${studentFullName}">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                    </button>`;
+            } else {
+                whatsAppModalButtonHtml = `
+                    <button class="btn btn-sm btn-secondary me-1" disabled title="No phone for WhatsApp"><i class="fab fa-whatsapp"></i> WhatsApp</button>`;
+            }
+
+            // Keep existing Call buttons logic (can be refactored later if needed)
+            let callButtonsHtml = '';
             if (personalPhone && profPhone) {
-                const personalMsgEncoded = encodeURIComponent(baseMessage);
-                const profMsgEncoded = encodeURIComponent(baseMessage); // Message content is same, only number differs
-
-                contactButtonsHtml = `
-                    <div class="btn-group btn-group-sm me-1">
-                        <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Send WhatsApp to ${studentFullName}">
-                            <i class="fab fa-whatsapp"></i> WhatsApp
-                        </button>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${personalMsgEncoded}" target="_blank">Personal: ${escapeHtml(personalPhone)}</a></li>
-                            <li><a class="dropdown-item" href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${profMsgEncoded}" target="_blank">Professional: ${escapeHtml(profPhone)}</a></li>
-                        </ul>
-                    </div>
+                callButtonsHtml = `
                     <div class="btn-group btn-group-sm">
                         <button type="button" class="btn btn-info dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Call ${studentFullName}">
                             <i class="fas fa-phone"></i> Call
@@ -273,23 +331,21 @@ document.addEventListener('DOMContentLoaded', function() {
                         </ul>
                     </div>`;
             } else if (personalPhone) {
-                const message = encodeURIComponent(baseMessage);
-                contactButtonsHtml = `
-                    <a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${message}" class="btn btn-sm btn-success me-1" target="_blank" title="WhatsApp ${studentFullName} (Personal)"><i class="fab fa-whatsapp"></i> WhatsApp</a>
-                    <a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call ${studentFullName} (Personal)"><i class="fas fa-phone"></i> Call</a>`;
+                callButtonsHtml = `<a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call ${studentFullName} (Personal)"><i class="fas fa-phone"></i> Call</a>`;
             } else if (profPhone) {
-                const message = encodeURIComponent(baseMessage);
-                contactButtonsHtml = `
-                    <a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${message}" class="btn btn-sm btn-success me-1" target="_blank" title="WhatsApp ${studentFullName} (Professional)"><i class="fab fa-whatsapp"></i> WhatsApp</a>
-                    <a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call ${studentFullName} (Professional)"><i class="fas fa-phone"></i> Call</a>`;
+                callButtonsHtml = `<a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call ${studentFullName} (Professional)"><i class="fas fa-phone"></i> Call</a>`;
             } else {
-                contactButtonsHtml = `
-                    <button class="btn btn-sm btn-secondary me-1" disabled title="No phone for WhatsApp"><i class="fab fa-whatsapp"></i> WhatsApp</button>
-                    <button class="btn btn-sm btn-secondary" disabled title="No phone to Call"><i class="fas fa-phone"></i> Call</button>`;
+                callButtonsHtml = `<button class="btn btn-sm btn-secondary" disabled title="No phone to Call"><i class="fas fa-phone"></i> Call</button>`;
             }
 
+            contactButtonsHtml = whatsAppModalButtonHtml + callButtonsHtml;
+
+
+            // Store the full student object on the student's list item for easy retrieval
+            const studentDataString = escapeHtml(JSON.stringify(student));
+
             contentHtml += `
-                <div class="list-group-item list-group-item-action flex-column align-items-start mb-2 p-3 shadow-sm">
+                <div class="list-group-item list-group-item-action flex-column align-items-start mb-2 p-3 shadow-sm" data-student-json="${studentDataString}" id="student-item-${student.id}">
                     <div class="d-flex w-100 justify-content-between">
                         <h5 class="mb-1">${escapeHtml(student.full_name)} (#${student.id})</h5>
                         <small class="text-muted">Last Activity: ${escapeHtml(lastActivity)}</small>
@@ -345,11 +401,257 @@ document.addEventListener('DOMContentLoaded', function() {
         return contactInfo;
     }
 
-    // Event Listener for "Log Contact" buttons (using event delegation)
-    studentsContainer.addEventListener('click', function(event) {
-        if (event.target.classList.contains('log-contact-btn')) {
-            const button = event.target;
-            const studentId = button.dataset.studentId;
+    // Event Listener for "Log Contact" and "Open WhatsApp Modal" buttons (using event delegation)
+    studentsContainer.addEventListener('click', async function(event) { // Made async for template fetching
+        const targetButton = event.target.closest('button'); // Get the button element, even if icon is clicked
+        if (!targetButton) return;
+
+        if (targetButton.classList.contains('log-contact-btn')) {
+            const studentId = targetButton.dataset.studentId;
+            const studentName = targetButton.dataset.studentName;
+            const courseId = targetButton.dataset.courseId;
+            const reason = targetButton.dataset.reason;
+
+            document.getElementById('logStudentId').value = studentId;
+            document.getElementById('contactLogStudentName').textContent = studentName;
+            document.getElementById('logCourseId').value = courseId;
+            document.getElementById('logReason').value = reason;
+            document.getElementById('logNotes').value = '';
+            document.getElementById('contactLogError').style.display = 'none';
+
+            const contactModal = new bootstrap.Modal(document.getElementById('contactLogModal'));
+            contactModal.show();
+        } else if (targetButton.classList.contains('open-whatsapp-modal-btn')) {
+            const studentId = targetButton.dataset.studentId;
+            const studentItemDiv = document.getElementById(`student-item-${studentId}`);
+            if (!studentItemDiv) {
+                console.error(`Could not find student item div for ID: ${studentId}`);
+                return;
+            }
+            const studentDataString = studentItemDiv.dataset.studentJson;
+            if (!studentDataString) {
+                console.error(`No student data found on item div for ID: ${studentId}`);
+                return;
+            }
+
+            try {
+                currentModalStudentData = JSON.parse(studentDataString);
+            } catch (e) {
+                console.error("Failed to parse student JSON data:", e, studentDataString);
+                whatsappModalError.textContent = "Error: Could not load student data for the modal.";
+                whatsappModalError.style.display = 'block';
+                whatsAppReasonModalInstance.show(); // Show modal to display error
+                return;
+            }
+
+            if (!currentModalStudentData) {
+                console.error("Parsed student data is null or undefined.");
+                return;
+            }
+
+            whatsappModalError.style.display = 'none'; // Clear previous errors
+            whatsappModalStudentName.textContent = currentModalStudentData.full_name || 'Student';
+            whatsappModalStudentIdInput.value = currentModalStudentData.id;
+
+            // Define reason categories and their conditions/template names
+            const reasonDefinitions = [
+                {
+                    condition: (s) => s.relevant_enrollment && s.relevant_enrollment.activity_gap > 14,
+                    displayText: `High Activity Gap (> 14 days) - ${currentModalStudentData.relevant_enrollment?.activity_gap} days`,
+                    templateName: "action_needed_activity_gap_gt_14"
+                },
+                {
+                    condition: (s) => s.relevant_enrollment && s.relevant_enrollment.activity_gap > 7 && (!s.relevant_enrollment.activity_gap || s.relevant_enrollment.activity_gap <= 14),
+                    displayText: `Activity Gap (> 7 days) - ${currentModalStudentData.relevant_enrollment?.activity_gap} days`,
+                    templateName: "action_needed_activity_gap_gt_7"
+                },
+                {
+                    condition: (s) => s.relevant_enrollment && s.relevant_enrollment.progress_percentage < 20 && s.relevant_enrollment.status !== "Not Started",
+                    displayText: `Low Progress (< 20%) - ${currentModalStudentData.relevant_enrollment?.progress_percentage}%`,
+                    templateName: "action_needed_progress_lt_20_percent"
+                },
+                {
+                    condition: (s) => s.relevant_enrollment && s.relevant_enrollment.status === "Not Started",
+                    displayText: "Status: Not Started",
+                    templateName: "action_needed_status_not_started"
+                },
+                {
+                    condition: (s) => s.relevant_enrollment && s.relevant_enrollment.status === "Inactive",
+                    displayText: "Status: Inactive",
+                    templateName: "action_needed_status_inactive"
+                }
+                // Add more reasons as needed
+            ];
+
+            let applicableReasons = reasonDefinitions.filter(r => r.condition(currentModalStudentData));
+            // Always add general check-in
+            applicableReasons.push({
+                displayText: "General Check-in",
+                templateName: "action_needed_general_checkin" // Assuming this template exists
+            });
+
+            // Remove duplicate templateNames if multiple conditions lead to the same general template
+            const uniqueReasons = [];
+            const seenTemplateNames = new Set();
+            for (const reason of applicableReasons) {
+                if (!seenTemplateNames.has(reason.templateName)) {
+                    uniqueReasons.push(reason);
+                    seenTemplateNames.add(reason.templateName);
+                } else if (reason.templateName === "action_needed_general_checkin" && !uniqueReasons.find(ur => ur.templateName === reason.templateName)) {
+                    // Ensure general check-in is added if it got filtered by a more specific reason mapping to the same template name
+                    uniqueReasons.push(reason);
+                }
+            }
+            applicableReasons = uniqueReasons;
+
+
+            whatsappReasonSelect.innerHTML = ''; // Clear existing options
+            if (applicableReasons.length === 0) { // Should not happen due to general check-in
+                whatsappReasonSelect.innerHTML = '<option value="">No specific reasons found</option>';
+            } else {
+                applicableReasons.forEach(reason => {
+                    const option = document.createElement('option');
+                    option.value = reason.templateName;
+                    option.textContent = reason.displayText;
+                    whatsappReasonSelect.appendChild(option);
+                });
+            }
+
+            // Populate phone numbers
+            whatsappPhoneNumberSelect.innerHTML = '';
+            const personalPhone = currentModalStudentData.phone_number;
+            const profPhone = currentModalStudentData.professional_phone_number;
+
+            if (personalPhone && profPhone) {
+                whatsappPhoneNumberSelect.style.display = 'block';
+                whatsappPhoneNumberStatic.style.display = 'none';
+                whatsappPhoneNumberSelect.add(new Option(`Personal: ${personalPhone}`, personalPhone));
+                whatsappPhoneNumberSelect.add(new Option(`Professional: ${profPhone}`, profPhone));
+            } else if (personalPhone) {
+                whatsappPhoneNumberSelect.style.display = 'none';
+                whatsappPhoneNumberStatic.textContent = `Personal: ${personalPhone}`;
+                whatsappPhoneNumberStatic.style.display = 'block';
+                // Add a hidden option to select for single number case
+                const opt = new Option(`Personal: ${personalPhone}`, personalPhone, true, true);
+                opt.hidden = true;
+                whatsappPhoneNumberSelect.add(opt);
+
+            } else if (profPhone) {
+                whatsappPhoneNumberSelect.style.display = 'none';
+                whatsappPhoneNumberStatic.textContent = `Professional: ${profPhone}`;
+                whatsappPhoneNumberStatic.style.display = 'block';
+                const opt = new Option(`Professional: ${profPhone}`, profPhone, true, true);
+                opt.hidden = true;
+                whatsappPhoneNumberSelect.add(opt);
+            } else {
+                whatsappPhoneNumberSelect.style.display = 'none';
+                whatsappPhoneNumberStatic.textContent = "No phone number available.";
+                whatsappPhoneNumberStatic.style.display = 'block';
+            }
+
+            // Trigger message preview update for the default selected reason
+            await updateWhatsAppMessagePreview();
+
+            if(whatsAppReasonModalInstance) whatsAppReasonModalInstance.show();
+        }
+    });
+
+    async function fetchTemplateText(templateName) {
+        if (fetchedTemplatesCache[templateName]) {
+            return fetchedTemplatesCache[templateName];
+        }
+        if (!templateName || templateName === "null" || templateName === "undefined") { // Handle cases where templateName might be invalid
+             console.warn(`fetchTemplateText: Invalid template name "${templateName}". Using fallback.`);
+             return "Hi {{first_name}}, this is a general check-in regarding your course {{relevant_enrollment.course_name}}. How are things going?"; // Fallback
+        }
+        try {
+            const response = await fetch(`/api/v1/message_templates/${templateName}`);
+            if (!response.ok) {
+                if (response.status === 404) {
+                     console.warn(`Template "${templateName}" not found. Using fallback message.`);
+                } else {
+                    console.error(`Error fetching template "${templateName}": ${response.status}`);
+                }
+                // Fallback message if template not found or error
+                return "Hi {{first_name}}, we're checking in on your progress for the course: {{relevant_enrollment.course_name}}. Please let us know if you need any help. (Template not found: "+templateName+")";
+            }
+            const data = await response.json();
+            fetchedTemplatesCache[templateName] = data.template_text;
+            return data.template_text;
+        } catch (error) {
+            console.error(`Error fetching template "${templateName}":`, error);
+            // Fallback message on network error etc.
+            return "Hi {{first_name}}, there was an issue loading the message template. We wanted to check on your course: {{relevant_enrollment.course_name}}.";
+        }
+    }
+
+    async function updateWhatsAppMessagePreview() {
+        const selectedTemplateName = whatsappReasonSelect.value;
+        if (!selectedTemplateName || !currentModalStudentData) {
+            whatsappMessagePreview.textContent = 'Select a reason to see the message preview.';
+            return;
+        }
+        whatsappMessagePreview.textContent = 'Loading template...';
+        try {
+            const templateText = await fetchTemplateText(selectedTemplateName);
+            const message = renderTemplate(templateText, currentModalStudentData);
+            whatsappMessagePreview.textContent = message;
+        } catch (e) {
+            whatsappMessagePreview.textContent = 'Error loading message preview.';
+            console.error("Error updating preview:", e);
+        }
+    }
+
+    if (whatsappReasonSelect) {
+        whatsappReasonSelect.addEventListener('change', updateWhatsAppMessagePreview);
+    }
+
+    if (sendWhatsAppModalBtn) {
+        sendWhatsAppModalBtn.addEventListener('click', function() {
+            const selectedPhoneNumber = whatsappPhoneNumberSelect.value;
+            const messageText = whatsappMessagePreview.textContent;
+
+            if (!selectedPhoneNumber) {
+                whatsappModalError.textContent = "No phone number selected or available.";
+                whatsappModalError.style.display = 'block';
+                return;
+            }
+            if (!messageText || messageText === 'Loading template...' || messageText.startsWith('Error loading') || messageText.startsWith('Select a reason')) {
+                whatsappModalError.textContent = "Message preview is not ready or contains an error.";
+                whatsappModalError.style.display = 'block';
+                return;
+            }
+            whatsappModalError.style.display = 'none'; // Clear error
+
+            const whatsAppUrl = `https://wa.me/${String(selectedPhoneNumber).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(messageText)}`;
+
+            window.open(whatsAppUrl, '_blank');
+            if (whatsAppReasonModalInstance) {
+                whatsAppReasonModalInstance.hide();
+            }
+        });
+    }
+
+    // Clear modal state when hidden
+    if (whatsAppReasonModalElement) {
+        whatsAppReasonModalElement.addEventListener('hidden.bs.modal', function () {
+            whatsappReasonSelect.innerHTML = '';
+            whatsappPhoneNumberSelect.innerHTML = '';
+            whatsappPhoneNumberStatic.textContent = '';
+            whatsappPhoneNumberStatic.style.display = 'none';
+            whatsappPhoneNumberSelect.style.display = 'block'; // Reset to default display
+            whatsappMessagePreview.textContent = 'Select a reason to see the message preview.';
+            whatsappModalError.style.display = 'none';
+            currentModalStudentData = null; // Clear student data
+        });
+    }
+
+
+    // Event Listener for "Save Log" button in Modal
+    const saveLogBtn = document.getElementById('saveContactLogBtn');
+    if (saveLogBtn) {
+        saveLogBtn.addEventListener('click', function() {
+            const studentId = document.getElementById('logStudentId').value;
             const studentName = button.dataset.studentName;
             const courseId = button.dataset.courseId;
             const reason = button.dataset.reason;

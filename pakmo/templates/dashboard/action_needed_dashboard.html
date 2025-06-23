@@ -81,6 +81,45 @@
     {# We might not need charts_helper.js specifically for this page unless displaying charts #}
     <script src="{{ url_for('static', filename='js/action_needed_dashboard.js') }}"></script>
 
+    <!-- WhatsApp Reason Modal -->
+    <div class="modal fade" id="whatsappReasonModal" tabindex="-1" aria-labelledby="whatsappReasonModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="whatsappReasonModalLabel">{{ _('Send WhatsApp to') }} <span id="whatsappModalStudentName"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="whatsappModalStudentId">
+                    <div class="mb-3">
+                        <label for="whatsappReasonSelect" class="form-label">{{ _('Reason for Contact:') }}</label>
+                        <select class="form-select" id="whatsappReasonSelect">
+                            <!-- Options will be populated by JavaScript -->
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="whatsappPhoneNumberSelect" class="form-label">{{ _('Send to Phone Number:') }}</label>
+                        <select class="form-select" id="whatsappPhoneNumberSelect">
+                            <!-- Options will be populated by JavaScript -->
+                        </select>
+                        <div id="whatsappPhoneNumberStatic" class="form-text" style="display:none;"></div> <!-- For single number display -->
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Message Preview:') }}</label>
+                        <div id="whatsappMessagePreview" class="form-control" style="height: 150px; overflow-y: auto; white-space: pre-wrap; background-color: #f8f9fa;">
+                            {{ _('Select a reason to see the message preview.') }}
+                        </div>
+                    </div>
+                    <div id="whatsappModalError" class="alert alert-danger" style="display:none;" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="button" class="btn btn-success" id="sendWhatsAppModalBtn"><i class="fab fa-whatsapp"></i> {{ _('Open WhatsApp') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Contact Log Modal -->
     <div class="modal fade" id="contactLogModal" tabindex="-1" aria-labelledby="contactLogModalLabel" aria-hidden="true">
         <div class="modal-dialog">

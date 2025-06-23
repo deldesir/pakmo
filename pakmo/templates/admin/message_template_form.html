@@ -25,6 +25,34 @@
                 {{ form.hidden_tag() }} {# Includes CSRF token #}
                 {{ render_form(form) }}
             </form>
+            <hr>
+            <h5>{{ _('Placeholder Guide') }}</h5>
+            <p><small>{{ _('You can use the following placeholders in your template text. They will be replaced with actual student data. For data related to a specific course enrollment (relevant to the "Action Needed" dashboard), use the `relevant_enrollment.` prefix.') }}</small></p>
+            <h6>{{ _('Student Details:') }}</h6>
+            <ul>
+                <li><code>{{id}}</code> - {{ _('Student ID') }}</li>
+                <li><code>{{first_name}}</code> - {{ _('First Name') }}</li>
+                <li><code>{{last_name}}</code> - {{ _('Last Name') }}</li>
+                <li><code>{{full_name}}</code> - {{ _('Full Name') }}</li>
+                <li><code>{{email}}</code> - {{ _('Email Address') }}</li>
+                <li><code>{{phone_number}}</code> - {{ _('Personal Phone') }}</li>
+                <li><code>{{professional_phone_number}}</code> - {{ _('Professional Phone') }}</li>
+                <li><code>{{department_name}}</code> - {{ _('Department Name') }}</li>
+            </ul>
+            <h6>{{ _('Relevant Enrollment Details (use `relevant_enrollment.` prefix):') }}</h6>
+            <ul>
+                <li><code>{{relevant_enrollment.course_id}}</code> - {{ _('Course ID') }}</li>
+                <li><code>{{relevant_enrollment.course_name}}</code> - {{ _('Course Name') }}</li>
+                <li><code>{{relevant_enrollment.category}}</code> - {{ _('Course Category') }}</li>
+                <li><code>{{relevant_enrollment.status}}</code> - {{ _('Enrollment Status (e.g., In Progress, Not Started)') }}</li>
+                <li><code>{{relevant_enrollment.progress_percentage}}</code> - {{ _('Progress Percentage (e.g., 75)') }}</li>
+                <li><code>{{relevant_enrollment.activity_gap}}</code> - {{ _('Activity Gap in days (e.g., 10)') }}</li>
+                <li><code>{{relevant_enrollment.last_activity_date}}</code> - {{ _('Last Activity Date (YYYY-MM-DD)') }}</li>
+                <li><code>{{relevant_enrollment.enrollment_date}}</code> - {{ _('Enrollment Date (YYYY-MM-DD)') }}</li>
+                <li><code>{{relevant_enrollment.total_activities_in_course}}</code> - {{ _('Total Activities in Course') }}</li>
+                <li><code>{{relevant_enrollment.completed_activities_in_course}}</code> - {{ _('Completed Activities in Course') }}</li>
+            </ul>
+            <p><small><em>{{ _('Example: `Hi {{first_name}}, your progress in {{relevant_enrollment.course_name}} is {{relevant_enrollment.progress_percentage}}%`') }}</em></small></p>
         </div>
     </div>
 
