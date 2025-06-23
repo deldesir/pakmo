@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Correct import path for Flask-Bootstrap with Bootstrap 5 #}
-{% from "bootstrap5/form.html" import render_field, render_form_errors %}
+{% from "bootstrap5/form.html" import render_field %} {# Removed render_form_errors #}
 
 {% block title %}{{ title }}{% endblock %}
 
@@ -12,8 +12,8 @@
     <form method="POST" action="{{ form_action }}" novalidate>
         {{ form.hidden_tag() }} {# CSRF token and other hidden fields #}
 
-        {# Display form-level errors if any (e.g. non-field errors) #}
-        {{ render_form_errors(form) }}
+        {# render_form_errors was removed as it's not available in standard Flask-Bootstrap 5 macros.
+           Individual field errors will be displayed by render_field. #}
 
         <div class="mb-3">
             {{ render_field(form.name, class="form-control") }}
