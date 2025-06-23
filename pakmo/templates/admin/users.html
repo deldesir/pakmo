@@ -117,16 +117,18 @@
 {% block scripts %}
 {{ super() }}
 <script>
-// $(document).ready(function() { // DataTable initialization removed for server-side pagination
-    // var table = $('#usersTable').DataTable({
-    //     dom: 'Bfrtip',
-    //     buttons: [
-    //         'colvis'
-    //     ]
-    // });
+$(document).ready(function() {
+    // Reinstate minimal DataTables for client-side search/sort on current page & to support inline editing context
+    var table = $('#usersTable').DataTable({
+        paging: false,    // Server handles pagination
+        info: false,      // Server provides this info (template already shows "Showing X to Y of Z")
+        searching: true,  // Re-enable client-side search for the current page
+        ordering: true,   // Re-enable client-side sorting for the current page
+        // dom: 'Bfrtip', // If you need buttons like colvis, ensure 'f' (filter) and 't' (table) are present
+        // buttons: ['colvis'] // Can be added back if colvis is desired
+    });
 
     // --- Inline Editing Logic ---
-    // This can remain, as it targets specific cells and doesn't interfere with server-side pagination of rows.
     var activeInput = null; // To track the currently active input field
 
     // Function to revert cell to original text and remove input
