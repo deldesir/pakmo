@@ -23,7 +23,7 @@ class User(UserMixin, db.Model):
     phone_number = Column(String(20), nullable=True)
     professional_phone_number = Column(String(20), nullable=True)
     locale = Column(String(10), nullable=True)  # Added locale field
-    enrollments = relationship('Enrollment', backref='student')
+    enrollments = relationship('Enrollment', backref='student', cascade="all, delete-orphan")
 
     # Flask-Login required properties/methods
     @property
@@ -166,8 +166,13 @@ class ContactLog(db.Model):
     notes = db.Column(db.Text, nullable=True)
 
     # Relationships
-    student = db.relationship('User', foreign_keys=[student_id], backref=db.backref('contact_logs_received', lazy='dynamic'))
-    contacted_by = db.relationship('User', foreign_keys=[contacted_by_id], backref=db.backref('contact_logs_made', lazy='dynamic'))
+    student = db.relationship('User', foreign_keys=[student_id],
+                              backref=db.backref('contact_logs_received',
+                                                 lazy='dynamic',
+                                                 cascade="all, delete-orphan"))
+    contacted_by = db.relationship('User', foreign_keys=[contacted_by_id],
+                                   backref=db.backref('contact_logs_made',
+                                                      lazy='dynamic')) # No cascade for logs made by user for now
     course = db.relationship('Course', backref=db.backref('contact_logs', lazy='dynamic'))
 
     def __repr__(self):
