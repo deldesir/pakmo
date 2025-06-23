@@ -109,9 +109,9 @@ def list_students():
 
     # Base query for students, preloading necessary relationships for filtering and serialization
     query = User.query.filter(User.role.ilike('%Student%')).options(
-        selectinload(User.enrollments).selectinload(Enrollment.course).selectinload(Course.department),
+        selectinload(User.enrollments).selectinload(Enrollment.course), # Removed .selectinload(Course.department)
         selectinload(User.enrollments).selectinload(Enrollment.activity_completions), # For status, progress, activity_gap
-        selectinload(User.department), # For direct department filtering on user
+        selectinload(User.department), # For direct department filtering on user and student's department info
         selectinload(User.contact_history) # For contact history in serialization
     )
 
