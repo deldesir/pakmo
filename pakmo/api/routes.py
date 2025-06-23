@@ -111,8 +111,8 @@ def list_students():
     query = User.query.filter(User.role.ilike('%Student%')).options(
         selectinload(User.enrollments).selectinload(Enrollment.course),
         selectinload(User.enrollments).selectinload(Enrollment.activity_completions),
-        selectinload(User.department),
-        selectinload(User.contact_logs_received) # Corrected from User.contact_history
+        selectinload(User.department)
+        # Removed selectinload(User.contact_logs_received) due to lazy='dynamic' incompatibility
     )
 
     # --- Filtering Logic ---
