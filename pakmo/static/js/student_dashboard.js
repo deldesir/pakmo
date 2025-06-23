@@ -8,16 +8,31 @@ document.addEventListener('DOMContentLoaded', function() {
     const studentFirstName = typeof APP_STUDENT_FIRST_NAME !== 'undefined' ? APP_STUDENT_FIRST_NAME : 'Student';
     const studentPhoneNumberGlobal = typeof APP_STUDENT_PHONE_NUMBER !== 'undefined' ? APP_STUDENT_PHONE_NUMBER : null;
 
-    // --- Fetch Full Student Details ---
-    fetch(`/api/v1/students/${studentId}`)
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+    // --- Fetch Full Student Details and WhatsApp Template ---
+    async function initializeDashboard() {
+        try {
+            // Fetch student details
+            const studentResponse = await fetch(`/api/v1/students/${studentId}`);
+            if (!studentResponse.ok) {
+                throw new Error(`HTTP error! status: ${studentResponse.status} for student details`);
             }
-            return response.json();
-        })
-        .then(data => {
-            // console.log('Student Details Data:', data);
+            const data = await studentResponse.json();
+
+            // Fetch WhatsApp template
+            let whatsAppTemplateText = "Hi {{student_name}}, this is a message regarding your courses. How can we assist you today?"; // Default fallback
+            try {
+                const templateResponse = await fetch('/api/v1/message_templates/student_dashboard_whatsapp');
+                if (templateResponse.ok) {
+                    const templateData = await templateResponse.json();
+                    if (templateData.template_text) {
+                        whatsAppTemplateText = templateData.template_text;
+                    }
+                } else {
+                    console.warn("Failed to fetch 'student_dashboard_whatsapp' template, using default.");
+                }
+            } catch (templateError) {
+                console.error("Error fetching WhatsApp template:", templateError, "Using default.");
+            }
 
             // Populate Student Info
             const emailSpan = document.getElementById('studentEmail')?.querySelector('span');
@@ -27,7 +42,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (deptSpan) deptSpan.textContent = data.department || 'N/A';
 
             const phoneSpan = document.getElementById('studentPhone')?.querySelector('span');
-            // Use phone number from API response first, fallback to template-passed one if needed
             const currentPhoneNumber = data.phone_number || studentPhoneNumberGlobal;
             if (phoneSpan) phoneSpan.textContent = currentPhoneNumber || 'N/A';
 
@@ -36,17 +50,22 @@ document.addEventListener('DOMContentLoaded', function() {
             if (whatsappBtn && currentPhoneNumber) {
                 const cleanedPhoneNumber = currentPhoneNumber.replace(/[^0-9]/g, '');
                 if (cleanedPhoneNumber) {
-                    const message = `Hi ${studentFirstName}, regarding your courses...`; // Generic message
+                    // Populate template
+                    let message = whatsAppTemplateText
+                        .replace(/{{student_name}}/g, studentFirstName) // studentFirstName is already escaped if from template, or safe if hardcoded
+                        .replace(/{{course_name}}/g, '') // No specific course context here, so remove or leave empty
+                        .replace(/{{admin_name}}/g, '');    // Placeholder for admin name if needed
+
                     const encodedMessage = encodeURIComponent(message);
                     whatsappBtn.href = `https://wa.me/${cleanedPhoneNumber}?text=${encodedMessage}`;
-                    whatsappBtn.style.display = 'inline-block'; // Make it visible
+                    whatsappBtn.style.display = 'inline-block';
                 } else {
                     whatsappBtn.textContent = 'Invalid Phone';
                     whatsappBtn.classList.remove('btn-success');
                     whatsappBtn.classList.add('btn-secondary');
                     whatsappBtn.style.display = 'inline-block';
-                    whatsappBtn.href = '#'; // Prevent navigation
-                    whatsappBtn.onclick = (e) => e.preventDefault(); // Prevent navigation
+                    whatsappBtn.href = '#';
+                    whatsappBtn.onclick = (e) => e.preventDefault();
                 }
             } else if (whatsappBtn) {
                  whatsappBtn.textContent = 'No Phone Available';
@@ -56,7 +75,6 @@ document.addEventListener('DOMContentLoaded', function() {
                  whatsappBtn.href = '#';
                  whatsappBtn.onclick = (e) => e.preventDefault();
             }
-
 
             // Render Enrollments
             const enrollmentsContainer = document.getElementById('enrollmentsContainer');
