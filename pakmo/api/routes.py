@@ -163,56 +163,57 @@ def list_students():
 
     # Execute query to get potentially relevant students
     candidate_students = query.distinct().all() # distinct() because of join with enrollments
+    current_app.logger.info(f"Candidate students from SQL: {len(candidate_students)}")
 
     # Python-side filtering for property-based criteria
     filtered_students = []
     for student in candidate_students:
+        current_app.logger.debug(f"Processing student ID: {student.id} for Python-side filters.")
         matches_all_criteria = True
-        relevant_enrollment_for_student = None # Store the enrollment that makes student match
+        relevant_enrollment_for_student = None
 
-        # If any enrollment-specific filter is active, we need to find at least one enrollment that matches ALL criteria.
         if course_id or status or progress_min is not None or progress_max is not None or min_activity_gap is not None:
             found_matching_enrollment = False
             for enrollment in student.enrollments:
-                # Apply course_id filter first if it was not part of the SQL query (it was, so this is redundant here)
-                if course_id and enrollment.course_id != course_id:
-                    continue
+                try:
+                    if course_id and enrollment.course_id != course_id:
+                        continue
 
-                # Status check
-                if status and enrollment.status != status:
-                    continue
+                    enroll_status = enrollment.status
+                    if status and enroll_status != status:
+                        continue
 
-                # Progress check
-                current_progress = enrollment.progress_percentage
-                if progress_min is not None and (current_progress is None or current_progress < progress_min):
-                    continue
-                if progress_max is not None and (current_progress is None or current_progress > progress_max):
-                    continue
+                    current_progress = enrollment.progress_percentage
+                    if progress_min is not None and (current_progress is None or current_progress < progress_min):
+                        continue
+                    if progress_max is not None and (current_progress is None or current_progress > progress_max):
+                        continue
 
-                # Activity Gap check
-                current_gap = enrollment.activity_gap
-                if min_activity_gap is not None and (current_gap is None or current_gap < min_activity_gap):
-                    continue
+                    current_gap = enrollment.activity_gap
+                    if min_activity_gap is not None and (current_gap is None or current_gap < min_activity_gap):
+                        continue
 
-                # If all checks pass for this enrollment
-                found_matching_enrollment = True
-                relevant_enrollment_for_student = enrollment # This enrollment makes the student relevant
-                break # Found a matching enrollment for this student
+                    found_matching_enrollment = True
+                    relevant_enrollment_for_student = enrollment
+                    break
+                except Exception as e:
+                    current_app.logger.error(f"Error accessing properties for enrollment ID {enrollment.id} of student ID {student.id}: {e}", exc_info=True)
+                    # Depending on strictness, you might choose to skip this enrollment or student
+                    # For now, this error means this enrollment does not match.
+                    continue
 
             if not found_matching_enrollment:
                 matches_all_criteria = False
 
         if matches_all_criteria:
-            # Attach the specific enrollment that matched filters to the student object for serialization
-            # This helps the frontend understand context if filters were enrollment-specific
             student.relevant_enrollment_for_action_dashboard = relevant_enrollment_for_student
             filtered_students.append(student)
+        else:
+            current_app.logger.debug(f"Student ID: {student.id} filtered out by Python-side criteria.")
 
+    current_app.logger.info(f"Students after Python filtering: {len(filtered_students)}")
     # --- Sorting Logic ---
-    # Sorting is also tricky with properties if not done in SQL.
-    # For simplicity, sorting is applied after Python filtering.
-    # This is not ideal for performance with large `filtered_students` lists.
-
+    current_app.logger.debug(f"Sorting {len(filtered_students)} students by '{sort_by}' order '{sort_order}'.")
     reverse_sort = sort_order == 'desc'
 
     # Define sort key functions for clarity and safety with None values
@@ -220,38 +221,44 @@ def list_students():
         enrollment = getattr(student, 'relevant_enrollment_for_action_dashboard', None)
         if enrollment and enrollment.activity_gap is not None:
             return enrollment.activity_gap
-        return float('inf') if not reverse_sort else float('-inf') # Place None/missing gaps appropriately
+        return float('inf') if not reverse_sort else float('-inf')
 
     def get_progress_key(student):
         enrollment = getattr(student, 'relevant_enrollment_for_action_dashboard', None)
         if enrollment and enrollment.progress_percentage is not None:
             return enrollment.progress_percentage
-        return float('-inf') if not reverse_sort else float('inf') # Place None/missing progress appropriately
+        return float('-inf') if not reverse_sort else float('inf')
 
     def get_last_activity_date_key(student):
         enrollment = getattr(student, 'relevant_enrollment_for_action_dashboard', None)
         if enrollment and enrollment.last_activity_date is not None:
             return enrollment.last_activity_date
-        return date.min if not reverse_sort else date.max # Place None/missing dates appropriately
+        return date.min if not reverse_sort else date.max
 
-    if sort_by == 'first_name':
-        filtered_students.sort(key=lambda s: (s.first_name or "").lower(), reverse=reverse_sort)
-    elif sort_by == 'last_name':
-        filtered_students.sort(key=lambda s: (s.last_name or "").lower(), reverse=reverse_sort)
-    elif sort_by == 'activity_gap':
-        filtered_students.sort(key=get_activity_gap_key, reverse=reverse_sort)
-    elif sort_by == 'progress_percentage':
-        filtered_students.sort(key=get_progress_key, reverse=reverse_sort)
-    elif sort_by == 'last_activity_date':
-        filtered_students.sort(key=get_last_activity_date_key, reverse=reverse_sort)
-    # Default sort (e.g. if sort_by is invalid or not provided, though we default it to last_name)
-    # else:
-    #     filtered_students.sort(key=lambda s: (s.last_name or "").lower(), reverse=reverse_sort)
+    try:
+        if sort_by == 'first_name':
+            filtered_students.sort(key=lambda s: (s.first_name or "").lower(), reverse=reverse_sort)
+        elif sort_by == 'last_name':
+            filtered_students.sort(key=lambda s: (s.last_name or "").lower(), reverse=reverse_sort)
+        elif sort_by == 'activity_gap':
+            filtered_students.sort(key=get_activity_gap_key, reverse=reverse_sort)
+        elif sort_by == 'progress_percentage':
+            filtered_students.sort(key=get_progress_key, reverse=reverse_sort)
+        elif sort_by == 'last_activity_date':
+            filtered_students.sort(key=get_last_activity_date_key, reverse=reverse_sort)
+    except Exception as e:
+        current_app.logger.error(f"Error during sorting: {e}", exc_info=True)
+        # Potentially return error or unsorted list if sorting fails critically
+        # For now, if sort fails, it might proceed with partially sorted or unsorted if error is per-item
 
+    current_app.logger.debug("Serialization started.")
+    try:
+        students_data = [serializers.serialize_user_for_action_dashboard(s) for s in filtered_students]
+    except Exception as e:
+        current_app.logger.error(f"Error during serialization: {e}", exc_info=True)
+        return jsonify({"error": "Internal server error during data serialization."}), 500
 
-    # Serialize results
-    # The serializer will need to be aware of `student.relevant_enrollment_for_action_dashboard`
-    students_data = [serializers.serialize_user_for_action_dashboard(s) for s in filtered_students]
+    current_app.logger.info(f"Successfully prepared {len(students_data)} students for JSON response.")
     return jsonify(students_data)
 
 
