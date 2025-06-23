@@ -9,10 +9,14 @@ Pakmo is a comprehensive eLearning platform designed to provide insightful analy
 *   **User Authentication & Roles:** Secure user registration and login, with distinct roles (Admin, Student, Teacher - though Teacher role not fully utilized yet).
 *   **Database Management:** Uses Flask-SQLAlchemy with PostgreSQL and Flask-Migrate for database schema management. Default local setup simplified to SQLite.
 *   **Multi-language Support:** Internationalization using Flask-Babel, supporting English, French, Spanish, and Haitian Creole (via workaround).
-*   **CSV Data Imports:**
-    *   User Import: Admins can import users from CSV files.
-    *   Course Progress Import: Admins can import student progress for courses from CSV files (delete and reload logic).
-*   **Background Tasks:** Celery with Redis for handling asynchronous tasks like CSV processing.
+*   **User Management & Data Imports:**
+    *   **User Editing:** Admins can edit user details (name, email, phone numbers, department, role) via the UI.
+    *   **Update Users from CSV:** Admins can bulk update phone numbers for *existing* users. CSV requires 'Email' for matching, and optional 'Phone Number', 'Professional Phone Number'. Does not create users or update other fields.
+    *   **Course Progress Import:** Admins can import student progress. This process will:
+        *   Create new users if they don't exist (using 'Name', 'Email address', 'Department' from CSV).
+        *   Create new departments if a department specified for a new user doesn't exist.
+        *   Record course activity completions. This is a delete-and-reload process for progress per course.
+*   **Synchronous Data Processing:** CSV imports are processed synchronously (Celery has been removed).
 *   **Dynamic Enrollment Properties:** `Enrollment` model includes dynamic properties to calculate `total_activities`, `completed_activities_count`, `progress_percentage`, `last_activity_date`, `activity_gap`, and `status`.
 *   **Query Helpers:** Utility functions for fetching student data based on activity gap, progress, and course completion.
 *   **CLI Commands:** Includes a `flask create-admin` command for initial admin user setup.
@@ -50,8 +54,6 @@ Pakmo is a comprehensive eLearning platform designed to provide insightful analy
 *   **Backend:** Python, Flask, Click (for CLI)
 *   **Database:** PostgreSQL (for Docker/production), SQLite (default for non-Docker local setup)
 *   **ORM:** Flask-SQLAlchemy, Alembic (for migrations via Flask-Migrate)
-*   **Task Queue:** Celery
-*   **Message Broker/Result Backend:** Redis
 *   **WSGI Server:** Gunicorn
 *   **Web Server/Reverse Proxy:** Nginx (in Docker setup)
 *   **Frontend:** HTML, Bootstrap, JavaScript, Chart.js (for dashboards)
@@ -70,9 +72,9 @@ Pakmo is a comprehensive eLearning platform designed to provide insightful analy
     *   `pip` (Python package installer).
     *   `venv` (for creating virtual environments).
     *   **Database:** By default, this setup uses SQLite, which requires no separate server installation. The database file will be created automatically in an `instance` folder at the project root. If you prefer to use PostgreSQL (for a setup closer to production), you will need a PostgreSQL server installed and running (see 'Advanced Non-Docker: Using PostgreSQL' section below).
-    *   **Redis Server:** A Redis server is required for Celery task processing (e.g., CSV imports). Ensure it's installed and running.
 *   **For Docker-Based Setup:**
     *   Docker Desktop (Windows/Mac) or Docker Engine & Docker Compose (Linux).
+    *   (Redis is no longer a direct prerequisite for the core app if Celery is removed, but the Docker setup might still include it if other services depend on it or if it's intended for caching, etc. For now, assuming its primary role was Celery).
 
 ## Local Development Setup
 
@@ -99,7 +101,6 @@ For the most straightforward non-Docker local setup, use the provided `setup.sh`
 4.  **Using the Makefile:**
     The `Makefile` provides convenient shortcuts for common tasks. Run `make` or `make help` to see all available targets. Key targets include:
     *   `make run-app`: Starts the Flask development server.
-    *   `make run-worker`: Starts the Celery worker.
     *   `make test`: Runs unit tests for non-Docker setup.
     *   `make translations`: Manages language translation files.
     *   `make clean`: Cleans up generated files and directories.
@@ -122,14 +123,12 @@ Whether using Docker or non-Docker setup, you'll need a `.env` file.
         *   For **Docker setup**, this points to the PostgreSQL service: `DATABASE_URL=postgresql://course_user:course_password@db:5432/course_db` (ensure `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` in `.env` match these).
         *   For **Non-Docker setup using SQLite (default via `setup.sh`)**: The script will comment out this line, and the application will use `instance/pakmo_app.db`.
         *   For **Non-Docker setup using PostgreSQL**: Ensure this line points to your local PostgreSQL (e.g., `DATABASE_URL=postgresql://your_user:your_pass@localhost:5432/your_db`). The `setup.sh` script can configure this.
-    *   **Redis (`REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`):**
-        *   For **Docker setup**: `REDIS_URL=redis://redis:6379/0`.
-        *   For **Non-Docker setup**: `REDIS_URL=redis://localhost:6379/0`. The `setup.sh` script sets these.
+    *   **Redis related variables (`REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`) are no longer used by the core application due to Celery removal.** They can be removed from the `.env` file if Redis was only used for Celery. The Docker setup might still include a Redis service if it's used for other purposes (e.g., caching by other components, or if it's part of a broader stack).
     *   `APP_LOGO_PATH_FOR_REPORTS`: Optional path to a logo file for reports.
 
 ### 3. Option A: Docker-Based Setup (Recommended for Production-like Environment)
 
-This is the easiest way to get all services (app, database, redis, celery worker, nginx) running with consistent environments. The `Makefile` provides shortcuts.
+This setup provides the application, database (PostgreSQL), and Nginx. (Redis and Celery worker services have been removed from primary app functionality). The `Makefile` provides shortcuts.
 
 *   **Build and Start Services:**
     ```bash
@@ -151,7 +150,7 @@ This is the easiest way to get all services (app, database, redis, celery worker
 *   **Viewing Logs:**
     *   `make docker-logs` (all services)
     *   `make docker-logs-app` (Flask app)
-    *   `make docker-logs-worker` (Celery worker)
+    *   (Celery worker logs are no longer applicable)
 *   **Stopping Services:**
     *   `make docker-down` (stops and removes containers)
     *   `make docker-down-v` (stops and removes containers AND volumes - **deletes DB data**)
@@ -172,10 +171,7 @@ The script automates most of the steps below.
 *   **Prerequisites (checked by `setup.sh`):**
     *   Python 3.9+
     *   `pip`, `venv`
-    *   Redis Server (running on default port 6379).
-        *   Linux (Debian/Ubuntu): `sudo apt update && sudo apt install redis-server`
-        *   macOS (Homebrew): `brew install redis && brew services start redis`
-        *   Windows: Use WSL or Memurai.
+    *   (Redis Server is no longer a direct prerequisite for the application itself).
 
 *   **Simplified Setup Steps (using `make setup`):**
     1.  Run `make setup`.
@@ -183,7 +179,7 @@ The script automates most of the steps below.
     3.  After setup, activate venv: `source venv/bin/activate` (or use `make env` to see the command to source).
     4.  Create admin: `flask create-admin ...` (template provided by `setup.sh`).
     5.  Run app: `make run-app`.
-    6.  Run worker (new terminal, venv activated): `make run-worker`.
+    6.  (Celery worker is no longer needed).
 
 *   **Detailed Manual Steps (if NOT using `setup.sh`):**
 
@@ -205,12 +201,14 @@ The script automates most of the steps below.
         *   Generate `SECRET_KEY`.
         *   Set `FLASK_APP`, `FLASK_ENV`, `DEBUG`.
         *   Configure `DATABASE_URL` (comment out for SQLite, or set for PostgreSQL).
-        *   Set `REDIS_URL`s.
+        *   Remove or comment out `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` as they are no longer used.
 
     5.  **Initialize Database & Apply Migrations:**
+        It's crucial to apply database migrations after setting up the database.
         ```bash
         flask db upgrade
         ```
+        *If this is a fresh setup and the `migrations` folder already exists from the repository, `flask db upgrade` should bring the database to the current schema. If starting from absolute scratch with no `migrations` folder, you might need `flask db init` (once per project) and `flask db migrate` (after model changes) before `flask db upgrade`.*
 
     6.  **Create an Initial Admin User:**
         ```bash
@@ -223,13 +221,8 @@ The script automates most of the steps below.
             make run-app
             # Or manually (ensure venv active): flask run --host=0.0.0.0 --port=5000
             ```
-        *   Celery Worker (new terminal, venv activated):
-            ```bash
-            make run-worker
-            # Or manually (ensure venv active): celery -A pakmo.celery_app.celery worker -l info -Q default,notifications
-            ```
+        *   (Celery worker is no longer needed).
         *   Access at `http://localhost:5000`.
-        *   For convenience, `make run-dev` prints instructions on how to run both concurrently.
 
 ### 5. Advanced Non-Docker: Using PostgreSQL (Manual or via `setup.sh`)
 
@@ -280,6 +273,6 @@ Use `make` targets for translation management (ensure `venv` is active, e.g. `so
 *   **Database & Redis:** Use managed, robust instances of PostgreSQL and Redis in production. Ensure `DATABASE_URL` and `REDIS_URL` point to these production services.
 *   **Static Files:** For optimal performance, configure Nginx (or your chosen web server/CDN) to serve static files directly from a collected static volume rather than proxying to Flask/Gunicorn. The provided `nginx.conf` has comments on this.
 *   **Environment Variables:** Manage sensitive information (like `SECRET_KEY`, `DATABASE_URL`, API keys) securely using your deployment platform's environment variable management system. Do not commit production `.env` files or secrets to version control.
-*   **Celery Workers:** Ensure Celery workers are appropriately scaled, monitored, and managed in a production environment (e.g., using Supervisor, systemd, or a container orchestration platform).
 *   **HTTPS:** Configure Nginx or your load balancer to handle HTTPS termination and secure communication.
 *   **Logging:** Configure Gunicorn and Flask logging to output to appropriate locations or a centralized logging service in production.
+*   **Synchronous Task Considerations:** Since CSV imports are now synchronous, be mindful of potential request timeouts if processing extremely large files. For very large data operations, an asynchronous approach (potentially re-introducing a simpler task queue or background job system if needed in the future) might be reconsidered.

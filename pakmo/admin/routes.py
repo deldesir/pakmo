@@ -8,8 +8,9 @@ from ..models import User, Course, CourseActivity, Enrollment, ActivityCompletio
 from .. import db # Import db for database operations
 from . import bp
 from flask_babel import _
-from ..forms import AddCourseForm, EditCourseForm, UserUpdateForm, CourseProgressImportForm # Changed UserImportForm to UserUpdateForm
+from ..forms import AddCourseForm, EditCourseForm, UserUpdateForm, CourseProgressImportForm, EditUserForm # Added EditUserForm
 from ..tasks import process_user_import_csv, process_course_progress_csv
+from ..models import Department # Required for populating department choices
 
 # Example: Admin dashboard or a simple admin home page
 @bp.route('/')
@@ -123,3 +124,45 @@ def import_course_progress():
         return redirect(url_for('admin.index'))
 
     return render_template('import_course_progress.html', title=_('Import Course Progress'), form=form, current_app=current_app)
+
+@bp.route('/edit_user/<int:user_id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_user(user_id):
+    user = User.query.get_or_404(user_id)
+    form = EditUserForm(original_email=user.email, obj=user) # Pass original_email and pre-populate with user data
+
+    # Populate department choices
+    # Adding an option for 'No Department' explicitly if department_id can be None
+    form.department_id.choices = [(0, _('No Department'))] + [(d.id, d.name) for d in Department.query.order_by('name').all()]
+
+    if form.validate_on_submit():
+        user.first_name = form.first_name.data.strip()
+        user.last_name = form.last_name.data.strip() if form.last_name.data else None
+        user.email = form.email.data.strip().lower()
+        user.phone_number = form.phone_number.data.strip() if form.phone_number.data else None
+        user.professional_phone_number = form.professional_phone_number.data.strip() if form.professional_phone_number.data else None
+
+        # Handle department_id: 0 means no department (NULL)
+        if form.department_id.data and form.department_id.data > 0:
+            user.department_id = form.department_id.data
+        else:
+            user.department_id = None
+
+        user.role = form.role.data.strip()
+
+        try:
+            db.session.commit()
+            flash(_('User "%(user_email)s" has been updated successfully.', user_email=user.email), 'success')
+            return redirect(url_for('admin.list_users'))
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.error(f"Error updating user {user.email}: {e}")
+            flash(_('Error updating user: %(error)s', error=str(e)), 'danger')
+
+    # Pre-select department if user already has one for GET request
+    # obj=user handles this for most fields, but for SelectField, ensure current value is set if it's None initially
+    if request.method == 'GET' and user.department_id is None:
+         form.department_id.data = 0 # Default to 'No Department' if user has no department
+
+    return render_template('admin/edit_user.html', title=_('Edit User'), form=form, user=user, current_app=current_app)

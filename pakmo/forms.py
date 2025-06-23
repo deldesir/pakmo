@@ -44,3 +44,23 @@ class CourseProgressImportForm(FlaskForm):
     course_id = SelectField(_l('Course'), coerce=int, validators=[DataRequired()])
     csv_file = FileField(_l('CSV File'), validators=[FileRequired(), FileAllowed(['csv'], _l('CSV files only!'))])
     submit = SubmitField(_l('Import Course Progress'))
+
+class EditUserForm(FlaskForm):
+    first_name = StringField(_l('First Name'), validators=[DataRequired(), Length(min=1, max=100)])
+    last_name = StringField(_l('Last Name'), validators=[Optional(), Length(max=100)])
+    email = StringField(_l('Email'), validators=[DataRequired(), Email()])
+    phone_number = StringField(_l('Phone Number'), validators=[Optional(), Length(max=20)])
+    professional_phone_number = StringField(_l('Professional Phone Number'), validators=[Optional(), Length(max=20)])
+    department_id = SelectField(_l('Department'), coerce=int, validators=[Optional()]) # Optional, as User.department_id is nullable
+    role = StringField(_l('Role'), validators=[DataRequired(), Length(max=50)]) # User.role is not nullable
+    submit = SubmitField(_l('Save Changes'))
+
+    def __init__(self, original_email, *args, **kwargs):
+        super(EditUserForm, self).__init__(*args, **kwargs)
+        self.original_email = original_email
+
+    def validate_email(self, email):
+        if email.data.strip().lower() != self.original_email.lower():
+            user = User.query.filter_by(email=email.data.strip().lower()).first()
+            if user:
+                raise ValidationError(_l('This email address is already registered to another user.'))
