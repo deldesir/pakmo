@@ -276,12 +276,60 @@ def process_course_progress_csv(self, course_id, file_path):
                     continue
 
                 user = User.query.filter(User.email == student_identifier.lower()).first() # Assuming email is identifier
-                # Add more logic here if ID is used, e.g. User.query.get(student_identifier)
 
                 if not user:
-                    error_details.append(f"Row {row_num}: User with identifier '{student_identifier}' not found. Skipping.")
+                    # Attempt to create the user if not found
+                    full_name_csv = row.get('Name', '').strip() # Assuming 'Name' column for full name
+                    if not full_name_csv:
+                        error_details.append(f"Row {row_num}: User with identifier '{student_identifier}' not found and 'Name' column is missing for creation. Skipping.")
+                        skipped_user_rows += 1
+                        continue
+
+                    parts = full_name_csv.split(' ', 1)
+                    first_name = parts[0]
+                    last_name = parts[1] if len(parts) > 1 else None
+
+                    department_name_csv = row.get('Department', '').strip()
+                    department = None
+                    if department_name_csv:
+                        department = Department.query.filter_by(name=department_name_csv).first()
+                        if not department:
+                            department = Department(name=department_name_csv)
+                            db.session.add(department)
+                            # We might want to flush here to get department.id if needed immediately,
+                            # but for assigning to user, commit at the end of row processing is fine.
+                            current_app.logger.info(f"Course progress import: Created new department '{department_name_csv}' for user '{student_identifier}'.")
+                            # db.session.flush() # Optional: if department.id is needed before commit
+
+                    user = User(
+                        email=student_identifier.lower(),
+                        first_name=first_name,
+                        last_name=last_name,
+                        password_hash="STUDENT_DATA_ONLY_NO_LOGIN", # Placeholder for non-loginable students
+                        role="Student", # Default role
+                        department=department # Assign department object
+                    )
+                    db.session.add(user)
+                    current_app.logger.info(f"Course progress import: Created new user '{student_identifier}' with name '{full_name_csv}'.")
+                    # Need to flush to get user.id for enrollment
+                    try:
+                        db.session.flush()
+                    except Exception as e_flush:
+                        db.session.rollback()
+                        error_details.append(f"Row {row_num}: Failed to flush new user {student_identifier} to DB. Error: {str(e_flush)}. Skipping.")
+                        current_app.logger.error(f"Course progress import: DB flush error for new user {student_identifier}: {e_flush}")
+                        skipped_user_rows += 1
+                        continue
+
+                # Ensure user object has an ID, crucial if it was just created and flushed
+                if not user.id:
+                    # This case should ideally be caught by the flush error handling above.
+                    # If user creation failed silently or flush didn't populate ID for some reason.
+                    error_details.append(f"Row {row_num}: User object for '{student_identifier}' has no ID after creation attempt. Skipping enrollment.")
+                    current_app.logger.error(f"Course progress import: User '{student_identifier}' has no ID. Skipping.")
                     skipped_user_rows += 1
                     continue
+
 
                 enrollment = Enrollment.query.filter_by(student_id=user.id, course_id=course.id).first()
                 if not enrollment:
