@@ -78,33 +78,85 @@ Pakmo is a comprehensive eLearning platform designed to provide insightful analy
 
 ## Local Development Setup
 
-### 1. Quick Setup with `setup.sh` and `Makefile` (Recommended for Non-Docker)
+### 1. Quick Setup for Non-Docker Environments
 
-For the most straightforward non-Docker local setup, use the provided `setup.sh` script and `Makefile`.
+We provide scripts to automate the setup process for different operating systems.
+
+#### For Linux and macOS (using `setup.sh` and `Makefile`)
+
+For the most straightforward non-Docker local setup on Unix-like systems, use the provided `setup.sh` script and `Makefile`.
 
 1.  **Clone the Repository:**
     ```bash
     git clone <repository_url> # Replace <repository_url> with the actual URL
     cd <project_directory_name>
     ```
-2.  **Run the Setup Script:**
+2.  **Run the Setup Script (`setup.sh`):**
     This script will check prerequisites, set up a Python virtual environment, install dependencies, guide you through `.env` configuration, and initialize the database.
     ```bash
-    chmod +x setup.sh  # Ensure it's executable (setup.sh does this for itself too)
+    chmod +x setup.sh  # Ensure it's executable
     ./setup.sh
     # Or using make:
     make setup
     ```
-3.  **Follow Post-Setup Instructions:**
-    The script will output next steps, including how to create an admin user and run the application.
+3.  **Follow Post-Setup Instructions from `setup.sh`:**
+    The script will output next steps, including how to activate the virtual environment, create an admin user, and run the application.
 
 4.  **Using the Makefile:**
-    The `Makefile` provides convenient shortcuts for common tasks. Run `make` or `make help` to see all available targets. Key targets include:
+    The `Makefile` provides convenient shortcuts for common tasks on Unix-like systems. Run `make` or `make help` to see all available targets. Key targets include:
     *   `make run-app`: Starts the Flask development server.
-    *   `make test`: Runs unit tests for non-Docker setup.
+    *   `make test`: Runs unit tests.
     *   `make translations`: Manages language translation files.
-    *   `make clean`: Cleans up generated files and directories.
-    *   Docker commands: `make docker-build`, `make docker-up`, `make docker-down`, `make docker-test`, etc. (see `make help` for full list).
+    *   `make clean`: Cleans up generated files.
+    *   Docker commands (see `make help`).
+
+#### For Windows (using `setup.ps1` or `setup.bat`)
+
+For Windows users, we provide a PowerShell script (`setup.ps1`) for comprehensive setup and a batch file (`setup.bat`) for convenience, especially for those more familiar with the Command Prompt (CMD).
+
+1.  **Clone the Repository:** (If not already done)
+    ```bash
+    git clone <repository_url>
+    cd <project_directory_name>
+    ```
+
+2.  **Option A: Using PowerShell (`setup.ps1` - Recommended for full setup process)**
+    The `setup.ps1` script automates prerequisite checks, Python virtual environment creation, dependency installation, `.env` file configuration, and database initialization.
+    *   **Execution Policy:** If you haven't run PowerShell scripts before, you might need to adjust the execution policy. Open PowerShell as Administrator and run:
+        ```powershell
+        Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+        ```
+        You can then close the Administrator PowerShell and open a regular PowerShell window in the project directory.
+    *   **Run the script:**
+        ```powershell
+        .\setup.ps1
+        ```
+    *   Follow the on-screen prompts. The script will guide you through the configuration.
+
+3.  **Option B: Using Command Prompt (`setup.bat` - Wrapper for common tasks)**
+    The `setup.bat` script provides simple commands for common operations and can run the `setup.ps1` script for the initial setup.
+    *   **To perform the initial environment setup:**
+        Open Command Prompt (CMD) in the project directory and run:
+        ```cmd
+        setup.bat setup
+        ```
+        This will invoke `setup.ps1` (PowerShell) for the actual setup process. You might see PowerShell-specific prompts or need to confirm execution as mentioned above.
+    *   **Other `setup.bat` commands** (after initial setup and venv activation):
+        The batch file offers Makefile-like shortcuts:
+        ```cmd
+        setup.bat run-app   # Starts the Flask development server
+        setup.bat test      # Runs tests
+        setup.bat activate-venv-path # Shows how to activate venv
+        setup.bat admin-help # Shows help for creating an admin user
+        setup.bat help      # Shows all available commands
+        ```
+
+4.  **Follow Post-Setup Instructions from the scripts:**
+    Both scripts will output next steps, including how to activate the virtual environment, create an admin user, and run the application.
+
+    *   **Activating Virtual Environment in Windows:**
+        *   In PowerShell: `.\venv\Scripts\Activate.ps1`
+        *   In CMD: `venv\Scripts\activate.bat`
 
 ### 2. Environment Variables
 
@@ -163,68 +215,80 @@ This setup provides the application, database (PostgreSQL), and Nginx. (Redis an
     make docker-shell
     ```
 
-### 4. Option B: Non-Docker Setup (Traditional / Manual)
+### 4. Option B: Non-Docker Setup (Manual Fallback)
 
-**Using `make setup` (which runs `./setup.sh`) is highly recommended for this.**
-The script automates most of the steps below.
+If you prefer not to use the setup scripts (`setup.sh` for Unix-like, `setup.ps1`/`setup.bat` for Windows), or if you encounter issues with them, you can follow these manual steps. The setup scripts essentially automate this process.
 
-*   **Prerequisites (checked by `setup.sh`):**
+*   **Prerequisites:**
     *   Python 3.9+
-    *   `pip`, `venv`
-    *   (Redis Server is no longer a direct prerequisite for the application itself).
+    *   `pip` (Python package installer)
+    *   `venv` (for creating virtual environments)
+    *   Git
 
-*   **Simplified Setup Steps (using `make setup`):**
-    1.  Run `make setup`.
-    2.  Follow prompts.
-    3.  After setup, activate venv: `source venv/bin/activate` (or use `make env` to see the command to source).
-    4.  Create admin: `flask create-admin ...` (template provided by `setup.sh`).
-    5.  Run app: `make run-app`.
-    6.  (Celery worker is no longer needed).
-
-*   **Detailed Manual Steps (if NOT using `setup.sh`):**
+*   **Manual Setup Steps:**
 
     1.  **Clone Repository** (if not done).
-    2.  **Create and Activate Python Virtual Environment:**
         ```bash
-        python3 -m venv venv
-        source venv/bin/activate  # Windows: venv\Scripts\activate
+        git clone <repository_url>
+        cd <project_directory_name>
         ```
-        (Or use `make env` to see the command to source).
+
+    2.  **Create and Activate Python Virtual Environment:**
+        *   **Unix-like (bash/zsh):**
+            ```bash
+            python3 -m venv venv
+            source venv/bin/activate
+            ```
+        *   **Windows (PowerShell):**
+            ```powershell
+            python -m venv venv
+            .\venv\Scripts\Activate.ps1
+            ```
+        *   **Windows (CMD):**
+            ```cmd
+            python -m venv venv
+            venv\Scripts\activate.bat
+            ```
 
     3.  **Install Dependencies:**
+        (Ensure your virtual environment is active)
         ```bash
         pip install -r requirements.txt
         ```
 
-    4.  **Configure `.env` file:** (See "Environment Variables" section above).
-        *   Copy `cp .env.example .env`.
-        *   Generate `SECRET_KEY`.
-        *   Set `FLASK_APP`, `FLASK_ENV`, `DEBUG`.
-        *   Configure `DATABASE_URL` (comment out for SQLite, or set for PostgreSQL).
-        *   Remove or comment out `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` as they are no longer used.
+    4.  **Configure `.env` file:** (See "Environment Variables" section above for details on each variable).
+        *   Copy `cp .env.example .env` (Unix) or `copy .env.example .env` (Windows).
+        *   Generate a strong `SECRET_KEY`.
+        *   Set `FLASK_APP=wsgi:app`, `FLASK_ENV=development`, `DEBUG=True`.
+        *   Configure `DATABASE_URL`:
+            *   For SQLite (default for manual non-Docker): Comment out the `DATABASE_URL` line. The app will create `instance/pakmo_app.db`.
+            *   For PostgreSQL: Set it to your local PostgreSQL connection string (e.g., `postgresql://user:pass@localhost/dbname`).
+        *   Remove or comment out `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` as they are no longer used by the core application.
 
     5.  **Initialize Database & Apply Migrations:**
-        It's crucial to apply database migrations after setting up the database.
+        (Ensure virtual environment is active)
         ```bash
         flask db upgrade
         ```
-        *If this is a fresh setup and the `migrations` folder already exists from the repository, `flask db upgrade` should bring the database to the current schema. If starting from absolute scratch with no `migrations` folder, you might need `flask db init` (once per project) and `flask db migrate` (after model changes) before `flask db upgrade`.*
+        *If this is a fresh setup and the `migrations` folder already exists from the repository, `flask db upgrade` should bring the database to the current schema. If starting from absolute scratch with no `migrations` folder (unlikely if you cloned the repo), you might theoretically need `flask db init` (once per project) and `flask db migrate` (after model changes) before `flask db upgrade`.*
 
     6.  **Create an Initial Admin User:**
+        (Ensure virtual environment is active)
         ```bash
         flask create-admin <email> <first_name> <last_name> <password> --department_name="Administration"
         ```
+        Example: `flask create-admin admin@example.com Admin User Str0ngPa55wOrd --department_name="Administration"`
 
     7.  **Running the Application:**
+        (Ensure virtual environment is active)
         *   Flask App:
             ```bash
-            make run-app
-            # Or manually (ensure venv active): flask run --host=0.0.0.0 --port=5000
+            flask run --host=0.0.0.0 --port=5000
             ```
-        *   (Celery worker is no longer needed).
         *   Access at `http://localhost:5000`.
+        *   (Celery worker is no longer needed).
 
-### 5. Advanced Non-Docker: Using PostgreSQL (Manual or via `setup.sh`)
+### 5. Advanced Non-Docker: Using PostgreSQL (Manual or via setup scripts)
 
 1.  Ensure PostgreSQL is installed and running. Create a database and user.
 2.  If using `setup.sh`: When prompted for SQLite, choose 'n' and provide your PostgreSQL `DATABASE_URL`.
