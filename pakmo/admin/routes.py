@@ -294,9 +294,9 @@ def site_settings():
             # The key in SiteSetting model is the same as the form field's name
             setting = SiteSetting.query.filter_by(key=field_name).first()
             if setting and setting.value:
-                form[key_name].data = setting.value
+                form[field_name].data = setting.value # Corrected: field_name instead of key_name
             else:
-                form[key_name].data = '' # Default to the 'None' option (empty value)
+                form[field_name].data = '' # Corrected: field_name instead of key_name. Default to the 'None' option (empty value)
 
     return render_template('admin/site_settings.html',
                            title=_('Site Settings'),
