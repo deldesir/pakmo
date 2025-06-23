@@ -5,7 +5,7 @@
 {% block content %}
 <div class="container">
     <h1>{{ _('Manage Users') }}</h1>
-    <table class="table table-striped">
+    <table id="usersTable" class="table table-striped"> {# Added id="usersTable" #}
         <thead>
             <tr>
                 <th>{{ _('ID') }}</th>
@@ -39,4 +39,13 @@
         </tbody>
     </table>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }} {# Optionally include any scripts from parent templates if defined in base's scripts block #}
+<script>
+$(document).ready(function() {
+    $('#usersTable').DataTable();
+});
+</script>
 {% endblock %}
