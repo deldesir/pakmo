@@ -5,19 +5,69 @@
 {% block content %}
 <div class="container-fluid">
     <h1>{{ _('Action Needed Dashboard') }}</h1>
-    <p>{{ _('This dashboard highlights students who may require attention, e.g., due to inactivity.') }}</p>
+    <p>{{ _('This dashboard highlights students who may require attention, e.g., due to inactivity, specific progress, status, etc.') }}</p>
     <hr>
 
-    {# Future: Add filter controls here for min_activity_gap, course, etc. #}
-    {# <div class="row mb-3">
-        <div class="col-md-4">
-            <label for="minGapFilter">{{_('Minimum Activity Gap (days):')}}</label>
-            <input type="number" id="minGapFilter" class="form-control" value="30">
+    <div class="row mb-3 bg-light p-3 rounded shadow-sm">
+        <h5 class="mb-3">{{_('Filters & Sorting')}}</h5>
+        <div class="col-md-3 mb-2">
+            <label for="courseFilter" class="form-label">{{_('Course')}}</label>
+            <select id="courseFilter" class="form-select form-select-sm">
+                <option value="">{{_('All Courses')}}</option>
+                <!-- Options will be populated by JS -->
+            </select>
         </div>
-        <div class="col-md-4">
-            <button id="applyFiltersBtn" class="btn btn-primary mt-4">{{_('Apply Filters')}}</button>
+        <div class="col-md-3 mb-2">
+            <label for="departmentFilter" class="form-label">{{_('Department')}}</label>
+            <select id="departmentFilter" class="form-select form-select-sm">
+                <option value="">{{_('All Departments')}}</option>
+                <!-- Options will be populated by JS -->
+            </select>
         </div>
-    </div> #}
+        <div class="col-md-3 mb-2">
+            <label for="statusFilter" class="form-label">{{_('Enrollment Status')}}</label>
+            <select id="statusFilter" class="form-select form-select-sm">
+                <option value="">{{_('All Statuses')}}</option>
+                <option value="Not Started">{{_('Not Started')}}</option>
+                <option value="In Progress">{{_('In Progress')}}</option>
+                <option value="Completed">{{_('Completed')}}</option>
+                <option value="Dropped">{{_('Dropped')}}</option>
+                <option value="Paused">{{_('Paused')}}</option>
+            </select>
+        </div>
+        <div class="col-md-3 mb-2">
+            <label for="minActivityGapFilter" class="form-label">{{_('Min Activity Gap (days)')}}</label>
+            <input type="number" id="minActivityGapFilter" class="form-control form-control-sm" placeholder="{{_('e.g., 30')}}">
+        </div>
+        <div class="col-md-2 mb-2">
+            <label for="progressMinFilter" class="form-label">{{_('Progress Min %')}}</label>
+            <input type="number" id="progressMinFilter" class="form-control form-control-sm" min="0" max="100" placeholder="0">
+        </div>
+        <div class="col-md-2 mb-2">
+            <label for="progressMaxFilter" class="form-label">{{_('Progress Max %')}}</label>
+            <input type="number" id="progressMaxFilter" class="form-control form-control-sm" min="0" max="100" placeholder="100">
+        </div>
+        <div class="col-md-2 mb-2">
+            <label for="sortByFilter" class="form-label">{{_('Sort By')}}</label>
+            <select id="sortByFilter" class="form-select form-select-sm">
+                <option value="last_name" selected>{{_('Last Name')}}</option>
+                <option value="first_name">{{_('First Name')}}</option>
+                <option value="activity_gap">{{_('Activity Gap')}}</option>
+                <option value="progress_percentage">{{_('Progress %')}}</option>
+                <option value="last_activity_date">{{_('Last Activity')}}</option>
+            </select>
+        </div>
+        <div class="col-md-2 mb-2">
+            <label for="sortOrderFilter" class="form-label">{{_('Order')}}</label>
+            <select id="sortOrderFilter" class="form-select form-select-sm">
+                <option value="asc" selected>{{_('Ascending')}}</option>
+                <option value="desc">{{_('Descending')}}</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end mb-2">
+            <button id="applyFiltersBtn" class="btn btn-primary btn-sm w-100">{{_('Apply Filters & Sort')}}</button>
+        </div>
+    </div>
 
     <div id="actionNeededStudentsContainer">
         <p><em>{{_('Loading students needing action...')}}</em></p>

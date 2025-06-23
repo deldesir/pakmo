@@ -1,111 +1,187 @@
 document.addEventListener('DOMContentLoaded', function() {
     const studentsContainer = document.getElementById('actionNeededStudentsContainer');
-    if (!studentsContainer) {
-        console.error('actionNeededStudentsContainer not found.');
+    const courseFilter = document.getElementById('courseFilter');
+    const departmentFilter = document.getElementById('departmentFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const minActivityGapFilter = document.getElementById('minActivityGapFilter');
+    const progressMinFilter = document.getElementById('progressMinFilter');
+    const progressMaxFilter = document.getElementById('progressMaxFilter');
+    const sortByFilter = document.getElementById('sortByFilter');
+    const sortOrderFilter = document.getElementById('sortOrderFilter');
+    const applyFiltersBtn = document.getElementById('applyFiltersBtn');
+
+    if (!studentsContainer || !applyFiltersBtn) {
+        console.error('Required page elements (studentsContainer or applyFiltersBtn) not found.');
         return;
     }
 
-    // For V1, hardcode filter criteria. Future: get from UI.
-    const minActivityGap = 30; // Default to 30 days
+    // --- Helper Functions ---
+    function escapeHtml(unsafe) {
+        if (unsafe === null || unsafe === undefined) return '';
+        return String(unsafe)
+             .replace(/&/g, "&amp;")
+             .replace(/</g, "&lt;")
+             .replace(/>/g, "&gt;")
+             .replace(/"/g, "&quot;")
+             .replace(/'/g, "&#039;");
+    }
 
-    // Initial message
-    studentsContainer.innerHTML = `<p><em>Fetching students with an activity gap of ${minActivityGap} days or more...</em></p>`;
+    function populateDropdown(selectElement, items, valueField, textField, defaultOptionText) {
+        if (!selectElement) return;
+        selectElement.innerHTML = `<option value="">${escapeHtml(defaultOptionText)}</option>`;
+        items.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item[valueField];
+            option.textContent = escapeHtml(item[textField]);
+            selectElement.appendChild(option);
+        });
+    }
 
-    // Fetch students who have at least one enrollment with the specified minimum activity gap.
-    // The current API /api/v1/students?min_activity_gap=X returns users, but not *which* enrollment has the gap.
-    // So, we will fetch these users, then for each user, fetch their full details to find the specific enrollments.
-    fetch(`/api/v1/students?min_activity_gap=${minActivityGap}`)
-        .then(response => {
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            return response.json();
-        })
-        .then(studentsWithGap => {
-            if (!studentsWithGap || studentsWithGap.length === 0) {
-                studentsContainer.innerHTML = `<p>No students currently need action based on an activity gap of ${minActivityGap} days or more.</p>`;
-                return;
+    // --- Fetch Initial Data for Filters ---
+    function fetchFilterData() {
+        // Fetch Courses
+        fetch('/api/v1/courses')
+            .then(response => response.json())
+            .then(data => populateDropdown(courseFilter, data, 'id', 'name', 'All Courses'))
+            .catch(error => console.error('Error fetching courses:', error));
+
+        // Fetch Departments
+        fetch('/api/v1/departments')
+            .then(response => response.json())
+            .then(data => populateDropdown(departmentFilter, data, 'id', 'name', 'All Departments'))
+            .catch(error => console.error('Error fetching departments:', error));
+    }
+
+    // --- Main Data Fetching and Rendering ---
+    function fetchAndDisplayStudents() {
+        studentsContainer.innerHTML = `<p class="text-center"><em>${escapeHtml('Loading students...')}</em></p>`;
+
+        const params = new URLSearchParams();
+        if (courseFilter.value) params.append('course_id', courseFilter.value);
+        if (departmentFilter.value) params.append('department_id', departmentFilter.value);
+        if (statusFilter.value) params.append('status', statusFilter.value);
+        if (minActivityGapFilter.value) params.append('min_activity_gap', minActivityGapFilter.value);
+        if (progressMinFilter.value) params.append('progress_min', progressMinFilter.value);
+        if (progressMaxFilter.value) params.append('progress_max', progressMaxFilter.value);
+        if (sortByFilter.value) params.append('sort_by', sortByFilter.value);
+        if (sortOrderFilter.value) params.append('sort_order', sortOrderFilter.value);
+
+        // The API /api/v1/students needs to be updated to return student details directly,
+        // including relevant enrollment information if filtered by course/status/progress.
+        // For now, we assume the API will return a list of students with enough details
+        // or that we might still need to fetch full details if the response is just summaries.
+        // Ideally, the API should handle all filtering and sorting and return the exact data needed.
+        fetch(`/api/v1/students?${params.toString()}`)
+            .then(response => {
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                return response.json();
+            })
+            .then(students => {
+                renderStudents(students);
+            })
+            .catch(error => {
+                console.error('Error fetching students:', error);
+                studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml('Could not load student data: ' + error.message)}</p>`;
+            });
+    }
+
+    function renderStudents(students) {
+        if (!students || students.length === 0) {
+            studentsContainer.innerHTML = `<p class="text-center">${escapeHtml('No students match the current criteria.')}</p>`;
+            return;
+        }
+
+        let contentHtml = '<div class="list-group">';
+        students.forEach(student => {
+            // Assuming the API now returns students with their relevant enrollments if filtered,
+            // or at least enough information. This part might need adjustment based on actual API response.
+            // For simplicity, let's assume each 'student' object now has a 'relevant_enrollment' field
+            // if specific enrollment criteria (course, status, progress) were used.
+            // Otherwise, we display general student info or a summary of their needs.
+
+            const studentFirstName = student.first_name || 'Student';
+            // Defaulting reason, ideally comes from API based on why they are "action needed"
+            let reasonForAction = `Activity Gap: ${student.activity_gap !== null ? student.activity_gap + ' days' : 'N/A'}`;
+            let courseName = 'N/A';
+            let courseId = null;
+            let status = student.status || 'N/A'; // General status if not specific to an enrollment
+            let progress = student.progress_percentage !== null ? student.progress_percentage + '%' : 'N/A';
+            let lastActivity = student.last_activity_date ? new Date(student.last_activity_date).toLocaleDateString() : 'N/A';
+
+            // If the API provides specific enrollment details that made the student "actionable"
+            // This is a placeholder for how such data might be structured.
+            // The API will need to be designed to provide this.
+            if (student.relevant_enrollment) {
+                const enrollment = student.relevant_enrollment;
+                courseName = enrollment.course_name || 'N/A Course';
+                courseId = enrollment.course_id;
+                status = enrollment.status || 'N/A';
+                progress = enrollment.progress_percentage !== null ? enrollment.progress_percentage + '%' : 'N/A';
+                lastActivity = enrollment.last_activity_date ? new Date(enrollment.last_activity_date).toLocaleDateString() : 'N/A';
+                if (enrollment.activity_gap !== null) {
+                     reasonForAction = `Activity Gap: ${enrollment.activity_gap} days in ${escapeHtml(courseName)}`;
+                } else if (status === "Not Started" || (enrollment.progress_percentage !== null && enrollment.progress_percentage < 10)) {
+                    reasonForAction = `Low Engagement in ${escapeHtml(courseName)}`;
+                }
+            } else if (student.enrollments && student.enrollments.length > 0) {
+                // Fallback: if there's no single "relevant_enrollment", try to use the first one or summarize.
+                // This logic might become complex if a student has many enrollments matching broad criteria.
+                // The API should ideally pinpoint why a student is on the list.
+                const primaryEnrollment = student.enrollments[0]; // Example: take the first one
+                courseName = primaryEnrollment.course_name || 'Multiple Courses';
+                courseId = primaryEnrollment.course_id;
+                status = primaryEnrollment.status || 'Varies';
+                progress = primaryEnrollment.progress_percentage !== null ? primaryEnrollment.progress_percentage + '%' : 'Varies';
+                lastActivity = primaryEnrollment.last_activity_date ? new Date(primaryEnrollment.last_activity_date).toLocaleDateString() : 'Varies';
+                if (primaryEnrollment.activity_gap !== null) {
+                    reasonForAction = `Activity Gap: ${primaryEnrollment.activity_gap} days in ${escapeHtml(courseName)}`;
+                }
             }
 
-            studentsContainer.innerHTML = ''; // Clear loading message
-            const studentPromises = studentsWithGap.map(studentSummary =>
-                fetch(`/api/v1/students/${studentSummary.id}`).then(res => {
-                    if (!res.ok) {
-                        console.warn(`Could not fetch details for student ${studentSummary.id}. Status: ${res.status}`);
-                        return null; // Return null for failed fetches to handle gracefully
-                    }
-                    return res.json();
-                })
-            );
 
-            Promise.all(studentPromises)
-                .then(detailedStudents => {
-                    let contentHtml = '<div class="list-group">';
-                    let foundActionableStudent = false;
+            let whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="No phone number">WhatsApp</button>`;
+            if (student.phone_number) {
+                const cleanedPhoneNumber = String(student.phone_number).replace(/[^0-9]/g, '');
+                if (cleanedPhoneNumber) {
+                    const message = `Hi ${escapeHtml(studentFirstName)}, checking in on your progress for "${escapeHtml(courseName)}". Let me know if you need any help!`;
+                    const encodedMessage = encodeURIComponent(message);
+                    const whatsappUrl = `https://wa.me/${cleanedPhoneNumber}?text=${encodedMessage}`;
+                    whatsappButtonHtml = `<a href="${whatsappUrl}" class="btn btn-sm btn-success" target="_blank" title="Send WhatsApp to ${escapeHtml(student.full_name)}">WhatsApp</a>`;
+                } else {
+                    whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="Invalid phone format">WhatsApp</button>`;
+                }
+            }
 
-                    detailedStudents.filter(s => s !== null).forEach(studentDetail => {
-                        if (studentDetail && studentDetail.enrollments) {
-                            studentDetail.enrollments.forEach(enrollment => {
-                                if (enrollment.activity_gap !== null && enrollment.activity_gap >= minActivityGap) {
-                                    foundActionableStudent = true;
-                                    const studentFirstName = studentDetail.first_name || 'Student';
-                                    const courseName = enrollment.course_name || 'N/A Course';
-                                    let whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="No phone number">WhatsApp</button>`;
-                                    if (studentDetail.phone_number) {
-                                        const cleanedPhoneNumber = studentDetail.phone_number.replace(/[^0-9]/g, '');
-                                        if (cleanedPhoneNumber) {
-                                            const message = `Hi ${studentFirstName}, checking in on your progress for the course "${courseName}". It seems there's been a gap in activity. Let me know if you need any help!`;
-                                            const encodedMessage = encodeURIComponent(message);
-                                            const whatsappUrl = `https://wa.me/${cleanedPhoneNumber}?text=${encodedMessage}`;
-                                            whatsappButtonHtml = `<a href="${whatsappUrl}" class="btn btn-sm btn-success" target="_blank" title="Send WhatsApp to ${studentDetail.full_name}">WhatsApp</a>`;
-                                        } else {
-                                            whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="Invalid phone format">WhatsApp</button>`;
-                                        }
-                                    }
-
-                                    contentHtml += `
-                                        <div class="list-group-item list-group-item-action flex-column align-items-start mb-2">
-                                            <div class="d-flex w-100 justify-content-between">
-                                                <h5 class="mb-1">${studentDetail.full_name}</h5>
-                                                <small>Activity Gap: ${enrollment.activity_gap} days</small>
-                                            </div>
-                                            <p class="mb-1">
-                                                <strong>Course:</strong> ${courseName} (ID: ${enrollment.course_id})<br>
-                                                <strong>Status:</strong> ${enrollment.status} |
-                                                <strong>Progress:</strong> ${enrollment.progress_percentage}% <br>
-                                                <strong>Last Activity:</strong> ${enrollment.last_activity_date ? new Date(enrollment.last_activity_date).toLocaleDateString() : 'N/A'}
-                                            </p>
-                                            <div class="mt-2">
-                                                ${whatsappButtonHtml}
-                                                <a href="/dashboard/student/${studentDetail.id}" class="btn btn-sm btn-info ms-1">View Details</a>
-                                                <button class="btn btn-sm btn-outline-primary log-contact-btn ms-1"
-                                                        data-student-id="${studentDetail.id}"
-                                                        data-student-name="${studentDetail.full_name}"
-                                                        data-course-id="${enrollment.course_id}"
-                                                        data-reason="Activity Gap (${enrollment.activity_gap} days in ${enrollment.course_name})">
-                                                    Log Contact
-                                                </button>
-                                            </div>
-                                            ${renderLastContact(studentDetail.contact_history)}
-                                        </div>`;
-                                }
-                            });
-                        }
-                    });
-
-                    if (!foundActionableStudent) {
-                        contentHtml += "<p>All students initially flagged have recent activity upon closer inspection, or no specific enrollments matching the gap criteria were found after fetching details.</p>";
-                    }
-                    contentHtml += '</div>';
-                    studentsContainer.innerHTML = contentHtml;
-                })
-                .catch(error => {
-                    console.error('Error fetching detailed student data:', error);
-                    studentsContainer.innerHTML = `<p class="alert alert-danger">Error loading detailed student information: ${error.message}</p>`;
-                });
-        })
-        .catch(error => {
-            console.error('Error fetching students with activity gap:', error);
-            studentsContainer.innerHTML = `<p class="alert alert-danger">Could not load student data: ${error.message}</p>`;
+            contentHtml += `
+                <div class="list-group-item list-group-item-action flex-column align-items-start mb-2 p-3 shadow-sm">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1">${escapeHtml(student.full_name)} (#${student.id})</h5>
+                        <small class="text-muted">Last Activity: ${escapeHtml(lastActivity)}</small>
+                    </div>
+                    <p class="mb-1">
+                        <strong>Course:</strong> ${escapeHtml(courseName)} ${courseId ? `(ID: ${courseId})` : ''}<br>
+                        <strong>Status:</strong> ${escapeHtml(status)} |
+                        <strong>Progress:</strong> ${escapeHtml(progress)} <br>
+                        <em>Reason for attention: ${escapeHtml(reasonForAction)}</em>
+                    </p>
+                    <div class="mt-2">
+                        ${whatsappButtonHtml}
+                        <a href="/dashboard/student/${student.id}" class="btn btn-sm btn-info ms-1">View Details</a>
+                        <button class="btn btn-sm btn-outline-primary log-contact-btn ms-1"
+                                data-student-id="${student.id}"
+                                data-student-name="${escapeHtml(student.full_name)}"
+                                data-course-id="${courseId || ''}"
+                                data-reason="${escapeHtml(reasonForAction)}">
+                            Log Contact
+                        </button>
+                    </div>
+                    ${renderLastContact(student.contact_history)}
+                </div>`;
         });
+        contentHtml += '</div>';
+        studentsContainer.innerHTML = contentHtml;
+    }
+
 
     function renderLastContact(contactHistory) {
         if (!contactHistory || contactHistory.length === 0) {
