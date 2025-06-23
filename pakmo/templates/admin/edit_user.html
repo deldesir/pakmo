@@ -3,7 +3,7 @@
 
 {% block title %}{{ title or _('Edit User') }}{% endblock %}
 
-{% block app_content %}
+{% block content %} {# Corrected block name to match base.html #}
 <div class="container mt-4">
     <h1>{{ title or _('Edit User') }}</h1>
     <p>{{ _('Editing User:') }} <strong>{{ user.email }}</strong></p>
