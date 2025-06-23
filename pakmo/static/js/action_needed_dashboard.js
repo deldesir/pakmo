@@ -115,18 +115,38 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Fetch WhatsApp template once before rendering all students
             let whatsAppTemplateText = "Hi {{student_name}}, checking in on your progress for \"{{course_name}}\". Let me know if you need any help!"; // Default fallback
+            const defaultTemplateNameKey = 'action_needed_whatsapp_default_template_name';
+
             try {
-                const templateResponse = await fetch('/api/v1/message_templates/action_needed_whatsapp');
-                if (templateResponse.ok) {
-                    const templateData = await templateResponse.json();
-                    if (templateData.template_text) {
-                        whatsAppTemplateText = templateData.template_text;
+                const settingResponse = await fetch(`/api/v1/settings/${defaultTemplateNameKey}`);
+                if (settingResponse.ok) {
+                    const settingData = await settingResponse.json();
+                    if (settingData.value) { // settingData.value is the template *name*
+                        const configuredTemplateName = settingData.value;
+                        try {
+                            const templateResponse = await fetch(`/api/v1/message_templates/${configuredTemplateName}`);
+                            if (templateResponse.ok) {
+                                const templateData = await templateResponse.json();
+                                if (templateData.template_text) {
+                                    whatsAppTemplateText = templateData.template_text;
+                                    console.log(`Using configured template '${configuredTemplateName}' for Action Needed dashboard.`);
+                                } else {
+                                    console.warn(`Configured template '${configuredTemplateName}' has no text, using default.`);
+                                }
+                            } else {
+                                console.warn(`Failed to fetch configured template '${configuredTemplateName}' (status: ${templateResponse.status}), using default.`);
+                            }
+                        } catch (templateFetchError) {
+                            console.error(`Error fetching configured template '${configuredTemplateName}':`, templateFetchError, "Using default.");
+                        }
+                    } else {
+                        console.log(`No default template configured for '${defaultTemplateNameKey}', using system default message.`);
                     }
                 } else {
-                    console.warn("Failed to fetch 'action_needed_whatsapp' template, using default.");
+                    console.warn(`Failed to fetch setting for '${defaultTemplateNameKey}' (status: ${settingResponse.status}), using system default message.`);
                 }
-            } catch (templateError) {
-                console.error("Error fetching WhatsApp template:", templateError, "Using default.");
+            } catch (settingError) {
+                console.error(`Error fetching setting for '${defaultTemplateNameKey}':`, settingError, "Using system default message.");
             }
 
             renderStudents(students, whatsAppTemplateText);
@@ -220,6 +240,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <a href="/admin/student/${student.id}/contact_logs" class="btn btn-sm btn-outline-secondary ms-1" title="View Full Contact History">
                             <i class="fas fa-history"></i> View Logs
                         </a>
+                        ${student.phone_number ? `<a href="tel:${escapeHtml(String(student.phone_number).replace(/[^0-9+]/g, ''))}" class="btn btn-sm btn-outline-info ms-1" title="Call ${escapeHtml(student.full_name)}"><i class="fas fa-phone"></i> Call</a>` : ''}
                     </div>
                     ${renderLastContact(student.contact_history)}
                 </div>`;

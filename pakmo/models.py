@@ -184,3 +184,15 @@ class MessageTemplate(db.Model):
 
     def __repr__(self):
         return f'<MessageTemplate {self.name}>'
+
+class SiteSetting(db.Model):
+    __tablename__ = 'site_setting'
+    id = Column(Integer, primary_key=True)
+    key = Column(String(100), unique=True, nullable=False, index=True)
+    value = Column(db.Text, nullable=True) # Store various types of settings, e.g., template names, booleans as strings
+    description = Column(db.Text, nullable=True) # Optional description of the setting
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<SiteSetting {self.key}>'

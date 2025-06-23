@@ -1,6 +1,6 @@
 from flask import jsonify, request, current_app
 from . import api_bp
-from pakmo.models import User, Enrollment, Course, Department, CourseActivity, ActivityCompletion, ContactLog, MessageTemplate # Added ContactLog and MessageTemplate
+from pakmo.models import User, Enrollment, Course, Department, CourseActivity, ActivityCompletion, ContactLog, MessageTemplate, SiteSetting # Added SiteSetting
 from pakmo.utils.query_helpers import get_students_with_activity_gap, get_students_by_progress, get_completed_students
 from flask_login import login_required, current_user
 from pakmo import db
@@ -578,6 +578,25 @@ def get_message_template_by_name(template_name):
         'description': template.description
     })
 
+@api_bp.route('/settings/<string:setting_key>', methods=['GET'])
+@login_required # Consider if some settings might be public; for now, protected
+def get_site_setting(setting_key):
+    """
+    Fetches a specific site setting by its key.
+    Returns the setting's value.
+    """
+    setting = SiteSetting.query.filter_by(key=setting_key).first()
+    if not setting:
+        # Return a specific structure or just 404 if a setting not being found means "use default"
+        # For template names, if a setting is not found, JS will use its hardcoded default.
+        # So, returning 404 is acceptable.
+        return jsonify({'error': 'Not Found', 'message': f'Setting with key "{setting_key}" not found.'}), 404
+
+    return jsonify({
+        'key': setting.key,
+        'value': setting.value
+        # Not returning description or other fields unless needed by client
+    })
 
 @api_bp.route('/contact_logs', methods=['POST'])
 @login_required

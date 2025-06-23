@@ -20,18 +20,38 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Fetch WhatsApp template
             let whatsAppTemplateText = "Hi {{student_name}}, this is a message regarding your courses. How can we assist you today?"; // Default fallback
+            const defaultTemplateNameKey = 'student_dashboard_whatsapp_default_template_name';
+
             try {
-                const templateResponse = await fetch('/api/v1/message_templates/student_dashboard_whatsapp');
-                if (templateResponse.ok) {
-                    const templateData = await templateResponse.json();
-                    if (templateData.template_text) {
-                        whatsAppTemplateText = templateData.template_text;
+                const settingResponse = await fetch(`/api/v1/settings/${defaultTemplateNameKey}`);
+                if (settingResponse.ok) {
+                    const settingData = await settingResponse.json();
+                    if (settingData.value) { // settingData.value is the template *name*
+                        const configuredTemplateName = settingData.value;
+                        try {
+                            const templateResponse = await fetch(`/api/v1/message_templates/${configuredTemplateName}`);
+                            if (templateResponse.ok) {
+                                const templateData = await templateResponse.json();
+                                if (templateData.template_text) {
+                                    whatsAppTemplateText = templateData.template_text;
+                                    console.log(`Using configured template '${configuredTemplateName}' for Student Dashboard.`);
+                                } else {
+                                    console.warn(`Configured template '${configuredTemplateName}' has no text, using default.`);
+                                }
+                            } else {
+                                console.warn(`Failed to fetch configured template '${configuredTemplateName}' (status: ${templateResponse.status}), using default.`);
+                            }
+                        } catch (templateFetchError) {
+                            console.error(`Error fetching configured template '${configuredTemplateName}':`, templateFetchError, "Using default.");
+                        }
+                    } else {
+                        console.log(`No default template configured for '${defaultTemplateNameKey}', using system default message.`);
                     }
                 } else {
-                    console.warn("Failed to fetch 'student_dashboard_whatsapp' template, using default.");
+                    console.warn(`Failed to fetch setting for '${defaultTemplateNameKey}' (status: ${settingResponse.status}), using system default message.`);
                 }
-            } catch (templateError) {
-                console.error("Error fetching WhatsApp template:", templateError, "Using default.");
+            } catch (settingError) {
+                console.error(`Error fetching setting for '${defaultTemplateNameKey}':`, settingError, "Using system default message.");
             }
 
             // Populate Student Info
@@ -45,35 +65,63 @@ document.addEventListener('DOMContentLoaded', function() {
             const currentPhoneNumber = data.phone_number || studentPhoneNumberGlobal;
             if (phoneSpan) phoneSpan.textContent = currentPhoneNumber || 'N/A';
 
-            // Setup WhatsApp Button
+            // Setup WhatsApp Button & Call Button
             const whatsappBtn = document.getElementById('whatsappContactBtn');
-            if (whatsappBtn && currentPhoneNumber) {
-                const cleanedPhoneNumber = currentPhoneNumber.replace(/[^0-9]/g, '');
-                if (cleanedPhoneNumber) {
-                    // Populate template
-                    let message = whatsAppTemplateText
-                        .replace(/{{student_name}}/g, studentFirstName) // studentFirstName is already escaped if from template, or safe if hardcoded
-                        .replace(/{{course_name}}/g, '') // No specific course context here, so remove or leave empty
-                        .replace(/{{admin_name}}/g, '');    // Placeholder for admin name if needed
+            const callBtn = document.getElementById('callContactBtn');
 
-                    const encodedMessage = encodeURIComponent(message);
-                    whatsappBtn.href = `https://wa.me/${cleanedPhoneNumber}?text=${encodedMessage}`;
-                    whatsappBtn.style.display = 'inline-block';
-                } else {
-                    whatsappBtn.textContent = 'Invalid Phone';
+            if (currentPhoneNumber) {
+                const cleanedPhoneNumberForTel = String(currentPhoneNumber).replace(/[^0-9+]/g, ''); // Allow + for tel:
+                const cleanedPhoneNumberForWhatsApp = String(currentPhoneNumber).replace(/[^0-9]/g, ''); // WhatsApp stricter
+
+                if (callBtn) {
+                    if (cleanedPhoneNumberForTel) {
+                        callBtn.href = `tel:${cleanedPhoneNumberForTel}`;
+                        callBtn.style.display = 'inline-block';
+                    } else {
+                        callBtn.textContent = 'Invalid Phone for Call';
+                        callBtn.classList.remove('btn-info');
+                        callBtn.classList.add('btn-secondary');
+                        callBtn.style.display = 'inline-block';
+                        callBtn.href = '#';
+                        callBtn.onclick = (e) => e.preventDefault();
+                    }
+                }
+
+                if (whatsappBtn) {
+                    if (cleanedPhoneNumberForWhatsApp) {
+                        let message = whatsAppTemplateText
+                            .replace(/{{student_name}}/g, studentFirstName)
+                            .replace(/{{course_name}}/g, '')
+                            .replace(/{{admin_name}}/g, '');
+                        const encodedMessage = encodeURIComponent(message);
+                        whatsappBtn.href = `https://wa.me/${cleanedPhoneNumberForWhatsApp}?text=${encodedMessage}`;
+                        whatsappBtn.style.display = 'inline-block';
+                    } else {
+                        whatsappBtn.textContent = 'Invalid Phone for WhatsApp';
+                        whatsappBtn.classList.remove('btn-success');
+                        whatsappBtn.classList.add('btn-secondary');
+                        whatsappBtn.style.display = 'inline-block';
+                        whatsappBtn.href = '#';
+                        whatsappBtn.onclick = (e) => e.preventDefault();
+                    }
+                }
+            } else { // No phone number at all
+                if (callBtn) {
+                    callBtn.textContent = 'No Phone Available';
+                    callBtn.classList.remove('btn-info');
+                    callBtn.classList.add('btn-secondary');
+                    callBtn.style.display = 'inline-block';
+                    callBtn.href = '#';
+                    callBtn.onclick = (e) => e.preventDefault();
+                }
+                if (whatsappBtn) {
+                    whatsappBtn.textContent = 'No Phone Available';
                     whatsappBtn.classList.remove('btn-success');
                     whatsappBtn.classList.add('btn-secondary');
                     whatsappBtn.style.display = 'inline-block';
                     whatsappBtn.href = '#';
                     whatsappBtn.onclick = (e) => e.preventDefault();
                 }
-            } else if (whatsappBtn) {
-                 whatsappBtn.textContent = 'No Phone Available';
-                 whatsappBtn.classList.remove('btn-success');
-                 whatsappBtn.classList.add('btn-secondary');
-                 whatsappBtn.style.display = 'inline-block';
-                 whatsappBtn.href = '#';
-                 whatsappBtn.onclick = (e) => e.preventDefault();
             }
 
             // Render Enrollments
@@ -134,5 +182,9 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             const enrollmentsContainer = document.getElementById('enrollmentsContainer');
             if(enrollmentsContainer) enrollmentsContainer.innerHTML = `<p class="alert alert-warning">Could not load enrollment data: ${error.message}</p>`;
-        });
+        }
+    }
+
+    // Call the initialization function
+    initializeDashboard();
 });
