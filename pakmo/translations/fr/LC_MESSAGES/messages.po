@@ -690,24 +690,20 @@ msgid "All Statuses"
 msgstr "Tous les Statuts"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:28
-msgid "Not Started"
-msgstr "Non Commencé"
+msgid "Just Started"
+msgstr "Vient de Commencer"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:29
 msgid "In Progress"
 msgstr "En Cours"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:30
-msgid "Completed"
-msgstr "Terminé"
+msgid "Inactive"
+msgstr "Inactif"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:31
-msgid "Dropped"
-msgstr "Abandonné"
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:32
-msgid "Paused"
-msgstr "En Pause"
+msgid "Completed"
+msgstr "Terminé"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:36
 msgid "Min Activity Gap (days)"

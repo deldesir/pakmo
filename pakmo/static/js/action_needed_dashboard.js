@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             const option = document.createElement('option');
             option.value = item[valueField];
-            option.textContent = escapeHtml(item[textField]);
+            option.textContent = item[textField]; // Removed escapeHtml() here
             selectElement.appendChild(option);
         });
     }
