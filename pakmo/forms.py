@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, SubmitField, SelectField, BooleanField # Added BooleanField
+from wtforms import StringField, PasswordField, SubmitField, SelectField, BooleanField, TextAreaField # Added BooleanField and TextAreaField
 from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, ValidationError # Added Length, Optional, ValidationError
 from flask_babel import lazy_gettext as _l
 from .models import User # Import User model for validation
@@ -77,3 +77,9 @@ class EditUserForm(FlaskForm):
             user = User.query.filter_by(email=email_data).first()
             if user:
                 raise ValidationError(_l('This email address is already registered.'))
+
+class EditContactLogForm(FlaskForm):
+    method = StringField(_l('Contact Method'), validators=[Optional(), Length(max=50)])
+    reason = StringField(_l('Reason for Contact'), validators=[Optional(), Length(max=255)])
+    notes = TextAreaField(_l('Notes'), validators=[Optional(), Length(max=2000)]) # Max length example
+    submit = SubmitField(_l('Save Changes to Log'))
