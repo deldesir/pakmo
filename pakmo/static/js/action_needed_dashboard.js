@@ -418,6 +418,8 @@ document.addEventListener('DOMContentLoaded', function() {
             whatsappModalStudentName.textContent = currentModalStudentData.full_name || 'Student';
             whatsappModalStudentIdInput.value = currentModalStudentData.id;
 
+            console.log("[Debug] currentModalStudentData:", JSON.parse(JSON.stringify(currentModalStudentData)));
+
             // Define reason categories and their conditions/template names
             // The templateName here is the *convention-based* fallback.
             // The actual template name to use will be determined by checking site settings.
@@ -463,6 +465,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 conventionTemplateName: "action_needed_general_checkin", // Fallback if site setting not used
                 isGeneralCheckin: true // Flag for special handling
             });
+            console.log("[Debug] applicableReasonsRaw (after initial condition filter & adding general):", JSON.parse(JSON.stringify(applicableReasonsRaw)));
 
             // Asynchronously determine the actual template name for each applicable reason
             // by checking site settings first, then falling back to convention.
@@ -499,6 +502,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
 
             const applicableReasons = await Promise.all(applicableReasonsPromises);
+            console.log("[Debug] applicableReasons (after site setting lookup):", JSON.parse(JSON.stringify(applicableReasons)));
 
             // Remove duplicates based on finalTemplateName, preferring more specific reasons if displayText differs
             // but keeping the most specific displayText if template names end up being the same.
@@ -523,6 +527,7 @@ document.addEventListener('DOMContentLoaded', function() {
              if (uniqueReasons.length === 0 && applicableReasons.find(r => r.isGeneralCheckin)) {
                 uniqueReasons.push(applicableReasons.find(r => r.isGeneralCheckin));
             }
+            console.log("[Debug] uniqueReasons (before populating dropdown):", JSON.parse(JSON.stringify(uniqueReasons)));
 
 
             whatsappReasonSelect.innerHTML = ''; // Clear existing options
