@@ -18,7 +18,7 @@ class User(UserMixin, db.Model):
     last_name = Column(String(100), nullable=True) # Nullable for flexibility
     email = Column(String(100), unique=True, nullable=False)
     password_hash = Column(String(128), nullable=False)
-    department_id = Column(Integer, ForeignKey('department.id'), nullable=False)
+    department_id = Column(Integer, ForeignKey('department.id'), nullable=True) # Changed nullable to True
     role = Column(String(50), nullable=False) # e.g., 'Student', 'Admin'
     phone_number = Column(String(20), nullable=True)
     professional_phone_number = Column(String(20), nullable=True)
