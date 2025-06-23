@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
     // --- Contact Log Report Logic ---
     const contactLogForm = document.getElementById('contactLogReportForm');
     const contactLogStudentId = document.getElementById('contactLogStudentId');
@@ -34,7 +36,7 @@ document.addEventListener('DOMContentLoaded', function() {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                // Add CSRF token if needed: 'X-CSRFToken': '{{ csrf_token() }}' // Requires JS CSRF solution
+                'X-CSRFToken': csrfToken
             },
             body: JSON.stringify(payload)
         })
@@ -117,7 +119,10 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const response = await fetch(`/api/v1/reports/student/${studentId}/progress`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
                 body: JSON.stringify(payload)
             });
 
@@ -185,7 +190,10 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const response = await fetch(`/api/v1/reports/course/${courseId}/completions`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
                 body: JSON.stringify(payload)
             });
 
@@ -253,7 +261,10 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const response = await fetch(`/api/v1/reports/department/${departmentId}/summary`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
                 body: JSON.stringify(payload)
             });
 
