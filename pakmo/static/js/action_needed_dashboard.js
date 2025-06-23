@@ -147,52 +147,11 @@ document.addEventListener('DOMContentLoaded', function() {
         studentsContainer.innerHTML = `<p class="text-center"><em>${escapeHtml('Loading students...')}</em></p>`;
 
         let studentsData;
-        let templateText;
-        // Default template text, used as ultimate fallback by getTemplate if all fetches fail
-        const ultimateFallbackTemplate = "Hi {{student_name}}, checking in on your progress for \"{{course_name}}\". Let me know if you need any help!";
+        // let templateText; // No longer needed here as modal handles its own template logic.
+        // Default template text, used as ultimate fallback by getTemplate if all fetches fail - This specific fallback is now part of fetchTemplateText
+        // const ultimateFallbackTemplate = "Hi {{student_name}}, checking in on your progress for \"{{course_name}}\". Let me know if you need any help!";
 
-
-        // Inner function to fetch templates with fallback logic
-        async function getTemplate() {
-            const configuredTemplateKey = 'action_needed_whatsapp_default_template_name';
-            const conventionalTemplateName = 'action_needed_whatsapp';
-            let currentTemplateText = ultimateFallbackTemplate; // Start with ultimate fallback
-
-            try { // 1. Try fetching configured template name from settings
-                const settingResponse = await fetch(`/api/v1/settings/${configuredTemplateKey}`);
-                if (settingResponse.ok) {
-                    const settingData = await settingResponse.json();
-                    if (settingData.value) {
-                        const nameFromSettings = settingData.value;
-                        try { // 1a. Try fetching template content by name from settings
-                            const templateResponse = await fetch(`/api/v1/message_templates/${nameFromSettings}`);
-                            if (templateResponse.ok) {
-                                const templateData = await templateResponse.json();
-                                if (templateData.template_text) {
-                                    console.log(`Using template '${nameFromSettings}' (from settings) for Action Needed.`);
-                                    return templateData.template_text; // SUCCESS from settings
-                                }
-                            }
-                            console.warn(`Failed to fetch content for configured template '${nameFromSettings}', trying conventional name.`);
-                        } catch (e) { console.error(`Error fetching content for '${nameFromSettings}':`, e); }
-                    }
-                }
-            } catch (e) { console.error(`Error fetching setting '${configuredTemplateKey}':`, e); }
-
-            try { // 2. Fallback: Try fetching template by conventional name
-                const templateResponse = await fetch(`/api/v1/message_templates/${conventionalTemplateName}`);
-                if (templateResponse.ok) {
-                    const templateData = await templateResponse.json();
-                    if (templateData.template_text) {
-                        console.log(`Using conventional template '${conventionalTemplateName}' for Action Needed.`);
-                        return templateData.template_text; // SUCCESS from conventional
-                    }
-                }
-            } catch (e) { console.error(`Error fetching conventional template '${conventionalTemplateName}':`, e); }
-
-            console.log("Using hardcoded JS default message for Action Needed.");
-            return currentTemplateText; // Return ultimate JS fallback
-        }
+        // The getTemplate() function is removed as its purpose is superseded by the modal's template logic.
 
         try {
             // Step 1: Fetch Students
@@ -219,14 +178,13 @@ document.addEventListener('DOMContentLoaded', function() {
             studentsData = await studentResponse.json();
             console.log("Students data parsed. Count:", studentsData ? studentsData.length : 'null/undefined');
 
-            // Step 2: Fetch Template
-            // templateText = ultimateFallbackTemplate; // Directly use fallback
-            templateText = await getTemplate(); // Original call
-            console.log("Template fetching complete. Template text length:", templateText ? templateText.length : 'null/undefined');
+            // Step 2: Fetch Template for original list rendering (now removed)
+            // templateText = await getTemplate(); // This line is removed.
+            // console.log("Template fetching complete. Template text length:", templateText ? templateText.length : 'null/undefined'); // This line is removed.
 
             // Step 3: Render
             console.log("Calling renderStudents...");
-            renderStudents(studentsData, templateText);
+            renderStudents(studentsData); // Call without templateText, as it's no longer used by renderStudents for list generation.
             console.log("renderStudents finished.");
 
         } catch (error) {
@@ -248,7 +206,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function renderStudents(students, whatsAppTemplate) {
+    function renderStudents(students) { // Removed whatsAppTemplate parameter
         if (!students || students.length === 0) {
             studentsContainer.innerHTML = `<p class="text-center">${escapeHtml('No students match the current criteria.')}</p>`;
             return;
@@ -294,15 +252,16 @@ document.addEventListener('DOMContentLoaded', function() {
             const profPhone = student.professional_phone_number;
             const studentFullName = escapeHtml(student.full_name); // Cache escaped name
 
-            function generateMessage(template, studentName, crsName, reason) {
-                return template
-                    .replace(/{{student_name}}/g, escapeHtml(studentName))
-                    .replace(/{{course_name}}/g, escapeHtml(crsName))
-                    .replace(/{{reason_for_action}}/g, escapeHtml(reason))
-                    .replace(/{{admin_name}}/g, ''); // Admin name placeholder
-            }
+            // The generateMessage function is no longer needed here as modal uses renderTemplate
+            // function generateMessage(template, studentName, crsName, reason) {
+            //     return template
+            //         .replace(/{{student_name}}/g, escapeHtml(studentName))
+            //         .replace(/{{course_name}}/g, escapeHtml(crsName))
+            //         .replace(/{{reason_for_action}}/g, escapeHtml(reason))
+            //         .replace(/{{admin_name}}/g, ''); // Admin name placeholder
+            // }
 
-            // const baseMessage = generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction); // Will be generated in modal
+            // const baseMessage = generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction); // This line was already commented out.
 
             // New WhatsApp button that triggers the modal
             let whatsAppModalButtonHtml = '';
@@ -460,64 +419,117 @@ document.addEventListener('DOMContentLoaded', function() {
             whatsappModalStudentIdInput.value = currentModalStudentData.id;
 
             // Define reason categories and their conditions/template names
+            // The templateName here is the *convention-based* fallback.
+            // The actual template name to use will be determined by checking site settings.
             const reasonDefinitions = [
                 {
+                    key: "gap_gt_14", // Used for site setting key construction
                     condition: (s) => s.relevant_enrollment && s.relevant_enrollment.activity_gap > 14,
                     displayText: `High Activity Gap (> 14 days) - ${currentModalStudentData.relevant_enrollment?.activity_gap} days`,
-                    templateName: "action_needed_activity_gap_gt_14"
+                    conventionTemplateName: "action_needed_activity_gap_gt_14"
                 },
                 {
+                    key: "gap_gt_7",
                     condition: (s) => s.relevant_enrollment && s.relevant_enrollment.activity_gap > 7 && (!s.relevant_enrollment.activity_gap || s.relevant_enrollment.activity_gap <= 14),
                     displayText: `Activity Gap (> 7 days) - ${currentModalStudentData.relevant_enrollment?.activity_gap} days`,
-                    templateName: "action_needed_activity_gap_gt_7"
+                    conventionTemplateName: "action_needed_activity_gap_gt_7"
                 },
                 {
+                    key: "progress_lt_20_percent",
                     condition: (s) => s.relevant_enrollment && s.relevant_enrollment.progress_percentage < 20 && s.relevant_enrollment.status !== "Not Started",
                     displayText: `Low Progress (< 20%) - ${currentModalStudentData.relevant_enrollment?.progress_percentage}%`,
-                    templateName: "action_needed_progress_lt_20_percent"
+                    conventionTemplateName: "action_needed_progress_lt_20_percent"
                 },
                 {
+                    key: "status_not_started",
                     condition: (s) => s.relevant_enrollment && s.relevant_enrollment.status === "Not Started",
                     displayText: "Status: Not Started",
-                    templateName: "action_needed_status_not_started"
+                    conventionTemplateName: "action_needed_status_not_started"
                 },
                 {
+                    key: "status_inactive",
                     condition: (s) => s.relevant_enrollment && s.relevant_enrollment.status === "Inactive",
                     displayText: "Status: Inactive",
-                    templateName: "action_needed_status_inactive"
+                    conventionTemplateName: "action_needed_status_inactive"
                 }
-                // Add more reasons as needed
             ];
 
-            let applicableReasons = reasonDefinitions.filter(r => r.condition(currentModalStudentData));
-            // Always add general check-in
-            applicableReasons.push({
+            let applicableReasonsRaw = reasonDefinitions.filter(r => r.condition(currentModalStudentData));
+
+            // Add general check-in (its template name determination will be special later)
+            applicableReasonsRaw.push({
+                key: "general_checkin",
                 displayText: "General Check-in",
-                templateName: "action_needed_general_checkin" // Assuming this template exists
+                conventionTemplateName: "action_needed_general_checkin", // Fallback if site setting not used
+                isGeneralCheckin: true // Flag for special handling
             });
 
-            // Remove duplicate templateNames if multiple conditions lead to the same general template
+            // Asynchronously determine the actual template name for each applicable reason
+            // by checking site settings first, then falling back to convention.
+            const applicableReasonsPromises = applicableReasonsRaw.map(async (reason) => {
+                let finalTemplateName = reason.conventionTemplateName;
+                let siteSettingKey;
+
+                if (reason.isGeneralCheckin) {
+                    // For General Check-in, the site setting key is 'action_needed_whatsapp_default_template_name' (Step 5)
+                    siteSettingKey = 'action_needed_whatsapp_default_template_name';
+                } else {
+                    siteSettingKey = `template_name_for_${reason.key}`;
+                }
+
+                try {
+                    const settingResponse = await fetch(`/api/v1/settings/${siteSettingKey}`);
+                    if (settingResponse.ok) {
+                        const settingData = await settingResponse.json();
+                        if (settingData.value) {
+                            finalTemplateName = settingData.value; // Use template name from site setting
+                            console.log(`Reason '${reason.displayText}' using template from setting '${siteSettingKey}': ${finalTemplateName}`);
+                        } else {
+                             console.log(`Reason '${reason.displayText}' - setting '${siteSettingKey}' is empty, using convention: ${finalTemplateName}`);
+                        }
+                    } else {
+                        console.log(`Reason '${reason.displayText}' - setting '${siteSettingKey}' not found (status ${settingResponse.status}), using convention: ${finalTemplateName}`);
+                    }
+                } catch (e) {
+                    console.error(`Error fetching site setting '${siteSettingKey}' for reason '${reason.displayText}', using convention. Error:`, e);
+                }
+                return { ...reason, finalTemplateName: finalTemplateName }; // Return new object with finalTemplateName
+            });
+
+            const applicableReasons = await Promise.all(applicableReasonsPromises);
+
+            // Remove duplicates based on finalTemplateName, preferring more specific reasons if displayText differs
+            // but keeping the most specific displayText if template names end up being the same.
             const uniqueReasons = [];
-            const seenTemplateNames = new Set();
+            const seenFinalTemplateNames = new Set();
+            // Prioritize non-general check-in reasons
+            applicableReasons.sort((a,b) => (a.isGeneralCheckin ? 1 : 0) - (b.isGeneralCheckin ? 1 : 0));
+
             for (const reason of applicableReasons) {
-                if (!seenTemplateNames.has(reason.templateName)) {
+                if (!seenFinalTemplateNames.has(reason.finalTemplateName)) {
                     uniqueReasons.push(reason);
-                    seenTemplateNames.add(reason.templateName);
-                } else if (reason.templateName === "action_needed_general_checkin" && !uniqueReasons.find(ur => ur.templateName === reason.templateName)) {
-                    // Ensure general check-in is added if it got filtered by a more specific reason mapping to the same template name
-                    uniqueReasons.push(reason);
+                    seenFinalTemplateNames.add(reason.finalTemplateName);
+                } else {
+                    // If template name is already seen, we might prefer the one that's not general check-in,
+                    // or one with a more specific display text if that's relevant.
+                    // Current sort order handles keeping the specific one if it comes first.
+                    // If general check-in maps to an already listed specific template, it will be skipped.
+                    console.log(`Skipping reason '${reason.displayText}' as its final template '${reason.finalTemplateName}' is already in use by another reason.`);
                 }
             }
-            applicableReasons = uniqueReasons;
+            // Ensure general check-in is present if all specific reasons were filtered out or it's the only one
+             if (uniqueReasons.length === 0 && applicableReasons.find(r => r.isGeneralCheckin)) {
+                uniqueReasons.push(applicableReasons.find(r => r.isGeneralCheckin));
+            }
 
 
             whatsappReasonSelect.innerHTML = ''; // Clear existing options
-            if (applicableReasons.length === 0) { // Should not happen due to general check-in
-                whatsappReasonSelect.innerHTML = '<option value="">No specific reasons found</option>';
+            if (uniqueReasons.length === 0) {
+                whatsappReasonSelect.innerHTML = '<option value="">No reasons applicable or configured.</option>';
             } else {
-                applicableReasons.forEach(reason => {
+                uniqueReasons.forEach(reason => {
                     const option = document.createElement('option');
-                    option.value = reason.templateName;
+                    option.value = reason.finalTemplateName; // Use the resolved template name
                     option.textContent = reason.displayText;
                     whatsappReasonSelect.appendChild(option);
                 });

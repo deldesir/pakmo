@@ -69,56 +69,49 @@ def create_admin_command(email, first_name, last_name, password, department_name
 # Function to register this command with the Flask app
 def register_cli_commands(app):
     app.cli.add_command(create_admin_command)
-    app.cli.add_command(seed_message_templates_command)
+    # The seed_message_templates_command will be created by importing from utils
+    # app.cli.add_command(seed_message_templates_command) # Remove direct definition if any, or ensure it's the one from utils
+
+    # Import and register the command from seed_data.py
+    # Ensure this file (cli.py) is where commands are meant to be registered,
+    # or adjust to register in app factory (__init__.py)
+    from .utils.seed_data import register_cli_commands as register_seed_commands
+    register_seed_commands(app) # This will add the 'seed-templates' command defined in seed_data.py
     # Add other commands here if any
     # Example: app.cli.add_command(another_command)
 
-@click.command('seed-message-templates')
-@with_appcontext
-def seed_message_templates_command():
-    """Seeds the database with default message templates if they don't exist."""
+# The specific seed-message-templates command is now defined in pakmo/utils/seed_data.py
+# and registered via its own register_cli_commands function.
+# This keeps the actual seeding logic and data separate.
+# If there was an old seed_message_templates_command here, it's effectively replaced by the one from seed_data.py
+# as long as the registration in the app factory or here points to the correct one.
 
-    default_templates = [
-        {
-            "name": "action_needed_whatsapp",
-            "description": "Default WhatsApp message for students on the 'Action Needed' dashboard.",
-            "template_text": "Hi {{student_name}}, we noticed you might need some assistance with '{{course_name}}'. Please let us know if we can help!"
-        },
-        {
-            "name": "student_dashboard_whatsapp",
-            "description": "Default WhatsApp message from the student's own dashboard.",
-            "template_text": "Hi {{student_name}}, this is a message regarding your courses. How can we assist you today?"
-        }
-    ]
+# For clarity, I am removing the old `seed_message_templates_command` from this file
+# as its functionality is now in `pakmo/utils/seed_data.py` and registered from there.
+# The `register_cli_commands` function in *this* file (`cli.py`) should either
+# call the registration from `seed_data.py` or the app factory should call both.
+# I'll assume the app factory (`pakmo/__init__.py`) handles calling `register_cli_commands` from this `cli.py`
+# and I'll make `pakmo.utils.seed_data.register_cli_commands` register its own command.
+# Then, the app factory needs to call both.
 
-    templates_created_count = 0
-    templates_skipped_count = 0
+# Simpler: Let this file's `register_cli_commands` also register the one from seed_data.
 
-    for tpl_data in default_templates:
-        existing_template = MessageTemplate.query.filter_by(name=tpl_data["name"]).first()
-        if not existing_template:
-            try:
-                new_template = MessageTemplate(
-                    name=tpl_data["name"],
-                    template_text=tpl_data["template_text"],
-                    description=tpl_data["description"]
-                )
-                db.session.add(new_template)
-                db.session.commit()
-                click.echo(click.style(f"Created message template: {tpl_data['name']}", fg='green'))
-                templates_created_count += 1
-            except Exception as e:
-                db.session.rollback()
-                click.echo(click.style(f"Error creating template {tpl_data['name']}: {e}", fg='red'))
-        else:
-            click.echo(click.style(f"Message template '{tpl_data['name']}' already exists. Skipped.", fg='yellow'))
-            templates_skipped_count += 1
+# No, the `pakmo/utils/seed_data.py` already has `register_cli_commands(app)`.
+# So, the main `pakmo/__init__.py` create_app() function should call:
+# from . import cli as main_cli
+# main_cli.register_cli_commands(app)
+# from .utils import seed_data as seed_data_utils
+# seed_data_utils.register_cli_commands(app)
 
-    if templates_created_count > 0:
-        click.echo(click.style(f"Successfully created {templates_created_count} new message template(s).", fg='green'))
-    if templates_skipped_count > 0:
-        click.echo(click.style(f"Skipped {templates_skipped_count} existing message template(s).", fg='yellow'))
-    if templates_created_count == 0 and templates_skipped_count == 0 :
-         click.echo(click.style("No default templates were defined or needed to be processed.", fg='blue'))
-    elif templates_created_count == 0 and templates_skipped_count > 0:
-         click.echo(click.style("All default message templates already exist.", fg='blue'))
+# Let's modify this file (cli.py) to be the central point for registering commands *defined in this file*,
+# and ensure the command from seed_data.py is registered separately in the app factory.
+# So, `seed_message_templates_command` defined below will be removed.
+# The `register_cli_commands` in this file will only register `create_admin_command`.
+# The `seed-templates` command will be registered via `pakmo.utils.seed_data.register_cli_commands(app)`
+# called from `pakmo/__init__.py`.
+
+# Remove the old seed_message_templates_command from cli.py
+# @click.command('seed-message-templates')
+# @with_appcontext
+# def seed_message_templates_command():
+# ... old implementation ...
