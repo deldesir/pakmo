@@ -1,5 +1,5 @@
 from flask import render_template, redirect, url_for, flash, request, jsonify # Added jsonify
-from flask_login import login_required
+from flask_login import login_required, current_user
 import os # For path operations
 from werkzeug.utils import secure_filename # For securing filenames
 from flask import current_app # To access app.config
@@ -38,8 +38,23 @@ def index():
 @login_required
 @admin_required
 def list_users():
-    users = User.query.all()
-    return render_template('users.html', title=_('Manage Users'), users=users, current_app=current_app)
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 25, type=int) # Default to 25 items per page
+    # Ensure per_page is within a reasonable range if needed, e.g., max 100
+    if per_page > 100:
+        per_page = 100
+
+    # Example ordering: by user ID. Could be by email, name, etc.
+    # Consistent ordering is important for pagination.
+    users_pagination = User.query.order_by(User.id.asc()).paginate(page=page, per_page=per_page, error_out=False)
+    # error_out=False means if page is out of range, it shows an empty list instead of 404
+
+    users = users_pagination.items
+    return render_template('users.html',
+                           title=_('Manage Users'),
+                           users=users,
+                           pagination=users_pagination, # Pass pagination object to template
+                           current_app=current_app)
 
 @bp.route('/courses')
 @login_required
@@ -233,6 +248,38 @@ def inline_edit_user():
         db.session.rollback()
         current_app.logger.error(f"Error during inline edit for user {user_id}, field {field_name}: {e}")
         return jsonify({'status': 'error', 'message': f'An error occurred: {str(e)}'}), 500
+
+@bp.route('/users/<int:user_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_user(user_id):
+    user_to_delete = User.query.get_or_404(user_id)
+
+    if user_to_delete.id == current_user.id:
+        flash(_('You cannot delete your own account.'), 'danger')
+        return redirect(url_for('admin.list_users'))
+
+    try:
+        # Note: This is a simple delete. If User model has relationships that are
+        # non-nullable and don't have cascade delete, this operation might fail
+        # due to database integrity constraints.
+        # Example related data: Enrollments, ContactLogs (as student or as contacter).
+        # A more robust implementation would handle these explicitly based on policy
+        # (e.g., delete related records, nullify foreign keys if nullable, or prevent deletion).
+
+        # For now, we rely on current DB schema's relationship handling (e.g. ondelete SET NULL or CASCADE if defined)
+        # or expect potential integrity errors if not handled.
+
+        db.session.delete(user_to_delete)
+        db.session.commit()
+        flash(_('User "%(email)s" has been deleted successfully.', email=user_to_delete.email), 'success')
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Error deleting user {user_to_delete.email}: {e}")
+        flash(_('Error deleting user "%(email)s": %(error)s. Check for related data (enrollments, contact logs) that might prevent deletion.',
+                email=user_to_delete.email, error=str(e)), 'danger')
+
+    return redirect(url_for('admin.list_users'))
 
 @bp.route('/site_settings', methods=['GET', 'POST'])
 @login_required
