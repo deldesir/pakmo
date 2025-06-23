@@ -477,6 +477,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     siteSettingKey = `template_name_for_${reason.key}`;
                 }
 
+                console.log(`[Debug] Processing reason: Key='${reason.key}', Display='${reason.displayText}', SiteSettingKey='${siteSettingKey}', ConventionTemplate='${reason.conventionTemplateName}'`);
+
                 try {
                     const settingResponse = await fetch(`/api/v1/settings/${siteSettingKey}`);
                     if (settingResponse.ok) {
