@@ -128,60 +128,68 @@ document.addEventListener('DOMContentLoaded', function() {
             const enrollmentsContainer = document.getElementById('enrollmentsContainer');
             if (!enrollmentsContainer) {
                 console.error('Enrollments container not found.');
-                return;
+                // If this critical element is missing, further rendering might not make sense.
+                // Consider how to handle this - perhaps an early return or specific error display.
+            } else { // Only proceed if container exists
+                if (!data.enrollments || data.enrollments.length === 0) {
+                    enrollmentsContainer.innerHTML = '<p>No enrollments found for this student.</p>';
+                } else {
+                    let enrollmentsHtml = '<div class="list-group">';
+                    data.enrollments.forEach(enrollment => {
+                        enrollmentsHtml += `
+                            <div class="list-group-item list-group-item-action flex-column align-items-start mb-2">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h5 class="mb-1">${enrollment.course_name || 'N/A'} (${enrollment.category || 'N/A'})</h5>
+                                    <small title="Enrollment Date">Enrolled: ${enrollment.enrollment_date ? new Date(enrollment.enrollment_date).toLocaleDateString() : 'N/A'}</small>
+                                </div>
+                                <p class="mb-1">
+                                    <strong>Status:</strong> ${enrollment.status || 'N/A'} |
+                                    <strong>Progress:</strong> ${enrollment.progress_percentage !== undefined ? enrollment.progress_percentage + '%' : 'N/A'}
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Last Activity:</strong> ${enrollment.last_activity_date ? new Date(enrollment.last_activity_date).toLocaleDateString() : 'N/A'} |
+                                    <strong>Activity Gap:</strong> ${enrollment.activity_gap !== null ? enrollment.activity_gap + ' days' : 'N/A'}
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Activities:</strong> ${enrollment.completed_activities_in_course} / ${enrollment.total_activities_in_course} completed
+                                </p>
+                                <small>Course ID: ${enrollment.course_id} | Enrollment ID: ${enrollment.enrollment_id}</small>
+                                <div class="progress mt-2" style="height: 5px;">
+                                     <div class="progress-bar ${enrollment.status === 'Completed' ? 'bg-success' : (enrollment.status === 'Inactive' ? 'bg-warning' : 'bg-info')}"
+                                          role="progressbar"
+                                          style="width: ${enrollment.progress_percentage || 0}%;"
+                                          aria-valuenow="${enrollment.progress_percentage || 0}"
+                                          aria-valuemin="0"
+                                          aria-valuemax="100">
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                    enrollmentsHtml += '</div>';
+                    enrollmentsContainer.innerHTML = enrollmentsHtml;
+                }
             }
-
-            if (!data.enrollments || data.enrollments.length === 0) {
-                enrollmentsContainer.innerHTML = '<p>No enrollments found for this student.</p>';
-                return;
-            }
-
-            let enrollmentsHtml = '<div class="list-group">';
-            data.enrollments.forEach(enrollment => {
-                enrollmentsHtml += `
-                    <div class="list-group-item list-group-item-action flex-column align-items-start mb-2">
-                        <div class="d-flex w-100 justify-content-between">
-                            <h5 class="mb-1">${enrollment.course_name || 'N/A'} (${enrollment.category || 'N/A'})</h5>
-                            <small title="Enrollment Date">Enrolled: ${enrollment.enrollment_date ? new Date(enrollment.enrollment_date).toLocaleDateString() : 'N/A'}</small>
-                        </div>
-                        <p class="mb-1">
-                            <strong>Status:</strong> ${enrollment.status || 'N/A'} |
-                            <strong>Progress:</strong> ${enrollment.progress_percentage !== undefined ? enrollment.progress_percentage + '%' : 'N/A'}
-                        </p>
-                        <p class="mb-1">
-                            <strong>Last Activity:</strong> ${enrollment.last_activity_date ? new Date(enrollment.last_activity_date).toLocaleDateString() : 'N/A'} |
-                            <strong>Activity Gap:</strong> ${enrollment.activity_gap !== null ? enrollment.activity_gap + ' days' : 'N/A'}
-                        </p>
-                        <p class="mb-1">
-                            <strong>Activities:</strong> ${enrollment.completed_activities_in_course} / ${enrollment.total_activities_in_course} completed
-                        </p>
-                        <small>Course ID: ${enrollment.course_id} | Enrollment ID: ${enrollment.enrollment_id}</small>
-                        <div class="progress mt-2" style="height: 5px;">
-                             <div class="progress-bar ${enrollment.status === 'Completed' ? 'bg-success' : (enrollment.status === 'Inactive' ? 'bg-warning' : 'bg-info')}"
-                                  role="progressbar"
-                                  style="width: ${enrollment.progress_percentage || 0}%;"
-                                  aria-valuenow="${enrollment.progress_percentage || 0}"
-                                  aria-valuemin="0"
-                                  aria-valuemax="100">
-                            </div>
-                        </div>
-                    </div>`;
-            });
-            enrollmentsHtml += '</div>';
-            enrollmentsContainer.innerHTML = enrollmentsHtml;
-
-        })
-        .catch(error => {
-            console.error('Error fetching student details:', error);
+        // End of the main try block
+        } catch (error) {
+            // This catch block now handles errors from fetching student details OR subsequent processing
+            console.error('Error during dashboard initialization:', error);
             const mainContainer = document.querySelector('.container-fluid h1');
             if (mainContainer) {
                 const errorMsg = document.createElement('p');
                 errorMsg.className = 'alert alert-danger';
-                errorMsg.textContent = `Error loading student details: ${error.message}. Please try again later.`;
+                errorMsg.textContent = `Error loading student dashboard: ${error.message}. Please try again later.`;
                 mainContainer.parentNode.insertBefore(errorMsg, mainContainer.nextSibling);
             }
+            // Also update specific sections if they exist
             const enrollmentsContainer = document.getElementById('enrollmentsContainer');
-            if(enrollmentsContainer) enrollmentsContainer.innerHTML = `<p class="alert alert-warning">Could not load enrollment data: ${error.message}</p>`;
+            if(enrollmentsContainer) enrollmentsContainer.innerHTML = `<p class="alert alert-warning">Could not load enrollment data due to an error.</p>`;
+
+            const emailSpan = document.getElementById('studentEmail')?.querySelector('span');
+            if (emailSpan) emailSpan.textContent = 'Error';
+            const deptSpan = document.getElementById('studentDepartment')?.querySelector('span');
+            if (deptSpan) deptSpan.textContent = 'Error';
+            const phoneSpan = document.getElementById('studentPhone')?.querySelector('span');
+            if (phoneSpan) phoneSpan.textContent = 'Error';
         }
     }
 
