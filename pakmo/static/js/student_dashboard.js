@@ -6,31 +6,35 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const studentId = APP_STUDENT_ID;
     const studentFirstName = typeof APP_STUDENT_FIRST_NAME !== 'undefined' ? APP_STUDENT_FIRST_NAME : 'Student';
-    const studentPhoneNumberGlobal = typeof APP_STUDENT_PHONE_NUMBER !== 'undefined' ? APP_STUDENT_PHONE_NUMBER : null;
+    // studentPhoneNumberGlobal is not used with the new API-driven approach for phone numbers
 
-    // --- Fetch Full Student Details and WhatsApp Template ---
     async function initializeDashboard() {
         try {
             // Fetch student details
             const studentResponse = await fetch(`/api/v1/students/${studentId}`);
             if (!studentResponse.ok) {
-                throw new Error(`HTTP error! status: ${studentResponse.status} for student details`);
+                let errorDetail = `HTTP error! status: ${studentResponse.status}`;
+                try {
+                    const errorData = await studentResponse.json();
+                    errorDetail += `: ${errorData.message || JSON.stringify(errorData)}`;
+                } catch (e) { errorDetail += ` - ${studentResponse.statusText || 'Failed to get error details'}`; }
+                throw new Error(`Failed to fetch student data. ${errorDetail}`);
             }
-            const data = await studentResponse.json();
+            const data = await studentResponse.json(); // Student data from API
 
-            // Fetch WhatsApp template
+            // Fetch WhatsApp template with refined fallback logic
             let whatsAppTemplateText = "Hi {{student_name}}, this is a message regarding your courses. How can we assist you today?"; // Ultimate fallback
             const configuredTemplateKey = 'student_dashboard_whatsapp_default_template_name';
-            const conventionalTemplateName = 'student_dashboard_whatsapp'; // Conventional fallback name
+            const conventionalTemplateName = 'student_dashboard_whatsapp';
 
             async function getTemplate() {
-                try { // 1. Try fetching configured template name from settings
+                try {
                     const settingResponse = await fetch(`/api/v1/settings/${configuredTemplateKey}`);
                     if (settingResponse.ok) {
                         const settingData = await settingResponse.json();
-                        if (settingData.value) { // settingData.value is the template *name*
+                        if (settingData.value) {
                             const nameFromSettings = settingData.value;
-                            try { // 1a. Try fetching template content by name from settings
+                            try {
                                 const templateResponse = await fetch(`/api/v1/message_templates/${nameFromSettings}`);
                                 if (templateResponse.ok) {
                                     const templateData = await templateResponse.json();
@@ -45,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 } catch (e) { console.error(`Error fetching setting '${configuredTemplateKey}':`, e); }
 
-                try { // 2. Fallback: Try fetching template by conventional name
+                try {
                     const templateResponse = await fetch(`/api/v1/message_templates/${conventionalTemplateName}`);
                     if (templateResponse.ok) {
                         const templateData = await templateResponse.json();
@@ -57,28 +61,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 } catch (e) { console.error(`Error fetching conventional template '${conventionalTemplateName}':`, e); }
 
                 console.log("Using hardcoded JS default message for Student Dashboard.");
-                return whatsAppTemplateText; // Return ultimate JS fallback
+                return whatsAppTemplateText; // Ultimate JS fallback
             }
+            whatsAppTemplateText = await getTemplate();
 
-            whatsAppTemplateText = await getTemplate(); // Get the template text
-
-
-            // Populate Student Info
+            // Populate Student Info (Email and Department)
             const emailSpan = document.getElementById('studentEmail')?.querySelector('span');
             if (emailSpan) emailSpan.textContent = data.email || 'N/A';
 
             const deptSpan = document.getElementById('studentDepartment')?.querySelector('span');
             if (deptSpan) deptSpan.textContent = data.department || 'N/A';
 
-            // Generic phone display (can be removed if per-number display is enough)
-            const phoneSpan = document.getElementById('studentPhone')?.querySelector('span');
-            if (phoneSpan) {
-                if (data.phone_number) phoneSpan.textContent = data.phone_number;
-                else if (data.professional_phone_number) phoneSpan.textContent = data.professional_phone_number + " (Prof.)";
-                else phoneSpan.textContent = 'N/A';
+            // Hide the old generic phone display paragraph
+            const genericPhoneDisplayParagraph = document.getElementById('studentPhone');
+            if (genericPhoneDisplayParagraph) {
+                genericPhoneDisplayParagraph.style.display = 'none';
             }
 
-            // Contact Action Buttons Setup
+            // New Phone Number Display and Action Buttons Logic
             const personalPhone = data.phone_number;
             const profPhone = data.professional_phone_number;
 
@@ -93,67 +93,77 @@ document.addEventListener('DOMContentLoaded', function() {
 
             let hasAnyPhoneNumber = false;
 
-            if(personalPhoneInfoDiv && personalPhoneNumberText && personalPhone){
+            if (personalPhoneInfoDiv && personalPhoneNumberText && personalPhone) {
                 personalPhoneNumberText.textContent = personalPhone;
                 personalPhoneInfoDiv.style.display = 'block';
                 hasAnyPhoneNumber = true;
+            } else if (personalPhoneInfoDiv) {
+                personalPhoneInfoDiv.style.display = 'none';
             }
-            if(profPhoneNumberInfoDiv && professionalPhoneNumberText && profPhone){
+
+            if (profPhoneNumberInfoDiv && professionalPhoneNumberText && profPhone) {
                 professionalPhoneNumberText.textContent = profPhone;
                 profPhoneNumberInfoDiv.style.display = 'block';
                 hasAnyPhoneNumber = true;
+            } else if (profPhoneNumberInfoDiv) {
+                profPhoneNumberInfoDiv.style.display = 'none';
             }
 
-
-            function generateActionMessage() {
+            function generateActionMessageLocal() { // Renamed to avoid conflict if other generateActionMessage exists
                 return whatsAppTemplateText
                     .replace(/{{student_name}}/g, studentFirstName)
-                    .replace(/{{course_name}}/g, '') // No specific course context for this page's general contact
+                    .replace(/{{course_name}}/g, '')
                     .replace(/{{admin_name}}/g, '');
             }
-            const baseMessageEncoded = encodeURIComponent(generateActionMessage());
+            const baseMessageEncoded = encodeURIComponent(generateActionMessageLocal());
+
+            if(callActionsContainer) callActionsContainer.innerHTML = '';
+            if(whatsappActionsContainer) whatsappActionsContainer.innerHTML = '';
 
             if (personalPhone && profPhone) {
-                callActionsContainer.innerHTML = `
-                    <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-info dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fas fa-phone"></i> Call Student
-                        </button>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}">Personal: ${personalPhone}</a></li>
-                            <li><a class="dropdown-item" href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}">Professional: ${profPhone}</a></li>
-                        </ul>
-                    </div>`;
-                whatsappActionsContainer.innerHTML = `
-                    <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fab fa-whatsapp"></i> WhatsApp
-                        </button>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" target="_blank">Personal: ${personalPhone}</a></li>
-                            <li><a class="dropdown-item" href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" target="_blank">Professional: ${profPhone}</a></li>
-                        </ul>
-                    </div>`;
+                if (callActionsContainer) {
+                    callActionsContainer.innerHTML = `
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-info dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-phone"></i> Call
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}">Personal: ${personalPhone}</a></li>
+                                <li><a class="dropdown-item" href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}">Professional: ${profPhone}</a></li>
+                            </ul>
+                        </div>`;
+                }
+                if (whatsappActionsContainer) {
+                    whatsappActionsContainer.innerHTML = `
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fab fa-whatsapp"></i> WhatsApp
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" target="_blank">Personal: ${personalPhone}</a></li>
+                                <li><a class="dropdown-item" href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" target="_blank">Professional: ${profPhone}</a></li>
+                            </ul>
+                        </div>`;
+                }
             } else if (personalPhone) {
-                callActionsContainer.innerHTML = `<a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info"><i class="fas fa-phone"></i> Call Personal</a>`;
-                whatsappActionsContainer.innerHTML = `<a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" class="btn btn-sm btn-success" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp Personal</a>`;
+                if (callActionsContainer) callActionsContainer.innerHTML = `<a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info"><i class="fas fa-phone"></i> Call Personal</a>`;
+                if (whatsappActionsContainer) whatsappActionsContainer.innerHTML = `<a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" class="btn btn-sm btn-success" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp Personal</a>`;
             } else if (profPhone) {
-                callActionsContainer.innerHTML = `<a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info"><i class="fas fa-phone"></i> Call Professional</a>`;
-                whatsappActionsContainer.innerHTML = `<a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" class="btn btn-sm btn-success" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp Professional</a>`;
-            } else {
-                if (noContactMessageDiv) noContactMessageDiv.style.display = 'block';
-                // Clear any button containers if necessary, or hide them
-                callActionsContainer.innerHTML = '';
-                whatsappActionsContainer.innerHTML = '';
+                if (callActionsContainer) callActionsContainer.innerHTML = `<a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info"><i class="fas fa-phone"></i> Call Prof.</a>`;
+                if (whatsappActionsContainer) whatsappActionsContainer.innerHTML = `<a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" class="btn btn-sm btn-success" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp Prof.</a>`;
             }
 
-            // Render Enrollments
+            if (!hasAnyPhoneNumber && noContactMessageDiv) {
+                noContactMessageDiv.style.display = 'block';
+            } else if (noContactMessageDiv) {
+                noContactMessageDiv.style.display = 'none';
+            }
+
+            // Render Enrollments (existing logic)
             const enrollmentsContainer = document.getElementById('enrollmentsContainer');
             if (!enrollmentsContainer) {
                 console.error('Enrollments container not found.');
-                // If this critical element is missing, further rendering might not make sense.
-                // Consider how to handle this - perhaps an early return or specific error display.
-            } else { // Only proceed if container exists
+            } else {
                 if (!data.enrollments || data.enrollments.length === 0) {
                     enrollmentsContainer.innerHTML = '<p>No enrollments found for this student.</p>';
                 } else {
@@ -194,7 +204,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         // End of the main try block
         } catch (error) {
-            // This catch block now handles errors from fetching student details OR subsequent processing
             console.error('Error during dashboard initialization:', error);
             const mainContainer = document.querySelector('.container-fluid h1');
             if (mainContainer) {
@@ -203,7 +212,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 errorMsg.textContent = `Error loading student dashboard: ${error.message}. Please try again later.`;
                 mainContainer.parentNode.insertBefore(errorMsg, mainContainer.nextSibling);
             }
-            // Also update specific sections if they exist
             const enrollmentsContainer = document.getElementById('enrollmentsContainer');
             if(enrollmentsContainer) enrollmentsContainer.innerHTML = `<p class="alert alert-warning">Could not load enrollment data due to an error.</p>`;
 
@@ -211,11 +219,18 @@ document.addEventListener('DOMContentLoaded', function() {
             if (emailSpan) emailSpan.textContent = 'Error';
             const deptSpan = document.getElementById('studentDepartment')?.querySelector('span');
             if (deptSpan) deptSpan.textContent = 'Error';
-            const phoneSpan = document.getElementById('studentPhone')?.querySelector('span');
-            if (phoneSpan) phoneSpan.textContent = 'Error';
+            // Also update new phone display areas on error
+            const personalPhoneInfoDiv = document.getElementById('personalPhoneNumberInfo');
+            if(personalPhoneInfoDiv) personalPhoneInfoDiv.style.display = 'none';
+            const profPhoneNumberInfoDiv = document.getElementById('professionalPhoneNumberInfo');
+            if(profPhoneNumberInfoDiv) profPhoneNumberInfoDiv.style.display = 'none';
+            const noContactMessageDiv = document.getElementById('noContactNumbersMessage');
+            if(noContactMessageDiv) {
+                noContactMessageDiv.innerHTML = `<p class="text-danger fst-italic">Error loading contact information.</p>`;
+                noContactMessageDiv.style.display = 'block';
+            }
         }
     }
 
-    // Call the initialization function
     initializeDashboard();
 });

@@ -88,83 +88,113 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // --- Main Data Fetching and Rendering ---
-    async function fetchAndDisplayStudents() { // Made async to await template fetching
+    async function fetchAndDisplayStudents() {
         console.log("fetchAndDisplayStudents: Called");
         studentsContainer.innerHTML = `<p class="text-center"><em>${escapeHtml('Loading students...')}</em></p>`;
 
-        const params = new URLSearchParams();
-        if (courseFilter.value) params.append('course_id', courseFilter.value);
-        if (departmentFilter.value) params.append('department_id', departmentFilter.value);
-        if (statusFilter.value) params.append('status', statusFilter.value);
-        if (minActivityGapFilter.value) params.append('min_activity_gap', minActivityGapFilter.value);
-        if (progressMinFilter.value) params.append('progress_min', progressMinFilter.value);
-        if (progressMaxFilter.value) params.append('progress_max', progressMaxFilter.value);
-        params.append('sort_by', sortByFilter.value || 'last_name');
-        params.append('sort_order', sortOrderFilter.value || 'asc');
+        let studentsData;
+        let templateText;
+        // Default template text, used as ultimate fallback by getTemplate if all fetches fail
+        const ultimateFallbackTemplate = "Hi {{student_name}}, checking in on your progress for \"{{course_name}}\". Let me know if you need any help!";
 
-        console.log("fetchAndDisplayStudents: Fetching /api/v1/students with params:", params.toString());
-        try {
-            const studentResponse = await fetch(`/api/v1/students?${params.toString()}`);
-            console.log("fetchAndDisplayStudents: API response status:", studentResponse.status);
-            if (!studentResponse.ok) {
-                console.error("fetchAndDisplayStudents: API response not OK:", studentResponse);
-                throw new Error(`HTTP error! status: ${studentResponse.status} for students`);
-            }
-            const students = await studentResponse.json();
-            console.log("fetchAndDisplayStudents: Students data received:", students);
 
-            // Fetch WhatsApp template once before rendering all students
-            let whatsAppTemplateText = "Hi {{student_name}}, checking in on your progress for \"{{course_name}}\". Let me know if you need any help!"; // Ultimate fallback
+        // Inner function to fetch templates with fallback logic
+        async function getTemplate() {
             const configuredTemplateKey = 'action_needed_whatsapp_default_template_name';
-            const conventionalTemplateName = 'action_needed_whatsapp'; // Conventional fallback name
+            const conventionalTemplateName = 'action_needed_whatsapp';
+            let currentTemplateText = ultimateFallbackTemplate; // Start with ultimate fallback
 
-            async function getTemplate() {
-                try { // 1. Try fetching configured template name from settings
-                    const settingResponse = await fetch(`/api/v1/settings/${configuredTemplateKey}`);
-                    if (settingResponse.ok) {
-                        const settingData = await settingResponse.json();
-                        if (settingData.value) { // settingData.value is the template *name*
-                            const nameFromSettings = settingData.value;
-                            try { // 1a. Try fetching template content by name from settings
-                                const templateResponse = await fetch(`/api/v1/message_templates/${nameFromSettings}`);
-                                if (templateResponse.ok) {
-                                    const templateData = await templateResponse.json();
-                                    if (templateData.template_text) {
-                                        console.log(`Using template '${nameFromSettings}' (from settings) for Action Needed.`);
-                                        return templateData.template_text;
-                                    }
+            try { // 1. Try fetching configured template name from settings
+                const settingResponse = await fetch(`/api/v1/settings/${configuredTemplateKey}`);
+                if (settingResponse.ok) {
+                    const settingData = await settingResponse.json();
+                    if (settingData.value) {
+                        const nameFromSettings = settingData.value;
+                        try { // 1a. Try fetching template content by name from settings
+                            const templateResponse = await fetch(`/api/v1/message_templates/${nameFromSettings}`);
+                            if (templateResponse.ok) {
+                                const templateData = await templateResponse.json();
+                                if (templateData.template_text) {
+                                    console.log(`Using template '${nameFromSettings}' (from settings) for Action Needed.`);
+                                    return templateData.template_text; // SUCCESS from settings
                                 }
-                                console.warn(`Failed to fetch content for configured template '${nameFromSettings}', trying conventional name.`);
-                            } catch (e) { console.error(`Error fetching content for '${nameFromSettings}':`, e); }
-                        }
+                            }
+                            console.warn(`Failed to fetch content for configured template '${nameFromSettings}', trying conventional name.`);
+                        } catch (e) { console.error(`Error fetching content for '${nameFromSettings}':`, e); }
                     }
-                } catch (e) { console.error(`Error fetching setting '${configuredTemplateKey}':`, e); }
+                }
+            } catch (e) { console.error(`Error fetching setting '${configuredTemplateKey}':`, e); }
 
-                try { // 2. Fallback: Try fetching template by conventional name
-                    const templateResponse = await fetch(`/api/v1/message_templates/${conventionalTemplateName}`);
-                    if (templateResponse.ok) {
-                        const templateData = await templateResponse.json();
-                        if (templateData.template_text) {
-                            console.log(`Using conventional template '${conventionalTemplateName}' for Action Needed.`);
-                            return templateData.template_text;
-                        }
+            try { // 2. Fallback: Try fetching template by conventional name
+                const templateResponse = await fetch(`/api/v1/message_templates/${conventionalTemplateName}`);
+                if (templateResponse.ok) {
+                    const templateData = await templateResponse.json();
+                    if (templateData.template_text) {
+                        console.log(`Using conventional template '${conventionalTemplateName}' for Action Needed.`);
+                        return templateData.template_text; // SUCCESS from conventional
                     }
-                } catch (e) { console.error(`Error fetching conventional template '${conventionalTemplateName}':`, e); }
+                }
+            } catch (e) { console.error(`Error fetching conventional template '${conventionalTemplateName}':`, e); }
 
-                console.log("Using hardcoded JS default message for Action Needed.");
-                return whatsAppTemplateText; // Return ultimate JS fallback
+            console.log("Using hardcoded JS default message for Action Needed.");
+            return currentTemplateText; // Return ultimate JS fallback
+        }
+
+        try {
+            // Step 1: Fetch Students
+            const params = new URLSearchParams();
+            if (courseFilter.value) params.append('course_id', courseFilter.value);
+            if (departmentFilter.value) params.append('department_id', departmentFilter.value);
+            if (statusFilter.value) params.append('status', statusFilter.value);
+            if (minActivityGapFilter.value) params.append('min_activity_gap', minActivityGapFilter.value);
+            if (progressMinFilter.value) params.append('progress_min', progressMinFilter.value);
+            if (progressMaxFilter.value) params.append('progress_max', progressMaxFilter.value);
+            params.append('sort_by', sortByFilter.value || 'last_name');
+            params.append('sort_order', sortOrderFilter.value || 'asc');
+
+            const studentResponse = await fetch(`/api/v1/students?${params.toString()}`);
+            console.log("Student API response status:", studentResponse.status);
+            if (!studentResponse.ok) {
+                let errorDetail = `HTTP status ${studentResponse.status}`;
+                try {
+                    const errorData = await studentResponse.json();
+                    errorDetail += `: ${errorData.message || JSON.stringify(errorData)}`;
+                } catch (e) { errorDetail += ` - ${studentResponse.statusText || 'Failed to get error details'}`; }
+                throw new Error(`Failed to fetch student data. ${errorDetail}`);
             }
+            studentsData = await studentResponse.json();
+            console.log("Students data parsed. Count:", studentsData ? studentsData.length : 'null/undefined');
 
-            whatsAppTemplateText = await getTemplate(); // Get the template text
+            // Step 2: Fetch Template - TEMPORARILY USING FALLBACK DIRECTLY FOR DEBUGGING
+            templateText = ultimateFallbackTemplate; // Directly use fallback
+            // templateText = await getTemplate(); // Original call
+            console.log("Template fetching complete (using direct fallback for debug). Template text length:", templateText ? templateText.length : 'null/undefined');
 
-            renderStudents(students, whatsAppTemplateText);
+            // Step 3: Render
+            console.log("Calling renderStudents...");
+            renderStudents(studentsData, templateText);
+            console.log("renderStudents finished.");
+
         } catch (error) {
-            console.error('Error fetching or processing students:', error);
-            studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml('Could not load student data: ' + error.message)}</p>`;
+            console.error('CRITICAL ERROR in fetchAndDisplayStudents pipeline:', error);
+            let displayErrorMessage = "An unexpected error occurred while loading student data.";
+            if (error && typeof error.message === 'string') {
+                displayErrorMessage = `Error: ${error.message}`;
+            } else {
+                 try { displayErrorMessage = `Error: ${JSON.stringify(error)}`;}
+                 catch(e) { displayErrorMessage = `Error: An unknown error occurred. Check console for details.`;}
+            }
+            // Ensure studentsContainer is definitely updated on error
+            if (studentsContainer) {
+                studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml(displayErrorMessage)}</p>`;
+            } else {
+                // Fallback if studentsContainer itself is missing, though initial check should prevent this
+                alert("Error loading student data. Container missing.");
+            }
         }
     }
 
-    function renderStudents(students, whatsAppTemplate) { // Added whatsAppTemplate parameter
+    function renderStudents(students, whatsAppTemplate) {
         if (!students || students.length === 0) {
             studentsContainer.innerHTML = `<p class="text-center">${escapeHtml('No students match the current criteria.')}</p>`;
             return;
