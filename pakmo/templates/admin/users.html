@@ -13,27 +13,30 @@
                 <th>{{ _('Last Name') }}</th>
                 <th>{{ _('Email') }}</th>
                 <th>{{ _('Role') }}</th>
-                <th>{{ _('Department') }}</th> {# Assuming User has a department relationship #}
-                <th>{{ _('Actions') }}</th> {# New Actions column #}
+                <th>{{ _('Department') }}</th>
+                <th>{{ _('Phone') }}</th>
+                <th>{{ _('Prof. Phone') }}</th>
+                <th>{{ _('Actions') }}</th>
             </tr>
         </thead>
         <tbody>
             {% for user in users %}
-            <tr>
+            <tr data-user-id="{{ user.id }}">
                 <td>{{ user.id }}</td>
-                <td>{{ user.first_name }}</td>
-                <td>{{ user.last_name if user.last_name else '' }}</td>
-                <td>{{ user.email }}</td>
-                <td>{{ user.role }}</td>
-                <td>{% if user.department %}{{ user.department.name }}{% else %}{{_('N/A')}}{% endif %}</td>
+                <td class="editable" data-field="first_name">{{ user.first_name }}</td>
+                <td class="editable" data-field="last_name">{{ user.last_name if user.last_name else '' }}</td>
+                <td>{{ user.email }}</td> {# Email not editable inline for now #}
+                <td class="editable" data-field="role">{{ user.role }}</td>
+                <td>{% if user.department %}{{ user.department.name }}{% else %}{{_('N/A')}}{% endif %}</td> {# Department not editable inline for now #}
+                <td class="editable" data-field="phone_number">{{ user.phone_number if user.phone_number else '' }}</td>
+                <td class="editable" data-field="professional_phone_number">{{ user.professional_phone_number if user.professional_phone_number else '' }}</td>
                 <td>
                     <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-primary btn-sm">{{ _('Edit') }}</a>
-                    {# Add other actions like Delete here if needed #}
                 </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="7">{{ _('No users found.') }}</td> {# Adjusted colspan for new Actions column #}
+                <td colspan="9">{{ _('No users found.') }}</td> {# Adjusted colspan #}
             </tr>
             {% endfor %}
         </tbody>
@@ -42,10 +45,120 @@
 {% endblock %}
 
 {% block scripts %}
-{{ super() }} {# Optionally include any scripts from parent templates if defined in base's scripts block #}
+{{ super() }}
 <script>
 $(document).ready(function() {
-    $('#usersTable').DataTable();
+    var table = $('#usersTable').DataTable({ // Store the DataTable instance
+        dom: 'Bfrtip',
+        buttons: [
+            'colvis'
+        ]
+    });
+
+    // --- Inline Editing Logic ---
+    var activeInput = null; // To track the currently active input field
+
+    // Function to revert cell to original text and remove input
+    function revertToText(tdElement, originalText) {
+        $(tdElement).empty().text(originalText);
+        activeInput = null;
+    }
+
+    // Function to save changes via AJAX
+    function saveChange(tdElement, userId, fieldName, newValue, originalText) {
+        // Basic client-side validation (mirroring some backend logic)
+        if ((fieldName === 'first_name' || fieldName === 'role') && newValue.trim() === '') {
+            alert(fieldName.replace('_', ' ') + ' cannot be empty.');
+            revertToText(tdElement, originalText); // Revert on validation failure
+            return;
+        }
+
+        // Assuming CSRF token is available in a meta tag or a global JS variable
+        // For example, if you have <meta name="csrf-token" content="{{ csrf_token() }}"> in base.html
+        var csrfToken = $('meta[name="csrf-token"]').attr('content') || '{{ csrf_token() if csrf_token else "" }}';
+
+
+        fetch("{{ url_for('admin.inline_edit_user') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken // Send CSRF token
+            },
+            body: JSON.stringify({
+                user_id: userId,
+                field_name: fieldName,
+                new_value: newValue.trim()
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                $(tdElement).empty().text(data.newValue); // Update with value from server (e.g. if it was processed)
+                // Re-draw the row in DataTable to update its internal search/sort indexes
+                table.row($(tdElement).closest('tr')).invalidate().draw(false);
+            } else {
+                alert('Error updating: ' + data.message);
+                $(tdElement).empty().text(originalText); // Revert on error
+            }
+        })
+        .catch(error => {
+            console.error('AJAX error:', error);
+            alert('An error occurred while saving.');
+            $(tdElement).empty().text(originalText); // Revert on error
+        })
+        .finally(() => {
+            activeInput = null;
+        });
+    }
+
+    $('#usersTable tbody').on('dblclick', 'td.editable', function() {
+        if (activeInput) { // If another input is already active, do nothing or revert it
+            // Optionally, revert the other active input or just prevent new one
+            // For simplicity, just preventing a new one for now.
+            // You could also choose to automatically save/cancel the other one.
+            return;
+        }
+
+        var $td = $(this);
+        var originalText = $td.text().trim();
+        var fieldName = $td.data('field');
+        var userId = $td.closest('tr').data('user-id');
+
+        var input = $('<input type="text" class="form-control form-control-sm">').val(originalText);
+        $td.empty().append(input);
+        input.focus();
+        activeInput = input; // Set this as the active input
+
+        // Handle blur (lose focus) - typically save
+        input.on('blur', function() {
+            var newValue = $(this).val();
+            // Only save if value changed, or if it was empty and became non-empty for required
+            if (newValue !== originalText || ((fieldName === 'first_name' || fieldName === 'role') && newValue.trim() === '' && originalText.trim() !== '')) {
+                 saveChange($td, userId, fieldName, newValue, originalText);
+            } else {
+                 revertToText($td, originalText);
+            }
+        });
+
+        // Handle Enter key - save
+        input.on('keypress', function(e) {
+            if (e.which === 13) { // Enter key
+                $(this).blur(); // Trigger blur to save
+            }
+        });
+
+        // Handle Escape key - cancel
+        input.on('keydown', function(e) {
+            if (e.which === 27) { // Escape key
+                revertToText($td, originalText);
+            }
+        });
+    });
+     // Get CSRF token for AJAX POST (if using Flask-WTF globally)
+     // This assumes you have a meta tag like <meta name="csrf-token" content="{{ csrf_token() }}">
+     // in your base.html, or you pass csrf_token() to this template's context.
+     // For fetch API, you'd typically set 'X-CSRFToken' header.
+     // Flask-WTF usually checks 'csrf_token' form field or 'X-CSRFToken' header.
 });
 </script>
 {% endblock %}

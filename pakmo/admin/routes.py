@@ -1,4 +1,4 @@
-from flask import render_template, redirect, url_for, flash, request
+from flask import render_template, redirect, url_for, flash, request, jsonify # Added jsonify
 from flask_login import login_required
 import os # For path operations
 from werkzeug.utils import secure_filename # For securing filenames
@@ -60,36 +60,7 @@ def edit_course(course_id):
         return redirect(url_for('admin.list_courses'))
     return render_template('course_form.html', title=_('Edit Course'), form=form, form_action=url_for('admin.edit_course', course_id=course_id), current_app=current_app)
 
-@bp.route('/update_users', methods=['GET', 'POST']) # Renamed route
-@login_required
-@admin_required
-def update_users(): # Renamed function
-    form = UserUpdateForm() # Using renamed form
-    if form.validate_on_submit():
-        file = form.csv_file.data
-        filename = secure_filename(file.filename)
-
-        upload_folder = current_app.config.get('UPLOAD_FOLDER', 'instance/uploads') # Default if not set
-        if not os.path.exists(upload_folder):
-            os.makedirs(upload_folder, exist_ok=True) # Ensure exist_ok=True
-
-        file_path = os.path.join(upload_folder, filename)
-        file.save(file_path)
-
-        # Call the function directly instead of using Celery
-        result = process_user_import_csv(file_path) # This is now a direct call
-
-        # Provide feedback based on the result
-        if result.get("status") == "Completed":
-            flash(_('User update from CSV completed: %(message)s', message=result.get("message")), 'success') # Changed text
-        elif result.get("status") == "Failed":
-            flash(_('User update from CSV failed: %(message)s Details: %(details)s', message=result.get("message"), details=str(result.get("details"))), 'danger') # Changed text
-        else:
-            flash(_('User update from CSV finished with an unknown status.'), 'warning') # Changed text
-
-        return redirect(url_for('admin.index')) # Redirect to admin dashboard or user list
-
-    return render_template('admin/update_users.html', title=_('Update Users from CSV'), form=form, current_app=current_app) # Corrected template path
+# Removed the /update_users route and update_users() function
 
 @bp.route('/import_course_progress', methods=['GET', 'POST'])
 @login_required
@@ -166,3 +137,46 @@ def edit_user(user_id):
          form.department_id.data = 0 # Default to 'No Department' if user has no department
 
     return render_template('admin/edit_user.html', title=_('Edit User'), form=form, user=user, current_app=current_app)
+
+@bp.route('/inline_edit_user', methods=['POST'])
+@login_required
+@admin_required
+def inline_edit_user():
+    data = request.get_json()
+    if not data:
+        return jsonify({'status': 'error', 'message': 'Invalid request. No JSON data received.'}), 400
+
+    user_id = data.get('user_id')
+    field_name = data.get('field_name')
+    new_value = data.get('new_value', '').strip() # Default to empty string and strip
+
+    if not all([user_id, field_name]):
+        return jsonify({'status': 'error', 'message': 'Missing user_id or field_name.'}), 400
+
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({'status': 'error', 'message': 'User not found.'}), 404
+
+    allowed_fields = ['first_name', 'last_name', 'role', 'phone_number', 'professional_phone_number']
+    if field_name not in allowed_fields:
+        return jsonify({'status': 'error', 'message': f'Field {field_name} is not allowed for inline editing.'}), 400
+
+    # Basic validation for required fields
+    if field_name in ['first_name', 'role'] and not new_value:
+        return jsonify({'status': 'error', 'message': f'{field_name.replace("_", " ").capitalize()} cannot be empty.'}), 400
+
+    # For nullable fields, allow empty string to set them to None
+    if field_name in ['last_name', 'phone_number', 'professional_phone_number'] and not new_value:
+        new_value = None
+
+    try:
+        setattr(user, field_name, new_value)
+        db.session.commit()
+        # Return the processed new value (e.g. None if it was an empty string for a nullable field)
+        # For display consistency, it might be better to return the actual attribute value after commit
+        processed_value = getattr(user, field_name)
+        return jsonify({'status': 'success', 'message': 'User updated successfully.', 'newValue': processed_value if processed_value is not None else ''})
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Error during inline edit for user {user_id}, field {field_name}: {e}")
+        return jsonify({'status': 'error', 'message': f'An error occurred: {str(e)}'}), 500
