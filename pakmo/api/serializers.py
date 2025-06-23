@@ -101,7 +101,8 @@ def serialize_user_summary(user):
         'email': user.email, # Consider PII implications for listing APIs
         'role': user.role,
         'department_name': user.department.name if user.department else None,
-        'phone_number': user.phone_number
+        'phone_number': user.phone_number,
+        'professional_phone_number': user.professional_phone_number
     }
 
 def serialize_user_for_action_dashboard(user):
