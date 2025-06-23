@@ -202,6 +202,9 @@ document.addEventListener('DOMContentLoaded', function() {
                                 data-reason="${escapeHtml(reasonForAction)}">
                             Log Contact
                         </button>
+                        <a href="/admin/student/${student.id}/contact_logs" class="btn btn-sm btn-outline-secondary ms-1" title="View Full Contact History">
+                            <i class="fas fa-history"></i> View Logs
+                        </a>
                     </div>
                     ${renderLastContact(student.contact_history)}
                 </div>`;

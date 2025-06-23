@@ -8,7 +8,7 @@ from ..models import User, Course, CourseActivity, Enrollment, ActivityCompletio
 from .. import db # Import db for database operations
 from . import bp
 from flask_babel import _
-from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm # Added EditUserForm
+from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm, EditContactLogForm # Added EditUserForm and EditContactLogForm
 from ..tasks import process_course_progress_csv
 from ..models import Department # Required for populating department choices
 from sqlalchemy import func # For database functions like COUNT
@@ -240,3 +240,68 @@ def inline_edit_user():
 def site_settings():
     # For now, this is a placeholder page
     return render_template('admin/site_settings.html', title=_('Site Settings'), current_app=current_app)
+
+@bp.route('/student/<int:student_id>/contact_logs')
+@login_required
+@admin_required
+def student_contact_logs(student_id):
+    student = User.query.get_or_404(student_id)
+    # Ensure the user is a student, or adjust logic if admins can have contact logs recorded against them
+    if 'Student' not in student.role:
+        flash(_('Contact logs are typically for students.'), 'warning')
+        # Or abort(404) if strictly students only
+
+    # Fetch contact logs, ordered by date descending
+    logs = ContactLog.query.filter_by(student_id=student.id).order_by(ContactLog.contact_date.desc()).all()
+
+    return render_template('admin/student_contact_logs.html',
+                           title=_('Contact Logs for %(student_name)s', student_name=student.first_name + " " + (student.last_name or "")),
+                           student=student,
+                           logs=logs,
+                           current_app=current_app)
+
+@bp.route('/contact_log/<int:log_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_contact_log(log_id):
+    log_entry = ContactLog.query.get_or_404(log_id)
+    student = User.query.get_or_404(log_entry.student_id) # To link back or display student info
+    form = EditContactLogForm(obj=log_entry) # Pre-populate form with log data
+
+    if form.validate_on_submit():
+        log_entry.method = form.method.data.strip() if form.method.data else None
+        log_entry.reason = form.reason.data.strip() if form.reason.data else None
+        log_entry.notes = form.notes.data.strip() if form.notes.data else None
+        # contact_date and contacted_by_id are not changed here by design for now.
+
+        try:
+            db.session.commit()
+            flash(_('Contact log entry updated successfully.'), 'success')
+            return redirect(url_for('admin.student_contact_logs', student_id=log_entry.student_id))
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.error(f"Error updating contact log {log_entry.id}: {e}")
+            flash(_('Error updating contact log: %(error)s', error=str(e)), 'danger')
+
+    return render_template('admin/edit_contact_log.html',
+                           title=_('Edit Contact Log for %(student_name)s', student_name=student.first_name),
+                           form=form,
+                           log_entry=log_entry,
+                           student=student,
+                           current_app=current_app)
+
+@bp.route('/contact_log/<int:log_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_contact_log(log_id):
+    log_entry = ContactLog.query.get_or_404(log_id)
+    student_id = log_entry.student_id # Store before deleting for redirect
+    try:
+        db.session.delete(log_entry)
+        db.session.commit()
+        flash(_('Contact log entry has been deleted successfully.'), 'success')
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Error deleting contact log {log_entry.id}: {e}")
+        flash(_('Error deleting contact log: %(error)s', error=str(e)), 'danger')
+    return redirect(url_for('admin.student_contact_logs', student_id=student_id))
