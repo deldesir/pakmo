@@ -5,15 +5,13 @@ from flask_login import LoginManager, current_user
 from flask_babel import Babel
 from flask_bootstrap import Bootstrap5 # Import Bootstrap
 from config import Config
-# Import the celery instance and the make_celery function (which now configures the imported instance)
-from .celery_app import celery, make_celery
+# Removed Celery imports: from .celery_app import celery, make_celery
 
 db = SQLAlchemy()
 migrate = Migrate()
 login_manager = LoginManager()
 babel = Babel()
 bootstrap = Bootstrap5() # Initialize Bootstrap object
-# 'celery' is now imported from .celery_app, no longer defined as None here
 
 def get_locale():
     if hasattr(g, 'user') and g.user and hasattr(g.user, 'locale') and g.user.locale:
@@ -32,10 +30,9 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
 
-    # Celery Configuration
-    # Use environment variables for sensitive info in production
-    app.config.setdefault('CELERY_BROKER_URL', 'redis://localhost:6379/0')
-    app.config.setdefault('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
+    # Removed Celery Configuration
+    # app.config.setdefault('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+    # app.config.setdefault('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
 
     # Initialize extensions after app is created
     db.init_app(app)
@@ -105,8 +102,7 @@ def create_app(config_class=Config):
             # However, if you need g.locale for other purposes in the request, set it:
             g.locale = get_locale()
 
-    # Initialize Celery by configuring the imported instance
-    make_celery(app) # This now configures the celery instance imported from .celery_app
+    # Removed Celery initialization: make_celery(app)
 
     # Add any configurations, extensions, and blueprints here
     # For example:
