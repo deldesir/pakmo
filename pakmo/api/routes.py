@@ -215,21 +215,38 @@ def list_students():
 
     reverse_sort = sort_order == 'desc'
 
+    # Define sort key functions for clarity and safety with None values
+    def get_activity_gap_key(student):
+        enrollment = getattr(student, 'relevant_enrollment_for_action_dashboard', None)
+        if enrollment and enrollment.activity_gap is not None:
+            return enrollment.activity_gap
+        return float('inf') if not reverse_sort else float('-inf') # Place None/missing gaps appropriately
+
+    def get_progress_key(student):
+        enrollment = getattr(student, 'relevant_enrollment_for_action_dashboard', None)
+        if enrollment and enrollment.progress_percentage is not None:
+            return enrollment.progress_percentage
+        return float('-inf') if not reverse_sort else float('inf') # Place None/missing progress appropriately
+
+    def get_last_activity_date_key(student):
+        enrollment = getattr(student, 'relevant_enrollment_for_action_dashboard', None)
+        if enrollment and enrollment.last_activity_date is not None:
+            return enrollment.last_activity_date
+        return date.min if not reverse_sort else date.max # Place None/missing dates appropriately
+
     if sort_by == 'first_name':
         filtered_students.sort(key=lambda s: (s.first_name or "").lower(), reverse=reverse_sort)
     elif sort_by == 'last_name':
         filtered_students.sort(key=lambda s: (s.last_name or "").lower(), reverse=reverse_sort)
     elif sort_by == 'activity_gap':
-        # Sort by activity_gap of the relevant_enrollment or a default if not applicable
-        # This requires relevant_enrollment_for_action_dashboard to be consistently set.
-        # Handle None gaps: typically None means "no gap" or "not applicable", sort them first (or last).
-        filtered_students.sort(key=lambda s: getattr(s.relevant_enrollment_for_action_dashboard, 'activity_gap', float('inf' if reverse_sort else -1)) or (float('inf' if reverse_sort else -1)), reverse=reverse_sort)
+        filtered_students.sort(key=get_activity_gap_key, reverse=reverse_sort)
     elif sort_by == 'progress_percentage':
-        filtered_students.sort(key=lambda s: getattr(s.relevant_enrollment_for_action_dashboard, 'progress_percentage', float('-inf' if reverse_sort else float('inf'))) or (float('-inf' if reverse_sort else float('inf'))), reverse=reverse_sort)
+        filtered_students.sort(key=get_progress_key, reverse=reverse_sort)
     elif sort_by == 'last_activity_date':
-         # Handle None dates: treat as very old for ascending, very new for descending to group them.
-        default_date = date.min if not reverse_sort else date.max
-        filtered_students.sort(key=lambda s: getattr(s.relevant_enrollment_for_action_dashboard, 'last_activity_date', default_date) or default_date, reverse=reverse_sort)
+        filtered_students.sort(key=get_last_activity_date_key, reverse=reverse_sort)
+    # Default sort (e.g. if sort_by is invalid or not provided, though we default it to last_name)
+    # else:
+    #     filtered_students.sort(key=lambda s: (s.last_name or "").lower(), reverse=reverse_sort)
 
 
     # Serialize results
