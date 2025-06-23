@@ -92,7 +92,7 @@
                 </div>
                 <div class="modal-body">
                     <form id="contactLogForm">
-                        {{ csrf_token() }} {# Add CSRF token hidden field automatically by Flask-WTF #}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> {# Explicitly create hidden input with token value #}
                         <input type="hidden" id="logStudentId" name="student_id">
                         <input type="hidden" id="logCourseId" name="course_id">
 
