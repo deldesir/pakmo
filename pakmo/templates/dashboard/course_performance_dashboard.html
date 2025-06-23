@@ -14,32 +14,32 @@
     <hr>
 
     <div class="row">
-        <div class="col-md-3">
-            <div class="card">
+        <div class="col-md-3 mb-3"> {# Added mb-3 for spacing on smaller screens if they stack #}
+            <div class="card h-100">
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Category') }}</h5>
                     <p class="card-text" id="courseCategory"><span><em>{{_('Loading...')}}</em></span></p>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card">
+        <div class="col-md-3 mb-3">
+            <div class="card h-100">
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Total Enrollments') }}</h5>
                     <p class="card-text" id="totalEnrollments"><span><em>{{_('Loading...')}}</em></span></p>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card">
+        <div class="col-md-3 mb-3">
+            <div class="card h-100">
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Students Completed') }}</h5>
                     <p class="card-text" id="studentsCompleted"><span><em>{{_('Loading...')}}</em></span></p>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card">
+        <div class="col-md-3 mb-3">
+            <div class="card h-100">
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Avg. Progress (Active)') }}</h5>
                     <p class="card-text" id="averageProgress"><span><em>{{_('Loading...')}}</em></span>%</p>
@@ -50,12 +50,13 @@
 
     <div class="row mt-4">
         <div class="col-md-12">
-            <h2>{{ _('Activity Summary') }}</h2>
-            {# Placeholder for activity summary chart or table - to be populated by JS #}
             <div class="card">
+                <div class="card-header">
+                    <h2 class="mb-0">{{ _('Activity Summary') }}</h2>
+                </div>
                 <div class="card-body">
-                    <canvas id="activityCompletionChart" style="min-height: 300px;"></canvas>
-                    <div id="activitySummaryTableContainer" class="mt-3">
+                    <canvas id="activityCompletionChart" style="min-height: 300px; width: 100%;"></canvas> {# Added width 100% #}
+                    <div id="activitySummaryTableContainer" class="mt-3 table-responsive"> {# Added table-responsive #}
                         <p><em>{{_('Activity details loading...')}}</em></p>
                     </div>
                 </div>
@@ -63,11 +64,15 @@
         </div>
     </div>
 
-    <div class="mt-4">
-        <h3>{{ _('Enrolled Students') }}</h3>
-        <div id="enrolledStudentsTableContainer">
-            <p><em>{{_('Loading student data...')}}</em></p>
-            <!-- Table will be generated here by JavaScript -->
+    <div class="card mt-4"> {# Wrapped Enrolled Students in a card #}
+        <div class="card-header">
+            <h3 class="mb-0">{{ _('Enrolled Students') }}</h3>
+        </div>
+        <div class="card-body">
+            <div id="enrolledStudentsTableContainer" class="table-responsive"> {# Added table-responsive #}
+                <p><em>{{_('Loading student data...')}}</em></p>
+                <!-- Table will be generated here by JavaScript -->
+            </div>
         </div>
     </div>
 

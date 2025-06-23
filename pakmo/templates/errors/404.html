@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('Page Not Found') }}{% endblock %}
+
+{% block content %}
+<div class="container text-center py-5">
+    <div class="lc-block">
+        <h1 class="display-1 fw-bold">{{ _('404') }}</h1>
+        <p class="lead">{{ _("Oops! The page you're looking for doesn't exist.") }}</p>
+        <p class="mb-4">{{ _("It might have been moved, deleted, or maybe you mistyped the URL.") }}</p>
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-home me-1"></i> {{ _('Go to Homepage') }}
+        </a>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary btn-lg ms-2">
+            <i class="fas fa-tachometer-alt me-1"></i> {{ _('Go to Dashboard') }}
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
