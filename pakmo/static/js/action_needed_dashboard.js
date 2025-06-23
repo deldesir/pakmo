@@ -27,9 +27,24 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function populateDropdown(selectElement, items, valueField, textField, defaultOptionText) {
-        if (!selectElement) return;
+        if (!selectElement) {
+            console.error("populateDropdown: selectElement is null for defaultOptionText:", defaultOptionText);
+            return;
+        }
         selectElement.innerHTML = `<option value="">${escapeHtml(defaultOptionText)}</option>`;
+        if (!items || !Array.isArray(items)) {
+            console.warn("populateDropdown: items is not a valid array for", defaultOptionText, ". Received:", items);
+            return;
+        }
         items.forEach(item => {
+            if (typeof item !== 'object' || item === null) {
+                console.warn("populateDropdown: item is not an object for", defaultOptionText, ". Item:", item);
+                return;
+            }
+            if (!(valueField in item) || !(textField in item)) {
+                console.warn(`populateDropdown: item for ${defaultOptionText} missing '${valueField}' or '${textField}'. Item:`, item);
+                return;
+            }
             const option = document.createElement('option');
             option.value = item[valueField];
             option.textContent = escapeHtml(item[textField]);
@@ -39,149 +54,91 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // --- Fetch Initial Data for Filters ---
     function fetchFilterData() {
-        // Fetch Courses
+        console.log("Attempting to fetch courses...");
         fetch('/api/v1/courses')
-            .then(response => response.json())
-            .then(data => populateDropdown(courseFilter, data, 'id', 'name', 'All Courses'))
+            .then(response => {
+                console.log("Courses API response status:", response.status);
+                if (!response.ok) {
+                    console.error("Courses API response not OK:", response);
+                    throw new Error(`HTTP error! status: ${response.status} for courses`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("Courses data received:", data);
+                populateDropdown(courseFilter, data, 'id', 'name', 'All Courses');
+            })
             .catch(error => console.error('Error fetching courses:', error));
 
-        // Fetch Departments
+        console.log("Attempting to fetch departments...");
         fetch('/api/v1/departments')
-            .then(response => response.json())
-            .then(data => populateDropdown(departmentFilter, data, 'id', 'name', 'All Departments'))
+            .then(response => {
+                console.log("Departments API response status:", response.status);
+                if (!response.ok) {
+                    console.error("Departments API response not OK:", response);
+                    throw new Error(`HTTP error! status: ${response.status} for departments`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("Departments data received:", data);
+                populateDropdown(departmentFilter, data, 'id', 'name', 'All Departments');
+            })
             .catch(error => console.error('Error fetching departments:', error));
     }
 
     // --- Main Data Fetching and Rendering ---
     function fetchAndDisplayStudents() {
+        console.log("fetchAndDisplayStudents: Called");
         studentsContainer.innerHTML = `<p class="text-center"><em>${escapeHtml('Loading students...')}</em></p>`;
 
         const params = new URLSearchParams();
+        // Restore filter parameter collection
         if (courseFilter.value) params.append('course_id', courseFilter.value);
         if (departmentFilter.value) params.append('department_id', departmentFilter.value);
         if (statusFilter.value) params.append('status', statusFilter.value);
         if (minActivityGapFilter.value) params.append('min_activity_gap', minActivityGapFilter.value);
         if (progressMinFilter.value) params.append('progress_min', progressMinFilter.value);
         if (progressMaxFilter.value) params.append('progress_max', progressMaxFilter.value);
-        if (sortByFilter.value) params.append('sort_by', sortByFilter.value);
-        if (sortOrderFilter.value) params.append('sort_order', sortOrderFilter.value);
 
-        // The API /api/v1/students needs to be updated to return student details directly,
-        // including relevant enrollment information if filtered by course/status/progress.
-        // For now, we assume the API will return a list of students with enough details
-        // or that we might still need to fetch full details if the response is just summaries.
-        // Ideally, the API should handle all filtering and sorting and return the exact data needed.
+        // Ensure sort parameters are always sent
+        params.append('sort_by', sortByFilter.value || 'last_name');
+        params.append('sort_order', sortOrderFilter.value || 'asc');
+
+        console.log("fetchAndDisplayStudents: Fetching /api/v1/students with params:", params.toString());
         fetch(`/api/v1/students?${params.toString()}`)
             .then(response => {
-                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                console.log("fetchAndDisplayStudents: API response status:", response.status);
+                if (!response.ok) {
+                    console.error("fetchAndDisplayStudents: API response not OK:", response);
+                    throw new Error(`HTTP error! status: ${response.status} for students`);
+                }
                 return response.json();
             })
             .then(students => {
-                renderStudents(students);
+                console.log("fetchAndDisplayStudents: Students data received:", students);
+                // renderStudents(students); // Full rendering still commented out
+                // Simplified rendering for now:
+                if (!students || students.length === 0) {
+                    studentsContainer.innerHTML = `<p class="text-center">${escapeHtml('No students found (basic test).')}</p>`;
+                    return;
+                }
+                let names = students.map(s => escapeHtml(s.full_name || `ID: ${s.id}`)).join(', ');
+                studentsContainer.innerHTML = `<p class="text-success">Received ${students.length} students (test): ${names}</p><pre>${escapeHtml(JSON.stringify(students, null, 2))}</pre>`;
             })
             .catch(error => {
-                console.error('Error fetching students:', error);
-                studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml('Could not load student data: ' + error.message)}</p>`;
+                console.error('Error fetching or processing students:', error);
+                studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml('Could not load student data (basic test): ' + error.message)}</p>`;
             });
     }
 
+    // Full renderStudents function is temporarily bypassed for this test step.
+    // We will use a simplified logger/display within fetchAndDisplayStudents.
+    /*
     function renderStudents(students) {
-        if (!students || students.length === 0) {
-            studentsContainer.innerHTML = `<p class="text-center">${escapeHtml('No students match the current criteria.')}</p>`;
-            return;
-        }
-
-        let contentHtml = '<div class="list-group">';
-        students.forEach(student => {
-            // Assuming the API now returns students with their relevant enrollments if filtered,
-            // or at least enough information. This part might need adjustment based on actual API response.
-            // For simplicity, let's assume each 'student' object now has a 'relevant_enrollment' field
-            // if specific enrollment criteria (course, status, progress) were used.
-            // Otherwise, we display general student info or a summary of their needs.
-
-            const studentFirstName = student.first_name || 'Student';
-            // Defaulting reason, ideally comes from API based on why they are "action needed"
-            let reasonForAction = `Activity Gap: ${student.activity_gap !== null ? student.activity_gap + ' days' : 'N/A'}`;
-            let courseName = 'N/A';
-            let courseId = null;
-            let status = student.status || 'N/A'; // General status if not specific to an enrollment
-            let progress = student.progress_percentage !== null ? student.progress_percentage + '%' : 'N/A';
-            let lastActivity = student.last_activity_date ? new Date(student.last_activity_date).toLocaleDateString() : 'N/A';
-
-            // If the API provides specific enrollment details that made the student "actionable"
-            // This is a placeholder for how such data might be structured.
-            // The API will need to be designed to provide this.
-            if (student.relevant_enrollment) {
-                const enrollment = student.relevant_enrollment;
-                courseName = enrollment.course_name || 'N/A Course';
-                courseId = enrollment.course_id;
-                status = enrollment.status || 'N/A';
-                progress = enrollment.progress_percentage !== null ? enrollment.progress_percentage + '%' : 'N/A';
-                lastActivity = enrollment.last_activity_date ? new Date(enrollment.last_activity_date).toLocaleDateString() : 'N/A';
-                if (enrollment.activity_gap !== null) {
-                     reasonForAction = `Activity Gap: ${enrollment.activity_gap} days in ${escapeHtml(courseName)}`;
-                } else if (status === "Not Started" || (enrollment.progress_percentage !== null && enrollment.progress_percentage < 10)) {
-                    reasonForAction = `Low Engagement in ${escapeHtml(courseName)}`;
-                }
-            } else if (student.enrollments && student.enrollments.length > 0) {
-                // Fallback: if there's no single "relevant_enrollment", try to use the first one or summarize.
-                // This logic might become complex if a student has many enrollments matching broad criteria.
-                // The API should ideally pinpoint why a student is on the list.
-                const primaryEnrollment = student.enrollments[0]; // Example: take the first one
-                courseName = primaryEnrollment.course_name || 'Multiple Courses';
-                courseId = primaryEnrollment.course_id;
-                status = primaryEnrollment.status || 'Varies';
-                progress = primaryEnrollment.progress_percentage !== null ? primaryEnrollment.progress_percentage + '%' : 'Varies';
-                lastActivity = primaryEnrollment.last_activity_date ? new Date(primaryEnrollment.last_activity_date).toLocaleDateString() : 'Varies';
-                if (primaryEnrollment.activity_gap !== null) {
-                    reasonForAction = `Activity Gap: ${primaryEnrollment.activity_gap} days in ${escapeHtml(courseName)}`;
-                }
-            }
-
-
-            let whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="No phone number">WhatsApp</button>`;
-            if (student.phone_number) {
-                const cleanedPhoneNumber = String(student.phone_number).replace(/[^0-9]/g, '');
-                if (cleanedPhoneNumber) {
-                    const message = `Hi ${escapeHtml(studentFirstName)}, checking in on your progress for "${escapeHtml(courseName)}". Let me know if you need any help!`;
-                    const encodedMessage = encodeURIComponent(message);
-                    const whatsappUrl = `https://wa.me/${cleanedPhoneNumber}?text=${encodedMessage}`;
-                    whatsappButtonHtml = `<a href="${whatsappUrl}" class="btn btn-sm btn-success" target="_blank" title="Send WhatsApp to ${escapeHtml(student.full_name)}">WhatsApp</a>`;
-                } else {
-                    whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="Invalid phone format">WhatsApp</button>`;
-                }
-            }
-
-            contentHtml += `
-                <div class="list-group-item list-group-item-action flex-column align-items-start mb-2 p-3 shadow-sm">
-                    <div class="d-flex w-100 justify-content-between">
-                        <h5 class="mb-1">${escapeHtml(student.full_name)} (#${student.id})</h5>
-                        <small class="text-muted">Last Activity: ${escapeHtml(lastActivity)}</small>
-                    </div>
-                    <p class="mb-1">
-                        <strong>Course:</strong> ${escapeHtml(courseName)} ${courseId ? `(ID: ${courseId})` : ''}<br>
-                        <strong>Status:</strong> ${escapeHtml(status)} |
-                        <strong>Progress:</strong> ${escapeHtml(progress)} <br>
-                        <em>Reason for attention: ${escapeHtml(reasonForAction)}</em>
-                    </p>
-                    <div class="mt-2">
-                        ${whatsappButtonHtml}
-                        <a href="/dashboard/student/${student.id}" class="btn btn-sm btn-info ms-1">View Details</a>
-                        <button class="btn btn-sm btn-outline-primary log-contact-btn ms-1"
-                                data-student-id="${student.id}"
-                                data-student-name="${escapeHtml(student.full_name)}"
-                                data-course-id="${courseId || ''}"
-                                data-reason="${escapeHtml(reasonForAction)}">
-                            Log Contact
-                        </button>
-                    </div>
-                    ${renderLastContact(student.contact_history)}
-                </div>`;
-        });
-        contentHtml += '</div>';
-        studentsContainer.innerHTML = contentHtml;
+        // ... (original complex rendering logic) ...
     }
-
+    */
 
     function renderLastContact(contactHistory) {
         if (!contactHistory || contactHistory.length === 0) {
@@ -296,4 +253,14 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('contactLogError').style.display = 'none';
         });
     }
+
+    // --- Initializations ---
+    fetchFilterData(); // Populate course/department dropdowns
+    fetchAndDisplayStudents(); // Load students with default filters (which is effectively no filters for student data, but default sort)
+
+    if (applyFiltersBtn) {
+        applyFiltersBtn.addEventListener('click', fetchAndDisplayStudents);
+    }
+    console.log("Action Needed Dashboard JS loaded. Basic student fetch enabled for testing.");
+
 });
