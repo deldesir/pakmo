@@ -15,86 +15,96 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
     <!-- Add any other common CSS links here -->
 </head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-light bg-light">
-        <div class="container-fluid"> {# Added container-fluid for better navbar responsiveness #}
-            <a class="navbar-brand" href="{{ url_for('main.index') }}">{{ _('Pakmo') }}</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{{ _('Toggle navigation') }}"> {# Changed data-toggle to data-bs-toggle and data-target to data-bs-target for BS5 #}
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0"> {# Changed mr-auto to me-auto and added BS5 spacing classes #}
-                    {% if current_user.is_authenticated %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.index') }}">{{ _('Home') }}</a>
-                        </li>
-                        {% if current_user.role == 'Admin' %}
-                        <li class="nav-item me-2"> {# Changed mr-2 to me-2 #}
-                            <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('admin.index') }}">{{ _('Admin') }}</a>
-                        </li>
-                        <li class="nav-item me-2">
-                            <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.index') }}">{{ _('Dashboards') }}</a>
-                        </li>
-                        <li class="nav-item me-2">
-                             <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.action_needed_dashboard') }}">{{ _('Action Needed') }}</a>
-                        </li>
-                        <li class="nav-item me-2">
-                            <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.department_list') }}">{{ _('Departments Overview') }}</a>
-                        </li>
-                        <li class="nav-item me-2">
-                            <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.trends_dashboard') }}">{{ _('Platform Trends') }}</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link btn btn-outline-info btn-sm" href="{{ url_for('dashboard.reports_dashboard') }}">{{ _('Reporting') }}</a>
-                        </li>
+<body class="d-flex flex-column min-vh-100">
+    <header class="mb-4">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('main.index') }}">{{ _('Pakmo') }}</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{{ _('Toggle navigation') }}">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 nav-pills">
+                        {% if current_user.is_authenticated %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">{{ _('Dashboard') }}</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'dashboard.reports_dashboard' %}active{% endif %}" href="{{ url_for('dashboard.reports_dashboard') }}">{{ _('Reports') }}</a>
+                            </li>
+                            {% if current_user.role == 'Admin' %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint.startswith('admin.') %}active{% endif %}" href="{{ url_for('admin.index') }}">{{ _('Admin') }}</a>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                            {# Links for logged-out users can go here if different from below, or handled by the main page #}
                         {% endif %}
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('auth.login') }}">{{ _('Login') }}</a>
+                    </ul>
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                        {% if current_user.is_authenticated %}
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    {{ current_user.first_name or current_user.email }}
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                                    <li><a class="dropdown-item" href="#">{{ _('Profile') }}</a></li> {# Placeholder for profile page #}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form action="{{ url_for('auth.logout') }}" method="POST" class="d-inline">
+                                             {% if csrf_token %}
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                             {% endif %}
+                                            <button type="submit" class="dropdown-item">{{ _('Logout') }}</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}" href="{{ url_for('auth.login') }}">{{ _('Login') }}</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'auth.register' %}active{% endif %}" href="{{ url_for('auth.register') }}">{{ _('Register') }}</a>
+                            </li>
+                        {% endif %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                {{ _('Language') }} ({{ current_app.config.LANGUAGES[session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE)] }})
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdown">
+                                {% for lang_code, lang_name in current_app.config.LANGUAGES.items() %}
+                                <li><a class="dropdown-item {% if session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE) == lang_code %}active{% endif %}" href="{{ url_for('main.set_language', language_code=lang_code) }}">{{ lang_name }}</a></li>
+                                {% endfor %}
+                            </ul>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('auth.register') }}">{{ _('Register') }}</a>
-                        </li>
-                    {% endif %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false"> {# Changed data-toggle to data-bs-toggle for BS5 #}
-                            {{ _('Language') }} ({{ current_app.config.LANGUAGES[session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE)] }})
-                        </a>
-                        <ul class="dropdown-menu" aria-labelledby="languageDropdown"> {# Changed div to ul for BS5 dropdown menu #}
-                            {% for lang_code, lang_name in current_app.config.LANGUAGES.items() %}
-                            <li><a class="dropdown-item {% if session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE) == lang_code %}active{% endif %}" href="{{ url_for('main.set_language', language_code=lang_code) }}">{{ lang_name }}</a></li> {# Wrapped in li for BS5 #}
-                        {% endfor %}
-                    </div>
-                </li>
-            </ul>
-            {% if current_user.is_authenticated %}
-            <form class="form-inline ml-auto my-2 my-lg-0" action="{{ url_for('auth.logout') }}" method="POST">
-                {# Add CSRF token if available in context, e.g., via Flask-WTF's form.hidden_tag() or a global csrf_token() function #}
-                {# This is a placeholder; actual CSRF method might differ. #}
-                {% if form and form.csrf_token %} {# Common pattern with Flask-WTF #}
-                    {{ form.csrf_token }}
-                {% elif csrf_token %} {# Alternative if csrf_token is a function available globally #}
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                {% endif %}
-                <button class="btn btn-outline-danger btn-sm" type="submit">{{ _('Logout') }}</button>
-            </form>
-            {% endif %}
-        </div>
-    </nav>
-    <div class="container mt-3">
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mt-4 flex-shrink-0"> {# Changed mt-3 to mt-4 and added flex-shrink-0 for sticky footer #}
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
                     <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
                         {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button> {# Updated for BS5 #}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 {% endfor %}
             {% endif %}
         {% endwith %}
         {% block content %}
         {% endblock %}
-    </div>
+    </main>
+
+    <footer class="footer mt-auto py-3 bg-light">
+        <div class="container text-center">
+            <span class="text-muted">&copy; {{ "now"|date("YYYY") }} {{ _('Pakmo') }}. {{ _('All rights reserved.') }}</span>
+        </div>
+    </footer>
+
     <!-- Bootstrap 5 JS Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
     <!-- jQuery (required by DataTables) -->
@@ -113,6 +123,22 @@
     <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.colVis.min.js"></script>
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    {% block scripts %}{% endblock %} {# Added a block for page-specific scripts #}
+
+    <script>
+        // Simple CSRF setup for AJAX requests if not using Flask-WTF forms for all JS interactions
+        // This assumes 'csrf_token()' is available in the template context.
+        // For DataTables AJAX, you might need to configure it in the specific JS files.
+        const csrfToken = document.querySelector('meta[name="csrf-token"]');
+        if (csrfToken) {
+            $.ajaxSetup({
+                beforeSend: function(xhr, settings) {
+                    if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) && !this.crossDomain) {
+                        xhr.setRequestHeader("X-CSRFToken", csrfToken.getAttribute('content'));
+                    }
+                }
+            });
+        }
+    </script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

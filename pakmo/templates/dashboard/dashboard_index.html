@@ -1,51 +1,132 @@
 {% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %} {# Assuming you might have form helpers, good practice to keep if forms are added #}
 
-{% block title %}{{ _(title) if title else _('Dashboard') }}{% endblock %}
+{% block title %}{{ _('Main Dashboard') }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid"> {# Using container-fluid for potentially wider content #}
-    <h1>{{ _('Dashboard Overview') }}</h1>
-    <p>{{ _('Welcome to your dashboard. More content and charts will be added here.') }}</p>
+<div class="container-fluid">
+    <h1 class="mb-4">{{ _('Pakmo Dashboard') }}</h1>
 
-    {# Example of where a chart could go - will be populated by specific dashboard pages later #}
-    {# <div class="row">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    {{ _('Sample Chart Area') }}
-                </div>
+    {# Section for Key Performance Indicators (KPIs) / Platform Metrics #}
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card text-white bg-primary">
                 <div class="card-body">
-                    <canvas id="mySampleChart"></canvas>
+                    <h5 class="card-title">{{ _('Total Active Students') }}</h5>
+                    {# TODO: Backend - Populate this from view context (e.g., `{{ total_active_students }}`) #}
+                    <p class="card-text fs-3">[Data Placeholder]</p>
                 </div>
             </div>
         </div>
-    </div> #}
-
-    {# Link to more specific dashboards - this will be built out in next steps #}
-    <div class.row mt-3>
-        <div class="col">
-            <p><strong>{{_('Available Dashboards:')}}</strong></p>
-            <ul class="list-group">
-                 {# <li class="list-group-item"><a href="{{ url_for('dashboard.course_performance_dashboard', course_id=1) }}">{{_('Course Performance Dashboard (Example)')}}</a></li> #}
-                 {# Add other dashboard links here as they are created #}
-            </ul>
+        <div class="col-md-4 mb-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('Overall Completion Rate') }}</h5>
+                    {# TODO: Backend - Populate this from view context (e.g., `{{ overall_completion_rate }}`) #}
+                    <p class="card-text fs-3">[Data Placeholder]%</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card text-dark bg-info"> {# Using bg-info for variety, ensure text is readable #}
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('New Registrations (Month)') }}</h5>
+                    {# TODO: Backend - Populate this from view context (e.g., `{{ new_registrations_month }}`) #}
+                    <p class="card-text fs-3">[Data Placeholder]</p>
+                </div>
+            </div>
         </div>
     </div>
 
+    {# Section for Quick Links to Key Dashboards #}
+    <h2 class="mb-3">{{ _('Quick Access') }}</h2>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Reports') }}</h5>
+                    <p class="card-text">{{ _('View and generate detailed platform reports.') }}</p>
+                    <a href="{{ url_for('dashboard.reports_dashboard') }}" class="btn btn-outline-primary mt-auto">{{ _('Go to Reports') }}</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Action Needed') }}</h5>
+                    <p class="card-text">{{ _('Review items requiring your attention.') }}</p>
+                    <a href="{{ url_for('dashboard.action_needed_dashboard') }}" class="btn btn-outline-primary mt-auto">{{ _('View Actions') }}</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Departments') }}</h5>
+                    <p class="card-text">{{ _('Manage and view department performance.') }}</p>
+                    {# Assuming 'department_list' is the main entry for departments #}
+                    <a href="{{ url_for('dashboard.department_list') }}" class="btn btn-outline-primary mt-auto">{{ _('View Departments') }}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Trends') }}</h5>
+                    <p class="card-text">{{ _('Analyze platform usage and learning trends.') }}</p>
+                    <a href="{{ url_for('dashboard.trends_dashboard') }}" class="btn btn-outline-primary mt-auto">{{ _('Explore Trends') }}</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Course Health') }}</h5>
+                    <p class="card-text">{{ _('Monitor the health and engagement of courses.') }}</p>
+                    {# Placeholder link - update when actual route is ready #}
+                    <a href="{{ url_for('dashboard.course_health_dashboard', course_id='default') }}" class="btn btn-outline-secondary mt-auto">{{ _('Check Course Health') }}</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Leaderboards') }}</h5>
+                    <p class="card-text">{{ _('View course and platform leaderboards.') }}</p>
+                    {# Placeholder link - update when actual route is ready #}
+                    <a href="{{ url_for('dashboard.leaderboard_course', course_id='default') }}" class="btn btn-outline-secondary mt-auto">{{ _('View Leaderboards') }}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Placeholder for Recent Activity or Notifications #}
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    {{ _('Recent Activity / Notifications') }}
+                </div>
+                <div class="card-body">
+                    <p class="card-text">{{ _('No new notifications at this time.') }}</p>
+                    {# This section can be populated dynamically later #}
+                </div>
+            </div>
+        </div>
+    </div>
 
 </div>
 {% endblock %}
 
 {% block scripts %}
     {{ super() }} {# Include scripts from base.html if any #}
-    {# <script src="{{ url_for('static', filename='js/charts_helper.js') }}"></script> #}
-    {# Example for a specific chart on this page - usually done in more specific templates
+    {# Add any page-specific JavaScript here if needed #}
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            if (document.getElementById('mySampleChart')) {
-                ChartHelpers.createBarChart('mySampleChart', 'Sample Data', ['A', 'B', 'C'], [10, 20, 30], 'My Sample Chart');
-            }
+            // Example: Initialize any charts or interactive elements for the dashboard
+            console.log("Main dashboard scripts loaded.");
         });
     </script>
-    #}
 {% endblock %}

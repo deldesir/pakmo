@@ -1,7 +1,14 @@
 /* Pakmo Global Custom Styles */
 
+html {
+    height: 100%;
+}
+
 body {
     font-family: 'Arial', sans-serif; /* Example global font */
+    min-height: 100%; /* Fallback for browsers that don't support vh well with flex */
+    display: flex;
+    flex-direction: column;
 }
 
 .navbar-brand {
@@ -9,19 +16,31 @@ body {
 }
 
 /* Customizations for navbar buttons */
+/* These might no longer be necessary with the new nav structure, review later if needed */
+/*
 .navbar .form-inline .btn {
-    margin-left: 0.5rem; /* Add a little space if it's too close to other elements */
+    margin-left: 0.5rem;
 }
 
 .navbar-nav .nav-item .nav-link.btn {
-    padding-top: 0.375rem; /* Adjust padding to match default nav-link if needed */
+    padding-top: 0.375rem;
     padding-bottom: 0.375rem;
-    line-height: 1.5; /* Ensure text is centered vertically */
+    line-height: 1.5;
 }
 
-/* Ensure proper alignment for the logout form/button if needed */
 .navbar .form-inline {
-    align-items: center; /* Helps vertically align items in the form */
+    align-items: center;
+}
+*/
+
+/* Ensure main content area takes up available space for sticky footer */
+.flex-shrink-0 {
+    flex-shrink: 0;
+}
+
+/* Footer styling if needed, though Bootstrap classes handle most of it */
+.footer {
+    /* Example: background-color: #f8f9fa; /* Match Bootstrap's bg-light if not using class */
 }
 
 /* Add more global styles or component-specific overrides here */
