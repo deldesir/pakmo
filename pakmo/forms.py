@@ -101,3 +101,23 @@ class MessageTemplateForm(FlaskForm):
     # def validate_name(self, name):
     #     # Logic to check if name exists, considering if it's an edit of the same item
     #     pass
+
+class SiteSettingsForm(FlaskForm):
+    action_needed_whatsapp_default_template_name = SelectField(
+        _l('Default WhatsApp Template for "Action Needed" Dashboard'),
+        validators=[Optional()],
+        description=_l("Select the default message template to use for WhatsApp messages initiated from the Action Needed dashboard. If 'None' or empty, a hardcoded default will be used.")
+    )
+    student_dashboard_whatsapp_default_template_name = SelectField(
+        _l('Default WhatsApp Template for Student Dashboard'),
+        validators=[Optional()],
+        description=_l("Select the default message template to use for WhatsApp messages initiated from the Student Dashboard. If 'None' or empty, a hardcoded default will be used.")
+    )
+    # Add more site settings fields here as needed in the future
+    submit = SubmitField(_l('Save Site Settings'))
+
+    def __init__(self, *args, **kwargs):
+        super(SiteSettingsForm, self).__init__(*args, **kwargs)
+        # Choices for template selection will be populated in the route handler
+        # Example: self.action_needed_whatsapp_default_template_name.choices = [('', 'None (Use System Default)')] + [(tpl.name, tpl.name) for tpl in MessageTemplate.query.order_by('name').all()]
+        # self.student_dashboard_whatsapp_default_template_name.choices = [('', 'None (Use System Default)')] + [(tpl.name, tpl.name) for tpl in MessageTemplate.query.order_by('name').all()]

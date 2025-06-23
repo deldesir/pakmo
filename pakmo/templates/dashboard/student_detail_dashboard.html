@@ -14,10 +14,12 @@
             <p id="studentPhone"><strong>{{ _('Phone') }}:</strong> <span><em>{{_('Loading...')}}</em></span></p>
         </div>
         <div class="col-md-6 text-md-right">
+            <a id="callContactBtn" class="btn btn-info me-2" href="#" style="display:none;">
+                <i class="fas fa-phone"></i> {{ _('Call Student') }}
+            </a>
             <a id="whatsappContactBtn" class="btn btn-success" href="#" target="_blank" style="display:none;">
                 <i class="fab fa-whatsapp"></i> {{ _('Contact via WhatsApp') }}
             </a>
-            {# Font Awesome might need to be added to base.html for the icon #}
         </div>
     </div>
 

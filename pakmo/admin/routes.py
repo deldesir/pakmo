@@ -8,9 +8,9 @@ from ..models import User, Course, CourseActivity, Enrollment, ActivityCompletio
 from .. import db # Import db for database operations
 from . import bp
 from flask_babel import _
-from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm, EditContactLogForm, MessageTemplateForm
+from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm, EditContactLogForm, MessageTemplateForm, SiteSettingsForm
 from ..tasks import process_course_progress_csv
-from ..models import Department, MessageTemplate # Required for populating department choices
+from ..models import Department, MessageTemplate, SiteSetting # Required for populating department choices
 from sqlalchemy import func # For database functions like COUNT
 from datetime import datetime, timedelta # For date calculations
 from werkzeug.security import generate_password_hash # For hashing new user passwords
@@ -234,12 +234,59 @@ def inline_edit_user():
         current_app.logger.error(f"Error during inline edit for user {user_id}, field {field_name}: {e}")
         return jsonify({'status': 'error', 'message': f'An error occurred: {str(e)}'}), 500
 
-@bp.route('/site_settings')
+@bp.route('/site_settings', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def site_settings():
-    # For now, this is a placeholder page
-    return render_template('admin/site_settings.html', title=_('Site Settings'), current_app=current_app)
+    form = SiteSettingsForm()
+
+    # Populate choices for template selection fields
+    # Ensure an empty choice value maps to 'None' or a way to unset the choice.
+    available_templates = [('', _('--- None (Use System Default) ---'))] + \
+                          [(tpl.name, tpl.name) for tpl in MessageTemplate.query.order_by('name').all()]
+    form.action_needed_whatsapp_default_template_name.choices = available_templates
+    form.student_dashboard_whatsapp_default_template_name.choices = available_templates
+
+    if form.validate_on_submit():
+        settings_to_update = {
+            'action_needed_whatsapp_default_template_name': form.action_needed_whatsapp_default_template_name.data,
+            'student_dashboard_whatsapp_default_template_name': form.student_dashboard_whatsapp_default_template_name.data
+        }
+        try:
+            for key, value in settings_to_update.items():
+                setting = SiteSetting.query.filter_by(key=key).first()
+                if not setting: # If setting doesn't exist, create it
+                    setting = SiteSetting(key=key)
+                    db.session.add(setting)
+                # Store empty string from form as None in DB if it means 'no selection'
+                # Or store as empty string if that's preferred. For SelectField, empty value is often default.
+                setting.value = value if value else None
+            db.session.commit()
+            flash(_('Site settings updated successfully.'), 'success')
+            return redirect(url_for('admin.site_settings'))
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.error(f"Error updating site settings: {e}")
+            flash(_('Error updating site settings: %(error)s', error=str(e)), 'danger')
+
+    # Populate form with current settings for GET request
+    elif request.method == 'GET':
+        # Iterate over form fields that correspond to SiteSetting keys
+        setting_keys_in_form = [
+            'action_needed_whatsapp_default_template_name',
+            'student_dashboard_whatsapp_default_template_name'
+        ]
+        for key_name in setting_keys_in_form:
+            setting = SiteSetting.query.filter_by(key=key_name).first()
+            if setting and setting.value:
+                form[key_name].data = setting.value
+            else:
+                form[key_name].data = '' # Default to the 'None' option (empty value)
+
+    return render_template('admin/site_settings.html',
+                           title=_('Site Settings'),
+                           form=form,
+                           current_app=current_app)
 
 @bp.route('/student/<int:student_id>/contact_logs')
 @login_required
