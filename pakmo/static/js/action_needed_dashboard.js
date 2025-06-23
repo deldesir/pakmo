@@ -117,28 +117,98 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(students => {
                 console.log("fetchAndDisplayStudents: Students data received:", students);
-                // renderStudents(students); // Full rendering still commented out
-                // Simplified rendering for now:
-                if (!students || students.length === 0) {
-                    studentsContainer.innerHTML = `<p class="text-center">${escapeHtml('No students found (basic test).')}</p>`;
-                    return;
-                }
-                let names = students.map(s => escapeHtml(s.full_name || `ID: ${s.id}`)).join(', ');
-                studentsContainer.innerHTML = `<p class="text-success">Received ${students.length} students (test): ${names}</p><pre>${escapeHtml(JSON.stringify(students, null, 2))}</pre>`;
+                renderStudents(students); // Restore full rendering
             })
             .catch(error => {
                 console.error('Error fetching or processing students:', error);
-                studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml('Could not load student data (basic test): ' + error.message)}</p>`;
+                // Keep the more specific error message for the user for now.
+                // The console log above will have the detailed error object.
+                studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml('Could not load student data: ' + error.message)}</p>`;
             });
     }
 
-    // Full renderStudents function is temporarily bypassed for this test step.
-    // We will use a simplified logger/display within fetchAndDisplayStudents.
-    /*
     function renderStudents(students) {
-        // ... (original complex rendering logic) ...
+        if (!students || students.length === 0) {
+            studentsContainer.innerHTML = `<p class="text-center">${escapeHtml('No students match the current criteria.')}</p>`;
+            return;
+        }
+
+        let contentHtml = '<div class="list-group">';
+        students.forEach(student => {
+            const studentFirstName = student.first_name || 'Student';
+            let reasonForAction = `Activity Gap: ${student.activity_gap !== null ? student.activity_gap + ' days' : 'N/A'}`;
+            let courseName = 'N/A';
+            let courseId = null;
+            let status = student.status || 'N/A';
+            let progress = student.progress_percentage !== null ? student.progress_percentage + '%' : 'N/A';
+            let lastActivity = student.last_activity_date ? new Date(student.last_activity_date).toLocaleDateString() : 'N/A';
+
+            if (student.relevant_enrollment) {
+                const enrollment = student.relevant_enrollment;
+                courseName = enrollment.course_name || 'N/A Course';
+                courseId = enrollment.course_id;
+                status = enrollment.status || 'N/A';
+                progress = enrollment.progress_percentage !== null ? enrollment.progress_percentage + '%' : 'N/A';
+                lastActivity = enrollment.last_activity_date ? new Date(enrollment.last_activity_date).toLocaleDateString() : 'N/A';
+                if (enrollment.activity_gap !== null) {
+                     reasonForAction = `Activity Gap: ${enrollment.activity_gap} days in ${escapeHtml(courseName)}`;
+                } else if (status === "Not Started" || (enrollment.progress_percentage !== null && enrollment.progress_percentage < 10)) {
+                    reasonForAction = `Low Engagement in ${escapeHtml(courseName)}`;
+                }
+            } else if (student.enrollments && student.enrollments.length > 0) {
+                const primaryEnrollment = student.enrollments[0];
+                courseName = primaryEnrollment.course_name || 'Multiple Courses';
+                courseId = primaryEnrollment.course_id;
+                status = primaryEnrollment.status || 'Varies';
+                progress = primaryEnrollment.progress_percentage !== null ? primaryEnrollment.progress_percentage + '%' : 'Varies';
+                lastActivity = primaryEnrollment.last_activity_date ? new Date(primaryEnrollment.last_activity_date).toLocaleDateString() : 'Varies';
+                if (primaryEnrollment.activity_gap !== null) {
+                    reasonForAction = `Activity Gap: ${primaryEnrollment.activity_gap} days in ${escapeHtml(courseName)}`;
+                }
+            }
+
+            let whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="No phone number">WhatsApp</button>`;
+            if (student.phone_number) {
+                const cleanedPhoneNumber = String(student.phone_number).replace(/[^0-9]/g, '');
+                if (cleanedPhoneNumber) {
+                    const message = `Hi ${escapeHtml(studentFirstName)}, checking in on your progress for "${escapeHtml(courseName)}". Let me know if you need any help!`;
+                    const encodedMessage = encodeURIComponent(message);
+                    const whatsappUrl = `https://wa.me/${cleanedPhoneNumber}?text=${encodedMessage}`;
+                    whatsappButtonHtml = `<a href="${whatsappUrl}" class="btn btn-sm btn-success" target="_blank" title="Send WhatsApp to ${escapeHtml(student.full_name)}">WhatsApp</a>`;
+                } else {
+                    whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="Invalid phone format">WhatsApp</button>`;
+                }
+            }
+
+            contentHtml += `
+                <div class="list-group-item list-group-item-action flex-column align-items-start mb-2 p-3 shadow-sm">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1">${escapeHtml(student.full_name)} (#${student.id})</h5>
+                        <small class="text-muted">Last Activity: ${escapeHtml(lastActivity)}</small>
+                    </div>
+                    <p class="mb-1">
+                        <strong>Course:</strong> ${escapeHtml(courseName)} ${courseId ? `(ID: ${courseId})` : ''}<br>
+                        <strong>Status:</strong> ${escapeHtml(status)} |
+                        <strong>Progress:</strong> ${escapeHtml(progress)} <br>
+                        <em>Reason for attention: ${escapeHtml(reasonForAction)}</em>
+                    </p>
+                    <div class="mt-2">
+                        ${whatsappButtonHtml}
+                        <a href="/dashboard/student/${student.id}" class="btn btn-sm btn-info ms-1">View Details</a>
+                        <button class="btn btn-sm btn-outline-primary log-contact-btn ms-1"
+                                data-student-id="${student.id}"
+                                data-student-name="${escapeHtml(student.full_name)}"
+                                data-course-id="${courseId || ''}"
+                                data-reason="${escapeHtml(reasonForAction)}">
+                            Log Contact
+                        </button>
+                    </div>
+                    ${renderLastContact(student.contact_history)}
+                </div>`;
+        });
+        contentHtml += '</div>';
+        studentsContainer.innerHTML = contentHtml;
     }
-    */
 
     function renderLastContact(contactHistory) {
         if (!contactHistory || contactHistory.length === 0) {
