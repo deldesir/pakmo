@@ -14,12 +14,21 @@
             <p id="studentPhone"><strong>{{ _('Phone') }}:</strong> <span><em>{{_('Loading...')}}</em></span></p>
         </div>
         <div class="col-md-6 text-md-right">
-            <a id="callContactBtn" class="btn btn-info me-2" href="#" style="display:none;">
-                <i class="fas fa-phone"></i> {{ _('Call Student') }}
-            </a>
-            <a id="whatsappContactBtn" class="btn btn-success" href="#" target="_blank" style="display:none;">
-                <i class="fab fa-whatsapp"></i> {{ _('Contact via WhatsApp') }}
-            </a>
+            <div id="personalContactActions" style="display:none;" class="mb-2">
+                <strong>{{ _('Personal:') }}</strong>
+                <span id="personalPhoneNumberDisplay" class="me-2"></span>
+                <a id="callPersonalBtn" class="btn btn-sm btn-info me-1" href="#"><i class="fas fa-phone"></i> {{ _('Call') }}</a>
+                <a id="whatsappPersonalBtn" class="btn btn-sm btn-success" href="#" target="_blank"><i class="fab fa-whatsapp"></i> {{ _('WhatsApp') }}</a>
+            </div>
+            <div id="professionalContactActions" style="display:none;" class="mb-2"> {# mb-2 for spacing if both appear #}
+                <strong>{{ _('Professional:') }}</strong>
+                <span id="professionalPhoneNumberDisplay" class="me-2"></span>
+                <a id="callProfBtn" class="btn btn-sm btn-info me-1" href="#"><i class="fas fa-phone"></i> {{ _('Call') }}</a>
+                <a id="whatsappProfBtn" class="btn btn-sm btn-success" href="#" target="_blank"><i class="fab fa-whatsapp"></i> {{ _('WhatsApp') }}</a>
+            </div>
+            <div id="noContactActionsAvailable" style="display:none;" class="mt-2">
+                 <p class="text-muted fst-italic">{{_('No phone numbers available for direct contact.')}}</p>
+            </div>
         </div>
     </div>
 
