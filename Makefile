@@ -8,11 +8,11 @@ VENV_ACTIVATE := source venv/bin/activate &&
 VENV_EXISTS := test -d venv
 
 # Phony targets (targets that are not actual files)
-.PHONY: help setup env run-dev run-app run-worker test \
+.PHONY: help setup env run-dev run-app test \
         translations translations-extract translations-update translations-compile \
         clean clean-venv clean-pycache clean-instance clean-pot \
         docker docker-build docker-up docker-down docker-down-v \
-        docker-logs docker-logs-app docker-logs-worker \
+        docker-logs docker-logs-app \
         docker-test docker-admin docker-shell
 
 # Default target: Show help
@@ -24,9 +24,8 @@ help:
 	@echo "  Development & Setup:"
 	@echo "    setup                - Run ./setup.sh to initialize the non-Docker development environment."
 	@echo "    env                  - Attempt to activate the Python virtual environment in the current shell (source this: 'source <(make env))'."
-	@echo "    run-dev              - Run Flask app and Celery worker (non-Docker, requires two terminals or backgrounding)."
+	@echo "    run-dev              - Run Flask app (non-Docker)."
 	@echo "    run-app              - Run Flask app only (non-Docker)."
-	@echo "    run-worker           - Run Celery worker only (non-Docker)."
 	@echo "    test                 - Run unit tests (non-Docker)."
 	@echo ""
 	@echo "  Translations:"
@@ -48,9 +47,8 @@ help:
 	@echo "    docker-up            - Start Docker services in detached mode."
 	@echo "    docker-down          - Stop and remove Docker containers, networks."
 	@echo "    docker-down-v        - Stop and remove Docker containers, networks, AND volumes (deletes DB data!)."
-	@echo "    docker-logs          - Follow logs for all Docker services."
+	@echo "    docker-logs          - Follow logs for all Docker services (primarily app and db)."
 	@echo "    docker-logs-app      - Follow logs for the Flask app Docker service."
-	@echo "    docker-logs-worker   - Follow logs for the Celery worker Docker service."
 	@echo "    docker-test          - Run unit tests inside the Docker 'app' service."
 	@echo "    docker-admin         - Show command to create an admin user in Docker (fill in details)."
 	@echo "    docker-shell         - Open a bash shell inside the 'app' Docker container."
@@ -81,25 +79,14 @@ run-app:
 	@echo "source venv/bin/activate && flask run --host=0.0.0.0 --port=5000"
 	@$(VENV_ACTIVATE) flask run --host=0.0.0.0 --port=5000
 
-run-worker:
-	@if ! $(VENV_EXISTS); then \
-		echo "Virtual environment 'venv' not found. Please run 'make setup' first."; \
-		exit 1; \
-	fi
-	@echo "Starting Celery worker..."
-	@echo "Make sure 'venv' is activated in your shell and Redis is running, or run this command directly:"
-	@echo "source venv/bin/activate && celery -A pakmo.celery_app.celery worker -l info -Q default,notifications"
-	@$(VENV_ACTIVATE) celery -A pakmo.celery_app.celery worker -l info -Q default,notifications
+# Removed run-worker target as Celery is no longer used.
 
 run-dev:
-	@echo "To run the development server and Celery worker:"
-	@echo "1. Ensure Redis is running."
-	@echo "2. Open two terminal windows."
-	@echo "3. In the first terminal, run: make run-app"
-	@echo "4. In the second terminal, run: make run-worker"
-	@echo "Alternatively, activate venv (source venv/bin/activate) and run commands manually:"
+	@echo "To run the development server:"
+	@echo "1. Open a terminal."
+	@echo "2. Run: make run-app"
+	@echo "Alternatively, activate venv (source venv/bin/activate) and run command manually:"
 	@echo "   flask run --host=0.0.0.0 --port=5000"
-	@echo "   celery -A pakmo.celery_app.celery worker -l info -Q default,notifications"
 
 test:
 	@if ! $(VENV_EXISTS); then \
@@ -195,9 +182,8 @@ docker-logs-app:
 	@echo "Following logs for the Flask app Docker service (Ctrl+C to stop)..."
 	@docker-compose logs -f app
 
-docker-logs-worker:
-	@echo "Following logs for the Celery worker Docker service (Ctrl+C to stop)..."
-	@docker-compose logs -f worker
+# Removed docker-logs-worker as Celery worker service is no longer primary
+# (assuming docker-compose.yml will also be updated to remove worker service if not needed otherwise)
 
 docker-test:
 	@echo "Running unit tests inside the Docker 'app' service..."

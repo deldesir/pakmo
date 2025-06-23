@@ -14,7 +14,7 @@
                 <th>{{ _('Email') }}</th>
                 <th>{{ _('Role') }}</th>
                 <th>{{ _('Department') }}</th> {# Assuming User has a department relationship #}
-                {# Add other relevant headers here #}
+                <th>{{ _('Actions') }}</th> {# New Actions column #}
             </tr>
         </thead>
         <tbody>
@@ -26,11 +26,14 @@
                 <td>{{ user.email }}</td>
                 <td>{{ user.role }}</td>
                 <td>{% if user.department %}{{ user.department.name }}{% else %}{{_('N/A')}}{% endif %}</td>
-                {# Add other relevant user data cells here #}
+                <td>
+                    <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-primary btn-sm">{{ _('Edit') }}</a>
+                    {# Add other actions like Delete here if needed #}
+                </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="6">{{ _('No users found.') }}</td> {# Adjusted colspan for new column #}
+                <td colspan="7">{{ _('No users found.') }}</td> {# Adjusted colspan for new Actions column #}
             </tr>
             {% endfor %}
         </tbody>
