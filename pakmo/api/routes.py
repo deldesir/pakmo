@@ -206,7 +206,35 @@ def list_students():
                 matches_all_criteria = False
 
         if matches_all_criteria:
-            student.relevant_enrollment_for_action_dashboard = relevant_enrollment_for_student
+            # If specific enrollment filters were active and found a match, relevant_enrollment_for_student is set.
+            # If no enrollment filters were active, relevant_enrollment_for_student is None.
+            # If enrollment filters were active but none matched (and this led to matches_all_criteria = False), this block isn't hit.
+
+            chosen_enrollment_for_dashboard = relevant_enrollment_for_student
+
+            # If no specific enrollment was pinpointed by filters (either no enrollment filters,
+            # or student met other criteria despite no enrollment matching specific enrollment filters),
+            # AND the student has enrollments, we should pick one to be "relevant" for display.
+            if not chosen_enrollment_for_dashboard and student.enrollments:
+                current_app.logger.debug(f"Student ID: {student.id} had no filter-specific relevant_enrollment. Selecting a default one.")
+                # Strategy: Prioritize non-completed, then sort by actionability.
+                actionable_enrollments = [e for e in student.enrollments if e.status != "Completed"]
+
+                if actionable_enrollments:
+                    # Sort by status priority (Inactive > In Progress > Just Started), then activity_gap (desc), then progress (asc)
+                    status_priority = {"Inactive": 1, "In Progress": 2, "Just Started": 3}
+                    actionable_enrollments.sort(key=lambda e: (
+                        status_priority.get(e.status, 99),
+                        -(e.activity_gap if e.activity_gap is not None else -1),
+                        (e.progress_percentage if e.progress_percentage is not None else 101)
+                    ))
+                    chosen_enrollment_for_dashboard = actionable_enrollments[0]
+                    current_app.logger.debug(f"Student ID: {student.id} - selected actionable enrollment ID: {chosen_enrollment_for_dashboard.id} (Status: {chosen_enrollment_for_dashboard.status}, Gap: {chosen_enrollment_for_dashboard.activity_gap}, Progress: {chosen_enrollment_for_dashboard.progress_percentage})")
+                elif student.enrollments: # If all are completed, or no specific actionable ones, just pick first overall.
+                    chosen_enrollment_for_dashboard = student.enrollments[0]
+                    current_app.logger.debug(f"Student ID: {student.id} - all enrollments seem completed or non-actionable. Selected first enrollment ID: {chosen_enrollment_for_dashboard.id}")
+
+            student.relevant_enrollment_for_action_dashboard = chosen_enrollment_for_dashboard
             filtered_students.append(student)
         else:
             current_app.logger.debug(f"Student ID: {student.id} filtered out by Python-side criteria.")
