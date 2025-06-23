@@ -388,6 +388,8 @@ document.addEventListener('DOMContentLoaded', function() {
             contactModal.show();
         } else if (targetButton.classList.contains('open-whatsapp-modal-btn')) {
             const studentId = targetButton.dataset.studentId;
+            console.log("WhatsApp Modal Button Clicked. Student ID:", studentId); // New early log
+
             const studentItemDiv = document.getElementById(`student-item-${studentId}`);
             if (!studentItemDiv) {
                 console.error(`Could not find student item div for ID: ${studentId}`);
@@ -418,7 +420,7 @@ document.addEventListener('DOMContentLoaded', function() {
             whatsappModalStudentName.textContent = currentModalStudentData.full_name || 'Student';
             whatsappModalStudentIdInput.value = currentModalStudentData.id;
 
-            console.log("[Debug] currentModalStudentData:", JSON.parse(JSON.stringify(currentModalStudentData)));
+            // console.log("[Debug] currentModalStudentData:", JSON.parse(JSON.stringify(currentModalStudentData))); // This one will be re-enabled and enhanced later.
 
             // Define reason categories and their conditions/template names
             // The templateName here is the *convention-based* fallback.
@@ -465,7 +467,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 conventionTemplateName: "action_needed_general_checkin", // Fallback if site setting not used
                 isGeneralCheckin: true // Flag for special handling
             });
-            console.log("[Debug] applicableReasonsRaw (after initial condition filter & adding general):", JSON.parse(JSON.stringify(applicableReasonsRaw)));
+            // console.log("[Debug] applicableReasonsRaw (after initial condition filter & adding general):", JSON.parse(JSON.stringify(applicableReasonsRaw))); // Temporarily commented out
 
             // Asynchronously determine the actual template name for each applicable reason
             // by checking site settings first, then falling back to convention.
@@ -480,7 +482,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     siteSettingKey = `template_name_for_${reason.key}`;
                 }
 
-                console.log(`[Debug] Processing reason: Key='${reason.key}', Display='${reason.displayText}', SiteSettingKey='${siteSettingKey}', ConventionTemplate='${reason.conventionTemplateName}'`);
+                // console.log(`[Debug] Processing reason: Key='${reason.key}', Display='${reason.displayText}', SiteSettingKey='${siteSettingKey}', ConventionTemplate='${reason.conventionTemplateName}'`); // Temporarily commented out
 
                 try {
                     const settingResponse = await fetch(`/api/v1/settings/${siteSettingKey}`);
@@ -502,7 +504,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
 
             const applicableReasons = await Promise.all(applicableReasonsPromises);
-            console.log("[Debug] applicableReasons (after site setting lookup):", JSON.parse(JSON.stringify(applicableReasons)));
+            // console.log("[Debug] applicableReasons (after site setting lookup):", JSON.parse(JSON.stringify(applicableReasons))); // Temporarily commented out
 
             // Remove duplicates based on finalTemplateName, preferring more specific reasons if displayText differs
             // but keeping the most specific displayText if template names end up being the same.
@@ -527,7 +529,7 @@ document.addEventListener('DOMContentLoaded', function() {
              if (uniqueReasons.length === 0 && applicableReasons.find(r => r.isGeneralCheckin)) {
                 uniqueReasons.push(applicableReasons.find(r => r.isGeneralCheckin));
             }
-            console.log("[Debug] uniqueReasons (before populating dropdown):", JSON.parse(JSON.stringify(uniqueReasons)));
+            // console.log("[Debug] uniqueReasons (before populating dropdown):", JSON.parse(JSON.stringify(uniqueReasons))); // Temporarily commented out
 
 
             whatsappReasonSelect.innerHTML = ''; // Clear existing options
