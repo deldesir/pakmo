@@ -12,8 +12,7 @@
             <div class="card text-white bg-primary">
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Total Users') }}</h5>
-                    {# TODO: Backend - Populate this from view context (e.g., {{ total_users }}) #}
-                    <p class="card-text fs-3">[Data Placeholder]</p>
+                    <p class="card-text fs-3">{{ total_users }}</p>
                 </div>
             </div>
         </div>
@@ -21,8 +20,7 @@
             <div class="card text-white bg-success">
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Total Courses') }}</h5>
-                    {# TODO: Backend - Populate this from view context (e.g., {{ total_courses }}) #}
-                    <p class="card-text fs-3">[Data Placeholder]</p>
+                    <p class="card-text fs-3">{{ total_courses }}</p>
                 </div>
             </div>
         </div>
@@ -30,8 +28,7 @@
             <div class="card text-dark bg-warning"> {# Ensure text is readable on warning #}
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Recent System Events') }}</h5>
-                    {# TODO: Backend - Populate this from view context (e.g., {{ recent_events_count }}) #}
-                    <p class="card-text fs-3">[Data Placeholder]</p>
+                    <p class="card-text fs-3">{{ recent_events_count }}</p>
                 </div>
             </div>
         </div>
@@ -71,9 +68,8 @@
             <div class="card h-100">
                 <div class="card-body d-flex flex-column">
                     <h5 class="card-title">{{ _('Site Settings') }}</h5>
-                    <p class="card-text">{{ _('Configure global application settings (Placeholder).') }}</p>
-                    {# TODO: Implement Site Settings page and update this link #}
-                    <a href="#" class="btn btn-outline-secondary mt-auto disabled">{{ _('Configure Settings') }}</a>
+                    <p class="card-text">{{ _('Configure global application settings.') }}</p>
+                    <a href="{{ url_for('admin.site_settings') }}" class="btn btn-outline-primary mt-auto">{{ _('Configure Settings') }}</a>
                 </div>
             </div>
         </div>

@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% from 'bootstrap5/form.html' import render_form %} {# Changed to bootstrap5 macro path #}
 
-{% block title %}{{ title or _('Edit User') }}{% endblock %}
+{% block title %}{{ title }}{% endblock %} {# Title is now always passed from route #}
 
 {% block content %} {# Corrected block name to match base.html #}
 <div class="container mt-4">
-    <h1>{{ title or _('Edit User') }}</h1>
+    <h1>{{ title }}</h1>
+    {% if not is_new_user %}
     <p>{{ _('Editing User:') }} <strong>{{ user.email }}</strong></p>
+    {% else %}
+    <p>{{ _('Creating a new user. All fields marked with * are required, including password.') }}</p>
+    {% endif %}
 
     {# Flash messages, similar to other admin templates if needed #}
     {% with messages = get_flashed_messages(with_categories=true) %}
