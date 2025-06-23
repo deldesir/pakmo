@@ -256,8 +256,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
         let contentHtml = '<div class="list-group">';
         students.forEach(student => {
-            const studentFirstName = student.first_name || 'Student';
-            let reasonForAction = `Activity Gap: ${student.activity_gap !== null ? student.activity_gap + ' days' : 'N/A'}`;
+            try {
+                const studentFirstName = student.first_name || 'Student';
+                let reasonForAction = `Activity Gap: ${student.activity_gap !== null ? student.activity_gap + ' days' : 'N/A'}`;
             let courseName = 'N/A';
             let courseId = null;
             let status = student.status || 'N/A';
@@ -372,6 +373,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                     ${renderLastContact(student.contact_history)}
                 </div>`;
+            } catch (e) {
+                console.error("Error rendering a student item:", e, "Student data:", student);
+                // Optionally, add a placeholder to contentHtml indicating this student item failed to render
+                // contentHtml += `<div class="list-group-item text-danger">Error rendering student ID: ${student ? student.id : 'Unknown'}. Check console.</div>`;
+            }
         });
         contentHtml += '</div>';
         studentsContainer.innerHTML = contentHtml;
@@ -646,27 +652,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-
-    // Event Listener for "Save Log" button in Modal
-    const saveLogBtn = document.getElementById('saveContactLogBtn');
-    if (saveLogBtn) {
-        saveLogBtn.addEventListener('click', function() {
-            const studentId = document.getElementById('logStudentId').value;
-            const studentName = button.dataset.studentName;
-            const courseId = button.dataset.courseId;
-            const reason = button.dataset.reason;
-
-            document.getElementById('logStudentId').value = studentId;
-            document.getElementById('contactLogStudentName').textContent = studentName;
-            document.getElementById('logCourseId').value = courseId;
-            document.getElementById('logReason').value = reason;
-            document.getElementById('logNotes').value = ''; // Clear previous notes
-            document.getElementById('contactLogError').style.display = 'none'; // Hide previous errors
-
-            const contactModal = new bootstrap.Modal(document.getElementById('contactLogModal'));
-            contactModal.show();
-        }
-    });
 
     // Event Listener for "Save Log" button in Modal
     const saveLogBtn = document.getElementById('saveContactLogBtn');
