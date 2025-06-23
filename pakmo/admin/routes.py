@@ -241,16 +241,31 @@ def site_settings():
     form = SiteSettingsForm()
 
     # Populate choices for template selection fields
-    # Ensure an empty choice value maps to 'None' or a way to unset the choice.
-    available_templates = [('', _('--- None (Use System Default) ---'))] + \
+    available_templates = [('', _('--- None (Use Convention/Fallback) ---'))] + \
                           [(tpl.name, tpl.name) for tpl in MessageTemplate.query.order_by('name').all()]
-    form.action_needed_whatsapp_default_template_name.choices = available_templates
-    form.student_dashboard_whatsapp_default_template_name.choices = available_templates
+
+    form_fields_to_populate_choices = [
+        'action_needed_whatsapp_default_template_name',
+        'student_dashboard_whatsapp_default_template_name',
+        'template_name_for_gap_gt_14',
+        'template_name_for_gap_gt_7',
+        'template_name_for_progress_lt_20_percent',
+        'template_name_for_status_not_started',
+        'template_name_for_status_inactive'
+    ]
+    for field_name in form_fields_to_populate_choices:
+        if hasattr(form, field_name):
+            getattr(form, field_name).choices = available_templates
 
     if form.validate_on_submit():
         settings_to_update = {
             'action_needed_whatsapp_default_template_name': form.action_needed_whatsapp_default_template_name.data,
-            'student_dashboard_whatsapp_default_template_name': form.student_dashboard_whatsapp_default_template_name.data
+            'student_dashboard_whatsapp_default_template_name': form.student_dashboard_whatsapp_default_template_name.data,
+            'template_name_for_gap_gt_14': form.template_name_for_gap_gt_14.data,
+            'template_name_for_gap_gt_7': form.template_name_for_gap_gt_7.data,
+            'template_name_for_progress_lt_20_percent': form.template_name_for_progress_lt_20_percent.data,
+            'template_name_for_status_not_started': form.template_name_for_status_not_started.data,
+            'template_name_for_status_inactive': form.template_name_for_status_inactive.data
         }
         try:
             for key, value in settings_to_update.items():
@@ -271,13 +286,13 @@ def site_settings():
 
     # Populate form with current settings for GET request
     elif request.method == 'GET':
-        # Iterate over form fields that correspond to SiteSetting keys
-        setting_keys_in_form = [
-            'action_needed_whatsapp_default_template_name',
-            'student_dashboard_whatsapp_default_template_name'
-        ]
-        for key_name in setting_keys_in_form:
-            setting = SiteSetting.query.filter_by(key=key_name).first()
+        # Iterate over form fields that correspond to SiteSetting keys by matching form field names
+        for field_name in form_fields_to_populate_choices: # Re-use the list from choices population
+            if not hasattr(form, field_name): # Should not happen if form is consistent
+                continue
+
+            # The key in SiteSetting model is the same as the form field's name
+            setting = SiteSetting.query.filter_by(key=field_name).first()
             if setting and setting.value:
                 form[key_name].data = setting.value
             else:

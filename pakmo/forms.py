@@ -113,7 +113,36 @@ class SiteSettingsForm(FlaskForm):
         validators=[Optional()],
         description=_l("Select the default message template to use for WhatsApp messages initiated from the Student Dashboard. If 'None' or empty, a hardcoded default will be used.")
     )
-    # Add more site settings fields here as needed in the future
+
+    # New fields for reason-specific templates on Action Needed Dashboard
+    template_name_for_gap_gt_14 = SelectField(
+        _l('Template for Activity Gap > 14 days'),
+        validators=[Optional()],
+        description=_l("Select template for students inactive for >14 days. If 'None', uses convention: 'action_needed_activity_gap_gt_14'.")
+    )
+    template_name_for_gap_gt_7 = SelectField(
+        _l('Template for Activity Gap > 7 days'),
+        validators=[Optional()],
+        description=_l("Select template for students inactive for >7 days (and <=14). If 'None', uses convention: 'action_needed_activity_gap_gt_7'.")
+    )
+    template_name_for_progress_lt_20_percent = SelectField(
+        _l('Template for Progress < 20%'),
+        validators=[Optional()],
+        description=_l("Select template for students with <20% progress. If 'None', uses convention: 'action_needed_progress_lt_20_percent'.")
+    )
+    template_name_for_status_not_started = SelectField(
+        _l('Template for Status "Not Started"'),
+        validators=[Optional()],
+        description=_l("Select template for students who haven't started. If 'None', uses convention: 'action_needed_status_not_started'.")
+    )
+    template_name_for_status_inactive = SelectField(
+        _l('Template for Status "Inactive"'),
+        validators=[Optional()],
+        description=_l("Select template for students marked as inactive. If 'None', uses convention: 'action_needed_status_inactive'.")
+    )
+    # Note: The 'action_needed_general_checkin' template will be primarily managed by
+    # the 'action_needed_whatsapp_default_template_name' setting in a later step.
+
     submit = SubmitField(_l('Save Site Settings'))
 
     def __init__(self, *args, **kwargs):
