@@ -4,20 +4,35 @@ import os # For path operations
 from werkzeug.utils import secure_filename # For securing filenames
 from flask import current_app # To access app.config
 from ..auth.decorators import admin_required
-from ..models import User, Course, CourseActivity, Enrollment, ActivityCompletion # Import all needed models
+from ..models import User, Course, CourseActivity, Enrollment, ActivityCompletion, ContactLog # Import all needed models
 from .. import db # Import db for database operations
 from . import bp
 from flask_babel import _
 from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm # Added EditUserForm
 from ..tasks import process_course_progress_csv
 from ..models import Department # Required for populating department choices
+from sqlalchemy import func # For database functions like COUNT
+from datetime import datetime, timedelta # For date calculations
+from werkzeug.security import generate_password_hash # For hashing new user passwords
 
 # Example: Admin dashboard or a simple admin home page
 @bp.route('/')
 @login_required
 @admin_required
 def index():
-    return render_template('admin_dashboard.html', title=_('Admin Dashboard'), current_app=current_app)
+    total_users = User.query.count()
+    total_courses = Course.query.count()
+
+    # Recent System Events: Count ContactLog entries from the last 7 days
+    seven_days_ago = datetime.utcnow() - timedelta(days=7)
+    recent_events_count = ContactLog.query.filter(ContactLog.contact_date >= seven_days_ago).count()
+
+    return render_template('admin_dashboard.html',
+                           title=_('Admin Dashboard'),
+                           total_users=total_users,
+                           total_courses=total_courses,
+                           recent_events_count=recent_events_count,
+                           current_app=current_app)
 
 @bp.route('/users')
 @login_required
@@ -100,11 +115,23 @@ def import_course_progress():
 @login_required
 @admin_required
 def edit_user(user_id):
-    user = User.query.get_or_404(user_id)
-    form = EditUserForm(original_email=user.email, obj=user) # Pass original_email and pre-populate with user data
+    is_new_user = (user_id == 0)
+    form_action_title = "" # Initialize form_action_title
+
+    if is_new_user:
+        user = User()
+        form_action_title = _('Add New User')
+        # For a new user, original_email is None.
+        # The EditUserForm is initialized with is_new_user=True which handles password validators.
+        form = EditUserForm(original_email=None, is_new_user=True)
+    else:
+        user = User.query.get_or_404(user_id)
+        form_action_title = _('Edit User')
+        # For an existing user, pass their current email and set is_new_user=False.
+        # obj=user pre-populates the form with existing data.
+        form = EditUserForm(original_email=user.email, obj=user, is_new_user=False)
 
     # Populate department choices
-    # Adding an option for 'No Department' explicitly if department_id can be None
     form.department_id.choices = [(0, _('No Department'))] + [(d.id, d.name) for d in Department.query.order_by('name').all()]
 
     if form.validate_on_submit():
@@ -113,30 +140,56 @@ def edit_user(user_id):
         user.email = form.email.data.strip().lower()
         user.phone_number = form.phone_number.data.strip() if form.phone_number.data else None
         user.professional_phone_number = form.professional_phone_number.data.strip() if form.professional_phone_number.data else None
+        user.role = form.role.data.strip()
 
-        # Handle department_id: 0 means no department (NULL)
         if form.department_id.data and form.department_id.data > 0:
             user.department_id = form.department_id.data
         else:
             user.department_id = None
 
-        user.role = form.role.data.strip()
+        # Handle password for new user or if password is being changed for existing user
+        if form.password.data: # This implies password was entered
+            if is_new_user or (not is_new_user and form.password.data): # Always set for new, or if provided for existing
+                user.password_hash = generate_password_hash(form.password.data)
+        elif is_new_user:
+            # This case should ideally be caught by form validation (password required for new user)
+            # but as a safeguard:
+            flash(_('Password is required for a new user.'), 'danger')
+            return render_template('admin/edit_user.html',
+                                   title=form_action_title,
+                                   form=form,
+                                   user=user, # Pass user, even if new and empty, for template consistency
+                                   is_new_user=is_new_user,
+                                   current_app=current_app)
 
         try:
+            if is_new_user:
+                db.session.add(user)
+                flash_message = _('User "%(user_email)s" has been added successfully.', user_email=user.email)
+            else:
+                flash_message = _('User "%(user_email)s" has been updated successfully.', user_email=user.email)
+
             db.session.commit()
-            flash(_('User "%(user_email)s" has been updated successfully.', user_email=user.email), 'success')
+            flash(flash_message, 'success')
             return redirect(url_for('admin.list_users'))
         except Exception as e:
             db.session.rollback()
-            current_app.logger.error(f"Error updating user {user.email}: {e}")
-            flash(_('Error updating user: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error processing user {user.email if user.email else 'new user'}: {e}")
+            flash(_('Error processing user: %(error)s', error=str(e)), 'danger')
 
-    # Pre-select department if user already has one for GET request
-    # obj=user handles this for most fields, but for SelectField, ensure current value is set if it's None initially
-    if request.method == 'GET' and user.department_id is None:
-         form.department_id.data = 0 # Default to 'No Department' if user has no department
+    # Pre-select department for GET request if user has no department
+    if request.method == 'GET':
+        if not is_new_user and user.department_id is None:
+            form.department_id.data = 0 # Default to 'No Department'
+        elif is_new_user:
+            form.department_id.data = 0 # Default for new user form
 
-    return render_template('admin/edit_user.html', title=_('Edit User'), form=form, user=user, current_app=current_app)
+    return render_template('admin/edit_user.html',
+                           title=form_action_title,
+                           form=form,
+                           user=user, # Pass user, even if new and empty, for template consistency
+                           is_new_user=is_new_user,
+                           current_app=current_app)
 
 @bp.route('/inline_edit_user', methods=['POST'])
 @login_required
@@ -180,3 +233,10 @@ def inline_edit_user():
         db.session.rollback()
         current_app.logger.error(f"Error during inline edit for user {user_id}, field {field_name}: {e}")
         return jsonify({'status': 'error', 'message': f'An error occurred: {str(e)}'}), 500
+
+@bp.route('/site_settings')
+@login_required
+@admin_required
+def site_settings():
+    # For now, this is a placeholder page
+    return render_template('admin/site_settings.html', title=_('Site Settings'), current_app=current_app)

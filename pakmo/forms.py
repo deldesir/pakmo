@@ -51,14 +51,29 @@ class EditUserForm(FlaskForm):
     professional_phone_number = StringField(_l('Professional Phone Number'), validators=[Optional(), Length(max=20)])
     department_id = SelectField(_l('Department'), coerce=int, validators=[Optional()]) # Optional, as User.department_id is nullable
     role = StringField(_l('Role'), validators=[DataRequired(), Length(max=50)]) # User.role is not nullable
+    password = PasswordField(_l('Password'), validators=[Optional(), EqualTo('confirm_password', message=_l('Passwords must match.'))])
+    confirm_password = PasswordField(_l('Confirm Password'), validators=[Optional()])
     submit = SubmitField(_l('Save Changes'))
 
-    def __init__(self, original_email, *args, **kwargs):
+    def __init__(self, original_email=None, is_new_user=False, *args, **kwargs):
         super(EditUserForm, self).__init__(*args, **kwargs)
         self.original_email = original_email
+        self.is_new_user = is_new_user
+
+        if self.is_new_user:
+            self.password.validators = [DataRequired(), EqualTo('confirm_password', message=_l('Passwords must match.'))]
+            self.confirm_password.validators = [DataRequired()]
+            self.submit.label.text = _l('Add User')
+        else:
+            # For existing users, password fields are optional
+            self.password.validators = [Optional(), EqualTo('confirm_password', message=_l('Passwords must match.'))]
+            self.confirm_password.validators = [Optional()]
+            self.submit.label.text = _l('Save Changes')
+
 
     def validate_email(self, email):
-        if email.data.strip().lower() != self.original_email.lower():
-            user = User.query.filter_by(email=email.data.strip().lower()).first()
+        email_data = email.data.strip().lower()
+        if self.is_new_user or (self.original_email and email_data != self.original_email.lower()):
+            user = User.query.filter_by(email=email_data).first()
             if user:
-                raise ValidationError(_l('This email address is already registered to another user.'))
+                raise ValidationError(_l('This email address is already registered.'))

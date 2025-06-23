@@ -12,8 +12,7 @@
             <div class="card text-white bg-primary">
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Total Active Students') }}</h5>
-                    {# TODO: Backend - Populate this from view context (e.g., `{{ total_active_students }}`) #}
-                    <p class="card-text fs-3">[Data Placeholder]</p>
+                    <p class="card-text fs-3">{{ total_active_students }}</p>
                 </div>
             </div>
         </div>
@@ -21,8 +20,7 @@
             <div class="card text-white bg-success">
                 <div class="card-body">
                     <h5 class="card-title">{{ _('Overall Completion Rate') }}</h5>
-                    {# TODO: Backend - Populate this from view context (e.g., `{{ overall_completion_rate }}`) #}
-                    <p class="card-text fs-3">[Data Placeholder]%</p>
+                    <p class="card-text fs-3">{{ overall_completion_rate }}%</p>
                 </div>
             </div>
         </div>
@@ -30,8 +28,7 @@
             <div class="card text-dark bg-info"> {# Using bg-info for variety, ensure text is readable #}
                 <div class="card-body">
                     <h5 class="card-title">{{ _('New Registrations (Month)') }}</h5>
-                    {# TODO: Backend - Populate this from view context (e.g., `{{ new_registrations_month }}`) #}
-                    <p class="card-text fs-3">[Data Placeholder]</p>
+                    <p class="card-text fs-3">{{ new_registrations_month }}</p>
                 </div>
             </div>
         </div>
@@ -80,13 +77,12 @@
                 </div>
             </div>
         </div>
-        {#
         <div class="col-md-4 mb-3">
             <div class="card h-100">
                 <div class="card-body d-flex flex-column">
                     <h5 class="card-title">{{ _('Course Health') }}</h5>
                     <p class="card-text">{{ _('Monitor the health and engagement of courses.') }}</p>
-                    <a href="{{ url_for('dashboard.course_health_dashboard', course_id=0) }}" class="btn btn-outline-secondary mt-auto">{{ _('Check Course Health') }}</a>
+                    <a href="{{ url_for('dashboard.course_health_overview') }}" class="btn btn-outline-primary mt-auto">{{ _('Check Course Health') }}</a>
                 </div>
             </div>
         </div>
@@ -95,11 +91,10 @@
                 <div class="card-body d-flex flex-column">
                     <h5 class="card-title">{{ _('Leaderboards') }}</h5>
                     <p class="card-text">{{ _('View course and platform leaderboards.') }}</p>
-                    <a href="{{ url_for('dashboard.leaderboard_course', course_id=0) }}" class="btn btn-outline-secondary mt-auto">{{ _('View Leaderboards') }}</a>
+                    <a href="{{ url_for('dashboard.leaderboard_overview') }}" class="btn btn-outline-primary mt-auto">{{ _('View Leaderboards') }}</a>
                 </div>
             </div>
         </div>
-        #}
     </div>
 
     {# Placeholder for Recent Activity or Notifications #}
