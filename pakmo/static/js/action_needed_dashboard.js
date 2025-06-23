@@ -274,12 +274,23 @@ document.addEventListener('DOMContentLoaded', function() {
                 notes: notes
             };
 
+            const csrfTokenInput = document.querySelector('#contactLogForm input[name="csrf_token"]');
+            let csrfToken = null;
+            if (csrfTokenInput) {
+                csrfToken = csrfTokenInput.value;
+            } else {
+                console.error('CSRF token input field not found in #contactLogForm.');
+                // Optionally, display an error to the user in the modal here
+                errorDiv.textContent = 'Error: CSRF token not found. Please refresh the page.';
+                errorDiv.style.display = 'block';
+                return; // Stop before making the fetch call
+            }
+
             fetch('/api/v1/contact_logs', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    // Add CSRF token header here if/when needed
-                    // 'X-CSRFToken': '{{ csrf_token() }}' // This would be for Jinja templates, need JS solution
+                    'X-CSRFToken': csrfToken
                 },
                 body: JSON.stringify(logData)
             })
