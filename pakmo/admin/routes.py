@@ -8,8 +8,8 @@ from ..models import User, Course, CourseActivity, Enrollment, ActivityCompletio
 from .. import db # Import db for database operations
 from . import bp
 from flask_babel import _
-from ..forms import AddCourseForm, EditCourseForm, UserImportForm, CourseProgressImportForm # Import forms
-from ..tasks import process_user_import_csv, process_course_progress_csv # Import Celery tasks
+from ..forms import AddCourseForm, EditCourseForm, UserUpdateForm, CourseProgressImportForm # Changed UserImportForm to UserUpdateForm
+from ..tasks import process_user_import_csv, process_course_progress_csv
 
 # Example: Admin dashboard or a simple admin home page
 @bp.route('/')
@@ -59,11 +59,11 @@ def edit_course(course_id):
         return redirect(url_for('admin.list_courses'))
     return render_template('course_form.html', title=_('Edit Course'), form=form, form_action=url_for('admin.edit_course', course_id=course_id), current_app=current_app)
 
-@bp.route('/import_users', methods=['GET', 'POST'])
+@bp.route('/update_users', methods=['GET', 'POST']) # Renamed route
 @login_required
 @admin_required
-def import_users():
-    form = UserImportForm()
+def update_users(): # Renamed function
+    form = UserUpdateForm() # Using renamed form
     if form.validate_on_submit():
         file = form.csv_file.data
         filename = secure_filename(file.filename)
@@ -75,13 +75,20 @@ def import_users():
         file_path = os.path.join(upload_folder, filename)
         file.save(file_path)
 
-        # Trigger Celery task
-        process_user_import_csv.delay(file_path)
+        # Call the function directly instead of using Celery
+        result = process_user_import_csv(file_path) # This is now a direct call
 
-        flash(_('User import task started. You will be notified upon completion (notification feature pending).'), 'info')
+        # Provide feedback based on the result
+        if result.get("status") == "Completed":
+            flash(_('User update from CSV completed: %(message)s', message=result.get("message")), 'success') # Changed text
+        elif result.get("status") == "Failed":
+            flash(_('User update from CSV failed: %(message)s Details: %(details)s', message=result.get("message"), details=str(result.get("details"))), 'danger') # Changed text
+        else:
+            flash(_('User update from CSV finished with an unknown status.'), 'warning') # Changed text
+
         return redirect(url_for('admin.index')) # Redirect to admin dashboard or user list
 
-    return render_template('import_users.html', title=_('Import Users from CSV'), form=form, current_app=current_app)
+    return render_template('import_users.html', title=_('Update Users from CSV'), form=form, current_app=current_app) # Changed title, will rename template file later
 
 @bp.route('/import_course_progress', methods=['GET', 'POST'])
 @login_required
@@ -102,10 +109,17 @@ def import_course_progress():
         file_path = os.path.join(upload_folder, filename)
         file.save(file_path)
 
-        # Trigger Celery task
-        process_course_progress_csv.delay(course_id, file_path)
+        # Call the function directly instead of using Celery
+        result = process_course_progress_csv(course_id, file_path) # Direct call
 
-        flash(_('Course progress import task started. This will delete existing progress and reload from the file. You will be notified upon completion (notification feature pending).'), 'info')
+        # Provide feedback based on the result
+        if result.get("status") == "Completed":
+            flash(_('Course progress import completed: %(message)s', message=result.get("message")), 'success')
+        elif result.get("status") == "Failed":
+            flash(_('Course progress import failed: %(message)s Details: %(details)s', message=result.get("message"), details=str(result.get("details"))), 'danger')
+        else:
+            flash(_('Course progress import finished with an unknown status.'), 'warning')
+
         return redirect(url_for('admin.index'))
 
     return render_template('import_course_progress.html', title=_('Import Course Progress'), form=form, current_app=current_app)

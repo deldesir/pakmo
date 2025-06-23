@@ -54,11 +54,6 @@ class Config:
     # For simplicity, an absolute path or a path resolvable from where reports are generated is best.
     # Setting to None if not provided in ENV. Report generators should handle None.
 
-    # Celery Configuration (defaults, can be overridden by environment variables)
-    # These are already set in pakmo/__init__.py using setdefault, which is good as ENV vars take precedence.
-    # CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL') or 'redis://localhost:6379/0'
-    # CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND') or 'redis://localhost:6379/0'
-
     # Add other configurations as needed, e.g., for mail
 
 
@@ -67,7 +62,7 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'  # Use in-memory SQLite for tests
     WTF_CSRF_ENABLED = False  # Disable CSRF forms protection in testing
     # Add any other test-specific configurations
-    # For example, if Celery tasks should run synchronously for tests:
+    # Removed Celery test configurations:
     # CELERY_TASK_ALWAYS_EAGER = True
     # CELERY_TASK_EAGER_PROPAGATES = True
     DEBUG = True # Often useful for tests too

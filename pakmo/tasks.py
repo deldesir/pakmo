@@ -1,38 +1,5 @@
-from .celery_app import celery # Import the celery instance from pakmo.celery_app
-
-@celery.task(name='pakmo.tasks.example_task') # Naming the task is good practice
-def example_task(x, y):
-    """
-    A simple example task that adds two numbers.
-    """
-    result = x + y
-    # You could add logging here, e.g., current_app.logger.info(f"Task example_task: {x} + {y} = {result}")
-    # Note: direct use of current_app.logger might require the task to be bound (bind=True)
-    # or for logging to be configured to work outside app context if not using ContextTask properly.
-    # However, with ContextTask, app context should be available.
-    return result
-
-@celery.task(name='pakmo.tasks.another_example')
-def another_example():
-    """
-    Another example task, perhaps for periodic execution or specific non-parameterized actions.
-    """
-    # Example: print to worker log
-    print("Another example task executed.")
-    return "Done"
-
-# To call these tasks from your Flask app:
-# from .tasks import example_task
-# task_instance = example_task.delay(5, 10)
-# print(f"Task ID: {task_instance.id}")
-# result = task_instance.get(timeout=10) # Waits for result, with timeout
-# print(f"Task Result: {result}")
-#
-# another_example.delay()
-
-# Remember, the Celery worker needs to be running for tasks to be processed.
-# Worker command (assuming celery instance is 'celery' in pakmo/__init__.py):
-# celery -A pakmo.celery worker -l info
+# This file will contain synchronous utility functions for CSV processing.
+# It was formerly Celery tasks.
 
 import csv
 import os
@@ -40,19 +7,21 @@ from datetime import datetime # For parsing dates
 from flask import current_app
 from werkzeug.security import generate_password_hash
 from pakmo import db # db is correctly imported from pakmo package
-from .celery_app import celery # celery is imported from .celery_app module
+# Removed: from .celery_app import celery
 from .models import User, Department, Course, CourseActivity, Enrollment, ActivityCompletion
 
 VALID_ROLES = ['Student', 'Admin', 'Teacher', 'Faculty']
 
-@celery.task(name='pakmo.tasks.process_user_import_csv', bind=True)
-def process_user_import_csv(self, file_path):
+# Removed @celery.task decorator and 'self' parameter
+def process_user_import_csv(file_path): # Renaming to process_user_update_csv might be better, but keeping for now to minimize route changes first
     """
-    Processes a CSV file to import or update users.
-    CSV Columns: Name, Email, Phone Number (optional), Professional Phone Number (optional), Department Name, Role
+    Processes a CSV file to UPDATE existing users, primarily their phone numbers.
+    Required CSV Columns: Email
+    Optional CSV Columns: Phone Number, Professional Phone Number
+    It will NOT create users. It will NOT update Name, Department, or Role from this CSV.
     """
     processed_count = 0
-    created_count = 0
+    # created_count = 0 # Users will not be created
     updated_count = 0
     skipped_count = 0
     error_details = []
@@ -63,87 +32,60 @@ def process_user_import_csv(self, file_path):
 
             # Normalize header names (case-insensitive, strip spaces)
             reader.fieldnames = [name.strip().lower().replace(' ', '_') for name in reader.fieldnames]
-
             actual_headers = set(reader.fieldnames)
-            required_headers = {'name', 'email', 'department_name', 'role'}
 
-            if not required_headers.issubset(actual_headers):
-                missing_required = list(required_headers - actual_headers)
-                error_message = f"CSV file is missing required headers: {missing_required}. Found headers: {list(actual_headers)}"
+            # Define required and optional headers for this specific update functionality
+            # 'email' is essential for matching. 'name' could be an alternative for matching if specified.
+            # For now, strictly 'email' for matching.
+            required_headers_for_update = {'email'}
+            optional_update_headers = {'phone_number', 'professional_phone_number'}
+            # 'name' could be in the CSV for user reference but won't be used for updating User.name here.
+
+            if not required_headers_for_update.issubset(actual_headers):
+                missing_required = list(required_headers_for_update - actual_headers)
+                error_message = f"CSV file for user update is missing required headers: {missing_required}. Found headers: {list(actual_headers)}"
                 error_details.append(error_message)
-                current_app.logger.error(f"User import failed: {error_message}")
-                if os.path.exists(file_path): # Ensure file exists before trying to remove
+                current_app.logger.error(f"User update from CSV failed: {error_message}")
+                if os.path.exists(file_path):
                     os.remove(file_path)
-                return {"status": "Failed", "message": f"Missing required CSV headers: {missing_required}.", "details": error_details}
+                return {"status": "Failed", "message": f"Missing required CSV headers for update: {missing_required}.", "details": error_details}
 
-            for row_num, row in enumerate(reader, start=2): # start=2 for 1-based header + 1-based data row
-                # Name processing
-                full_name_csv = row.get('name', '').strip()
-                csv_first_name = None
-                csv_last_name = None
-
-                if not full_name_csv:
-                    error_details.append(f"Row {row_num}: Missing or empty 'Name' field in CSV. Skipping user.")
-                    skipped_count += 1
-                    continue # Skip this row as first_name is mandatory in User model
-
-                parts = full_name_csv.split(' ', 1) # Split only on the first space
-                if len(parts) > 1:
-                    csv_first_name = parts[0]
-                    csv_last_name = parts[1]
-                else:
-                    csv_first_name = parts[0]
-                    # csv_last_name remains None, which is fine as it's nullable
-
+            for row_num, row in enumerate(reader, start=2):
                 email = row.get('email', '').strip().lower()
-                phone_number = row.get('phone_number', '').strip() or None
-                professional_phone_number = row.get('professional_phone_number', '').strip() or None
-                department_name = row.get('department_name', '').strip()
-                role = row.get('role', '').strip().capitalize() # Capitalize to match common role format
-
-                # Validate required fields (email, department_name, role are already checked by header validation)
-                # csv_first_name is already handled above.
-                if not email or not department_name or not role: # Name (full_name_csv) was checked, csv_first_name derived
-                    error_details.append(f"Row {row_num}: Missing Email, Department Name, or Role. Skipping user {email or 'unknown'}.")
-                    skipped_count += 1
-                    continue
-
-                if role not in VALID_ROLES:
-                    error_details.append(f"Row {row_num}: Invalid role '{role}'. Must be one of {VALID_ROLES}. Skipping user {email}.")
-                    skipped_count += 1
-                    continue
-
-                department = Department.query.filter_by(name=department_name).first()
-                if not department:
-                    error_details.append(f"Row {row_num}: Department '{department_name}' not found. Skipping user {email}.")
+                if not email:
+                    error_details.append(f"Row {row_num}: Missing 'email' for matching. Skipping row.")
                     skipped_count += 1
                     continue
 
                 user = User.query.filter_by(email=email).first()
-                if user: # Existing user
-                    user.first_name = csv_first_name
-                    user.last_name = csv_last_name
-                    user.phone_number = phone_number
-                    user.professional_phone_number = professional_phone_number
-                    user.department_id = department.id
-                    user.role = role
-                    # Password is not updated from CSV for existing users for security.
+
+                if not user:
+                    error_details.append(f"Row {row_num}: User with email '{email}' not found. Skipping update as this function does not create users.")
+                    skipped_count += 1
+                    continue
+
+                # User found, proceed to update phone numbers if provided
+                updated_this_user = False
+                if 'phone_number' in actual_headers:
+                    phone_number = row.get('phone_number', '').strip() or None
+                    if user.phone_number != phone_number:
+                        user.phone_number = phone_number
+                        updated_this_user = True
+
+                if 'professional_phone_number' in actual_headers:
+                    professional_phone_number = row.get('professional_phone_number', '').strip() or None
+                    if user.professional_phone_number != professional_phone_number:
+                        user.professional_phone_number = professional_phone_number
+                        updated_this_user = True
+
+                if updated_this_user:
                     updated_count += 1
-                    current_app.logger.info(f"User import: Updated user {email}")
-                else: # New user
-                    user = User(
-                        first_name=csv_first_name,
-                        last_name=csv_last_name,
-                        email=email,
-                        password_hash="NO_LOGIN_FOR_STUDENT_DATA", # Set non-loginable password for new CSV users
-                        department_id=department.id,
-                        role=role,
-                        phone_number=phone_number,
-                        professional_phone_number=professional_phone_number
-                    )
-                    db.session.add(user)
-                    created_count += 1
-                    current_app.logger.info(f"User import: Created new user {email}")
+                    current_app.logger.info(f"User update from CSV: Updated phone numbers for user {email}")
+                else:
+                    # Log if no actual change was made to phone numbers for this user
+                    current_app.logger.info(f"User update from CSV: No phone number changes for user {email} from CSV row.")
+                    # Not strictly a skipped row in terms of errors, but no update occurred.
+                    # We could add another counter for "no changes needed". For now, it's just processed.
 
                 processed_count += 1
                 if processed_count % 50 == 0: # Commit every 50 records
@@ -171,18 +113,18 @@ def process_user_import_csv(self, file_path):
             current_app.logger.info(f"User import: Deleted temporary file {file_path}")
 
     summary_message = (
-        f"User import task completed. "
-        f"Processed: {processed_count}, Created: {created_count}, Updated: {updated_count}, Skipped: {skipped_count}."
+        f"User update from CSV completed. " # Changed text
+        f"Processed: {processed_count}, Updated: {updated_count}, Skipped (user not found or no changes): {skipped_count}." # Adjusted counters
     )
     current_app.logger.info(summary_message)
     if error_details:
-        current_app.logger.warning(f"User import encountered issues: {error_details}")
+        current_app.logger.warning(f"User update from CSV encountered issues: {error_details}")
 
-    return {"status": "Completed", "message": summary_message, "created": created_count, "updated": updated_count, "skipped": skipped_count, "errors": error_details}
+    return {"status": "Completed", "message": summary_message, "updated": updated_count, "skipped": skipped_count, "errors": error_details} # Removed "created"
 
 
-@celery.task(name='pakmo.tasks.process_course_progress_csv', bind=True)
-def process_course_progress_csv(self, course_id, file_path):
+# Removed @celery.task decorator and 'self' parameter
+def process_course_progress_csv(course_id, file_path):
     """
     Processes a CSV file to import course progress.
     Deletes all existing progress for the course, then reloads from CSV.
