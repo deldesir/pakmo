@@ -130,4 +130,8 @@ def create_app(config_class=Config):
     from . import cli
     cli.register_cli_commands(app)
 
+    # Register context processors
+    from .context_processors import inject_current_year
+    app.context_processor(inject_current_year)
+
     return app
