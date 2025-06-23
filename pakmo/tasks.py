@@ -185,7 +185,7 @@ def process_course_progress_csv(course_id, file_path):
             # Let's assume initial columns like "First name", "Last name", "Department", "Email address" are not activities.
             # A more robust way might be to define a starting point for activity columns or a pattern.
             # For now, a simple heuristic:
-            non_activity_prefixes = ['first name', 'last name', 'department', 'email', 'id', 'user', 'student']
+            non_activity_prefixes = ['first name', 'last name', 'department', 'email', 'id', 'user', 'student', 'name'] # Added 'name'
             activity_columns = []
             activity_name_to_header_map = {} # To map clean activity name to original header
 
