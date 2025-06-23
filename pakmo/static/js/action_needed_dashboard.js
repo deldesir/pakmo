@@ -274,16 +274,30 @@ document.addEventListener('DOMContentLoaded', function() {
                 notes: notes
             };
 
-            const csrfTokenInput = document.querySelector('#contactLogForm input[name="csrf_token"]');
+            const form = document.getElementById('contactLogForm');
+            console.log('Contact log form element:', form); // DEBUG
+            let csrfTokenInput = null;
             let csrfToken = null;
+
+            if (form) {
+                console.log('Contact log form innerHTML:', form.innerHTML); // DEBUG
+                csrfTokenInput = form.querySelector('input[name="csrf_token"]');
+                console.log('CSRF token input found by form.querySelector:', csrfTokenInput); // DEBUG
+            } else {
+                console.error('#contactLogForm not found.');
+                errorDiv.textContent = 'Error: Contact form not found. Please refresh the page.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
             if (csrfTokenInput) {
                 csrfToken = csrfTokenInput.value;
+                console.log('CSRF token value:', csrfToken); // DEBUG
             } else {
-                console.error('CSRF token input field not found in #contactLogForm.');
-                // Optionally, display an error to the user in the modal here
+                console.error('CSRF token input field (input[name="csrf_token"]) not found in #contactLogForm.');
                 errorDiv.textContent = 'Error: CSRF token not found. Please refresh the page.';
                 errorDiv.style.display = 'block';
-                return; // Stop before making the fetch call
+                return;
             }
 
             fetch('/api/v1/contact_logs', {
