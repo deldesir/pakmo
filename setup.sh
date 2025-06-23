@@ -46,29 +46,28 @@ else
     echo "This module is usually included with Python. Please check your Python installation."
     exit 1
 fi
-
-# Check Redis
-echo -n "Checking for Redis server... "
-if check_command redis-cli && redis-cli ping &> /dev/null; then
-    echo "OK (Redis server is running)"
-elif check_command redis-server; then
-    echo "Warning: redis-cli ping failed, but redis-server command exists."
-    echo "Please ensure Redis server is running. You can typically start it with 'redis-server' or 'systemctl start redis'."
-    read -p "Do you want to continue anyway? (y/N): " choice
-    if [[ ! "$choice" =~ ^[Yy]$ ]]; then
-        exit 1
-    fi
-else
-    echo "Failed. Redis server (redis-cli or redis-server) not found or not running."
-    echo "Redis is required for Celery task processing."
-    echo "Installation instructions:"
-    echo "  Linux (Debian/Ubuntu): sudo apt update && sudo apt install redis-server"
-    echo "  macOS (using Homebrew): brew install redis && brew services start redis"
-    echo "  Windows: Refer to official Redis documentation (e.g., WSL or Memurai)."
-    echo "Please install and start Redis, then re-run this script."
-    exit 1
-fi
-echo "Prerequisites check complete."
+# Removed Redis check as Celery is no longer a core dependency.
+# echo -n "Checking for Redis server... "
+# if check_command redis-cli && redis-cli ping &> /dev/null; then
+#     echo "OK (Redis server is running)"
+# elif check_command redis-server; then
+#     echo "Warning: redis-cli ping failed, but redis-server command exists."
+#     echo "Please ensure Redis server is running. You can typically start it with 'redis-server' or 'systemctl start redis'."
+#     read -p "Do you want to continue anyway? (y/N): " choice
+#     if [[ ! "$choice" =~ ^[Yy]$ ]]; then
+#         exit 1
+#     fi
+# else
+#     echo "Failed. Redis server (redis-cli or redis-server) not found or not running."
+#     echo "Redis is required for Celery task processing."
+#     echo "Installation instructions:"
+#     echo "  Linux (Debian/Ubuntu): sudo apt update && sudo apt install redis-server"
+#     echo "  macOS (using Homebrew): brew install redis && brew services start redis"
+#     echo "  Windows: Refer to official Redis documentation (e.g., WSL or Memurai)."
+#     echo "Please install and start Redis, then re-run this script."
+#     exit 1
+# fi
+echo "Prerequisites check complete (Redis check skipped)."
 echo ""
 
 # --- 2. Create Virtual Environment ---
@@ -76,7 +75,9 @@ VENV_DIR="venv"
 echo "Step 2: Creating Python virtual environment..."
 if [ -d "$VENV_DIR" ]; then
     echo "Virtual environment '$VENV_DIR' already exists."
-    read -p "Do you want to remove and recreate it? (y/N): " recreate_venv
+    # read -p "Do you want to remove and recreate it? (y/N): " recreate_venv
+    # Defaulting to yes
+    recreate_venv="y"
     if [[ "$recreate_venv" =~ ^[Yy]$ ]]; then
         echo "Removing existing virtual environment..."
         rm -rf "$VENV_DIR"
@@ -119,7 +120,9 @@ fi
 
 if [ -f "$ENV_FILE" ]; then
     echo ".env file already exists."
-    read -p "Do you want to overwrite it with values from $ENV_EXAMPLE_FILE and interactive prompts? (y/N): " overwrite_env
+    # read -p "Do you want to overwrite it with values from $ENV_EXAMPLE_FILE and interactive prompts? (y/N): " overwrite_env
+    # Defaulting to yes
+    overwrite_env="y"
     if [[ "$overwrite_env" =~ ^[Yy]$ ]]; then
         cp "$ENV_EXAMPLE_FILE" "$ENV_FILE"
         echo ".env file overwritten with example."
@@ -179,7 +182,9 @@ echo "DEBUG set to True."
 # DATABASE_URL
 echo "Database Configuration:"
 echo "The application can use SQLite (default, easy setup) or PostgreSQL."
-read -p "Do you want to use SQLite? (Y/n): " use_sqlite
+# read -p "Do you want to use SQLite? (Y/n): " use_sqlite
+# Defaulting to SQLite
+use_sqlite="Y"
 if [[ "$use_sqlite" =~ ^[Nn]$ ]]; then
     echo "You chose PostgreSQL. Please ensure PostgreSQL is installed and a database/user is created."
     DEFAULT_DB_URL="postgresql://course_user:course_password@localhost:5432/course_db"
@@ -208,12 +213,13 @@ else
     echo "PostgreSQL specific variables (POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB) also commented out."
 fi
 
-# Redis URLs
-DEFAULT_REDIS_URL="redis://localhost:6379/0"
-sed -i.bak "s|^REDIS_URL=.*|REDIS_URL=$DEFAULT_REDIS_URL|" "$ENV_FILE" && rm -f "${ENV_FILE}.bak"
-sed -i.bak "s|^CELERY_BROKER_URL=.*|CELERY_BROKER_URL=$DEFAULT_REDIS_URL|" "$ENV_FILE" && rm -f "${ENV_FILE}.bak"
-sed -i.bak "s|^CELERY_RESULT_BACKEND=.*|CELERY_RESULT_BACKEND=$DEFAULT_REDIS_URL|" "$ENV_FILE" && rm -f "${ENV_FILE}.bak"
-echo "Redis URLs (REDIS_URL, CELERY_BROKER_URL, CELERY_RESULT_BACKEND) set to $DEFAULT_REDIS_URL."
+# Redis URLs - Removed as Celery is no longer a core dependency
+# DEFAULT_REDIS_URL="redis://localhost:6379/0"
+# sed -i.bak "s|^REDIS_URL=.*|REDIS_URL=$DEFAULT_REDIS_URL|" "$ENV_FILE" && rm -f "${ENV_FILE}.bak"
+# sed -i.bak "s|^CELERY_BROKER_URL=.*|CELERY_BROKER_URL=$DEFAULT_REDIS_URL|" "$ENV_FILE" && rm -f "${ENV_FILE}.bak"
+# sed -i.bak "s|^CELERY_RESULT_BACKEND=.*|CELERY_RESULT_BACKEND=$DEFAULT_REDIS_URL|" "$ENV_FILE" && rm -f "${ENV_FILE}.bak"
+# echo "Redis URLs (REDIS_URL, CELERY_BROKER_URL, CELERY_RESULT_BACKEND) set to $DEFAULT_REDIS_URL."
+echo "Redis URL configuration skipped."
 
 echo ".env file configuration complete."
 echo ""
@@ -245,7 +251,7 @@ echo "   flask create-admin <your_email> <first_name> <last_name> <password> --d
 echo "   Example: flask create-admin admin@example.com Admin User securepass123 --department_name=\"Administration\""
 echo "3. Run the Flask application (in one terminal):"
 echo "   flask run --host=0.0.0.0 --port=5000"
-echo "4. Run the Celery worker (in another terminal, after activating venv):"
-echo "   celery -A pakmo.celery_app.celery worker -l info -Q default,notifications"
+# echo "4. Run the Celery worker (in another terminal, after activating venv):"
+# echo "   celery -A pakmo.celery_app.celery worker -l info -Q default,notifications"
 
 exit 0
