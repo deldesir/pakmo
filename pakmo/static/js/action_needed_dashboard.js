@@ -114,40 +114,48 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log("fetchAndDisplayStudents: Students data received:", students);
 
             // Fetch WhatsApp template once before rendering all students
-            let whatsAppTemplateText = "Hi {{student_name}}, checking in on your progress for \"{{course_name}}\". Let me know if you need any help!"; // Default fallback
-            const defaultTemplateNameKey = 'action_needed_whatsapp_default_template_name';
+            let whatsAppTemplateText = "Hi {{student_name}}, checking in on your progress for \"{{course_name}}\". Let me know if you need any help!"; // Ultimate fallback
+            const configuredTemplateKey = 'action_needed_whatsapp_default_template_name';
+            const conventionalTemplateName = 'action_needed_whatsapp'; // Conventional fallback name
 
-            try {
-                const settingResponse = await fetch(`/api/v1/settings/${defaultTemplateNameKey}`);
-                if (settingResponse.ok) {
-                    const settingData = await settingResponse.json();
-                    if (settingData.value) { // settingData.value is the template *name*
-                        const configuredTemplateName = settingData.value;
-                        try {
-                            const templateResponse = await fetch(`/api/v1/message_templates/${configuredTemplateName}`);
-                            if (templateResponse.ok) {
-                                const templateData = await templateResponse.json();
-                                if (templateData.template_text) {
-                                    whatsAppTemplateText = templateData.template_text;
-                                    console.log(`Using configured template '${configuredTemplateName}' for Action Needed dashboard.`);
-                                } else {
-                                    console.warn(`Configured template '${configuredTemplateName}' has no text, using default.`);
+            async function getTemplate() {
+                try { // 1. Try fetching configured template name from settings
+                    const settingResponse = await fetch(`/api/v1/settings/${configuredTemplateKey}`);
+                    if (settingResponse.ok) {
+                        const settingData = await settingResponse.json();
+                        if (settingData.value) { // settingData.value is the template *name*
+                            const nameFromSettings = settingData.value;
+                            try { // 1a. Try fetching template content by name from settings
+                                const templateResponse = await fetch(`/api/v1/message_templates/${nameFromSettings}`);
+                                if (templateResponse.ok) {
+                                    const templateData = await templateResponse.json();
+                                    if (templateData.template_text) {
+                                        console.log(`Using template '${nameFromSettings}' (from settings) for Action Needed.`);
+                                        return templateData.template_text;
+                                    }
                                 }
-                            } else {
-                                console.warn(`Failed to fetch configured template '${configuredTemplateName}' (status: ${templateResponse.status}), using default.`);
-                            }
-                        } catch (templateFetchError) {
-                            console.error(`Error fetching configured template '${configuredTemplateName}':`, templateFetchError, "Using default.");
+                                console.warn(`Failed to fetch content for configured template '${nameFromSettings}', trying conventional name.`);
+                            } catch (e) { console.error(`Error fetching content for '${nameFromSettings}':`, e); }
                         }
-                    } else {
-                        console.log(`No default template configured for '${defaultTemplateNameKey}', using system default message.`);
                     }
-                } else {
-                    console.warn(`Failed to fetch setting for '${defaultTemplateNameKey}' (status: ${settingResponse.status}), using system default message.`);
-                }
-            } catch (settingError) {
-                console.error(`Error fetching setting for '${defaultTemplateNameKey}':`, settingError, "Using system default message.");
+                } catch (e) { console.error(`Error fetching setting '${configuredTemplateKey}':`, e); }
+
+                try { // 2. Fallback: Try fetching template by conventional name
+                    const templateResponse = await fetch(`/api/v1/message_templates/${conventionalTemplateName}`);
+                    if (templateResponse.ok) {
+                        const templateData = await templateResponse.json();
+                        if (templateData.template_text) {
+                            console.log(`Using conventional template '${conventionalTemplateName}' for Action Needed.`);
+                            return templateData.template_text;
+                        }
+                    }
+                } catch (e) { console.error(`Error fetching conventional template '${conventionalTemplateName}':`, e); }
+
+                console.log("Using hardcoded JS default message for Action Needed.");
+                return whatsAppTemplateText; // Return ultimate JS fallback
             }
+
+            whatsAppTemplateText = await getTemplate(); // Get the template text
 
             renderStudents(students, whatsAppTemplateText);
         } catch (error) {
@@ -196,23 +204,44 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
-            let whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="No phone number">WhatsApp</button>`;
-            if (student.phone_number) {
-                const cleanedPhoneNumber = String(student.phone_number).replace(/[^0-9]/g, '');
-                if (cleanedPhoneNumber) {
-                    // Populate template
-                    let message = whatsAppTemplate
-                        .replace(/{{student_name}}/g, escapeHtml(studentFirstName))
-                        .replace(/{{course_name}}/g, escapeHtml(courseName))
-                        .replace(/{{reason_for_action}}/g, escapeHtml(reasonForAction)) // Added reason placeholder
-                        .replace(/{{admin_name}}/g, ''); // Placeholder for admin name if needed, empty for now
+            let contactButtonsHtml = '';
+            const personalPhone = student.phone_number;
+            const profPhone = student.professional_phone_number;
 
-                    const encodedMessage = encodeURIComponent(message);
-                    const whatsappUrl = `https://wa.me/${cleanedPhoneNumber}?text=${encodedMessage}`;
-                    whatsappButtonHtml = `<a href="${whatsappUrl}" class="btn btn-sm btn-success" target="_blank" title="Send WhatsApp to ${escapeHtml(student.full_name)}">WhatsApp</a>`;
-                } else {
-                    whatsappButtonHtml = `<button class="btn btn-sm btn-secondary" disabled title="Invalid phone format">WhatsApp</button>`;
-                }
+            function generateMessage(template, studentName, crsName, reason) {
+                return template
+                    .replace(/{{student_name}}/g, escapeHtml(studentName))
+                    .replace(/{{course_name}}/g, escapeHtml(crsName))
+                    .replace(/{{reason_for_action}}/g, escapeHtml(reason))
+                    .replace(/{{admin_name}}/g, ''); // Admin name placeholder
+            }
+
+            if (personalPhone && profPhone) {
+                const personalMsg = encodeURIComponent(generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction));
+                const profMsg = encodeURIComponent(generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction));
+                contactButtonsHtml = `
+                    <div class="btn-group btn-group-sm me-1" role="group" aria-label="Personal Phone Actions">
+                        <a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${personalMsg}" class="btn btn-success" target="_blank" title="WhatsApp (Personal)"><i class="fab fa-whatsapp"></i> Pers.</a>
+                        <a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-info" title="Call (Personal)"><i class="fas fa-phone"></i> Pers.</a>
+                    </div>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Professional Phone Actions">
+                        <a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${profMsg}" class="btn btn-success" target="_blank" title="WhatsApp (Professional)"><i class="fab fa-whatsapp"></i> Prof.</a>
+                        <a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-info" title="Call (Professional)"><i class="fas fa-phone"></i> Prof.</a>
+                    </div>`;
+            } else if (personalPhone) {
+                const message = encodeURIComponent(generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction));
+                contactButtonsHtml = `
+                    <a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${message}" class="btn btn-sm btn-success me-1" target="_blank" title="WhatsApp"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                    <a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call"><i class="fas fa-phone"></i> Call</a>`;
+            } else if (profPhone) {
+                const message = encodeURIComponent(generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction));
+                contactButtonsHtml = `
+                    <a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${message}" class="btn btn-sm btn-success me-1" target="_blank" title="WhatsApp (Professional)"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                    <a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call (Professional)"><i class="fas fa-phone"></i> Call</a>`;
+            } else {
+                contactButtonsHtml = `
+                    <button class="btn btn-sm btn-secondary me-1" disabled title="No phone for WhatsApp"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+                    <button class="btn btn-sm btn-secondary" disabled title="No phone to Call"><i class="fas fa-phone"></i> Call</button>`;
             }
 
             contentHtml += `
@@ -227,20 +256,19 @@ document.addEventListener('DOMContentLoaded', function() {
                         <strong>Progress:</strong> ${escapeHtml(progress)} <br>
                         <em>Reason for attention: ${escapeHtml(reasonForAction)}</em>
                     </p>
-                    <div class="mt-2">
-                        ${whatsappButtonHtml}
-                        <a href="/dashboard/student/${student.id}" class="btn btn-sm btn-info ms-1">View Details</a>
-                        <button class="btn btn-sm btn-outline-primary log-contact-btn ms-1"
+                    <div class="mt-2 action-buttons-row d-flex flex-wrap align-items-center">
+                        ${contactButtonsHtml}
+                        <a href="/dashboard/student/${student.id}" class="btn btn-sm btn-primary ms-1 my-1" title="View Student Details"><i class="fas fa-user-circle"></i> Details</a>
+                        <button class="btn btn-sm btn-outline-primary log-contact-btn ms-1 my-1"
                                 data-student-id="${student.id}"
                                 data-student-name="${escapeHtml(student.full_name)}"
                                 data-course-id="${courseId || ''}"
                                 data-reason="${escapeHtml(reasonForAction)}">
-                            Log Contact
+                            <i class="fas fa-clipboard-list"></i> Log Contact
                         </button>
-                        <a href="/admin/student/${student.id}/contact_logs" class="btn btn-sm btn-outline-secondary ms-1" title="View Full Contact History">
+                        <a href="/admin/student/${student.id}/contact_logs" class="btn btn-sm btn-outline-secondary ms-1 my-1" title="View Full Contact History">
                             <i class="fas fa-history"></i> View Logs
                         </a>
-                        ${student.phone_number ? `<a href="tel:${escapeHtml(String(student.phone_number).replace(/[^0-9+]/g, ''))}" class="btn btn-sm btn-outline-info ms-1" title="Call ${escapeHtml(student.full_name)}"><i class="fas fa-phone"></i> Call</a>` : ''}
                     </div>
                     ${renderLastContact(student.contact_history)}
                 </div>`;

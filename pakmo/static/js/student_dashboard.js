@@ -19,40 +19,49 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await studentResponse.json();
 
             // Fetch WhatsApp template
-            let whatsAppTemplateText = "Hi {{student_name}}, this is a message regarding your courses. How can we assist you today?"; // Default fallback
-            const defaultTemplateNameKey = 'student_dashboard_whatsapp_default_template_name';
+            let whatsAppTemplateText = "Hi {{student_name}}, this is a message regarding your courses. How can we assist you today?"; // Ultimate fallback
+            const configuredTemplateKey = 'student_dashboard_whatsapp_default_template_name';
+            const conventionalTemplateName = 'student_dashboard_whatsapp'; // Conventional fallback name
 
-            try {
-                const settingResponse = await fetch(`/api/v1/settings/${defaultTemplateNameKey}`);
-                if (settingResponse.ok) {
-                    const settingData = await settingResponse.json();
-                    if (settingData.value) { // settingData.value is the template *name*
-                        const configuredTemplateName = settingData.value;
-                        try {
-                            const templateResponse = await fetch(`/api/v1/message_templates/${configuredTemplateName}`);
-                            if (templateResponse.ok) {
-                                const templateData = await templateResponse.json();
-                                if (templateData.template_text) {
-                                    whatsAppTemplateText = templateData.template_text;
-                                    console.log(`Using configured template '${configuredTemplateName}' for Student Dashboard.`);
-                                } else {
-                                    console.warn(`Configured template '${configuredTemplateName}' has no text, using default.`);
+            async function getTemplate() {
+                try { // 1. Try fetching configured template name from settings
+                    const settingResponse = await fetch(`/api/v1/settings/${configuredTemplateKey}`);
+                    if (settingResponse.ok) {
+                        const settingData = await settingResponse.json();
+                        if (settingData.value) { // settingData.value is the template *name*
+                            const nameFromSettings = settingData.value;
+                            try { // 1a. Try fetching template content by name from settings
+                                const templateResponse = await fetch(`/api/v1/message_templates/${nameFromSettings}`);
+                                if (templateResponse.ok) {
+                                    const templateData = await templateResponse.json();
+                                    if (templateData.template_text) {
+                                        console.log(`Using template '${nameFromSettings}' (from settings) for Student Dashboard.`);
+                                        return templateData.template_text;
+                                    }
                                 }
-                            } else {
-                                console.warn(`Failed to fetch configured template '${configuredTemplateName}' (status: ${templateResponse.status}), using default.`);
-                            }
-                        } catch (templateFetchError) {
-                            console.error(`Error fetching configured template '${configuredTemplateName}':`, templateFetchError, "Using default.");
+                                console.warn(`Failed to fetch content for configured template '${nameFromSettings}', trying conventional name.`);
+                            } catch (e) { console.error(`Error fetching content for '${nameFromSettings}':`, e); }
                         }
-                    } else {
-                        console.log(`No default template configured for '${defaultTemplateNameKey}', using system default message.`);
                     }
-                } else {
-                    console.warn(`Failed to fetch setting for '${defaultTemplateNameKey}' (status: ${settingResponse.status}), using system default message.`);
-                }
-            } catch (settingError) {
-                console.error(`Error fetching setting for '${defaultTemplateNameKey}':`, settingError, "Using system default message.");
+                } catch (e) { console.error(`Error fetching setting '${configuredTemplateKey}':`, e); }
+
+                try { // 2. Fallback: Try fetching template by conventional name
+                    const templateResponse = await fetch(`/api/v1/message_templates/${conventionalTemplateName}`);
+                    if (templateResponse.ok) {
+                        const templateData = await templateResponse.json();
+                        if (templateData.template_text) {
+                            console.log(`Using conventional template '${conventionalTemplateName}' for Student Dashboard.`);
+                            return templateData.template_text;
+                        }
+                    }
+                } catch (e) { console.error(`Error fetching conventional template '${conventionalTemplateName}':`, e); }
+
+                console.log("Using hardcoded JS default message for Student Dashboard.");
+                return whatsAppTemplateText; // Return ultimate JS fallback
             }
+
+            whatsAppTemplateText = await getTemplate(); // Get the template text
+
 
             // Populate Student Info
             const emailSpan = document.getElementById('studentEmail')?.querySelector('span');
@@ -61,68 +70,57 @@ document.addEventListener('DOMContentLoaded', function() {
             const deptSpan = document.getElementById('studentDepartment')?.querySelector('span');
             if (deptSpan) deptSpan.textContent = data.department || 'N/A';
 
+            // The main phone number display might show personal, or a generic label if multiple.
+            // For this dashboard, we'll primarily use the dedicated buttons for actions.
             const phoneSpan = document.getElementById('studentPhone')?.querySelector('span');
-            const currentPhoneNumber = data.phone_number || studentPhoneNumberGlobal;
-            if (phoneSpan) phoneSpan.textContent = currentPhoneNumber || 'N/A';
-
-            // Setup WhatsApp Button & Call Button
-            const whatsappBtn = document.getElementById('whatsappContactBtn');
-            const callBtn = document.getElementById('callContactBtn');
-
-            if (currentPhoneNumber) {
-                const cleanedPhoneNumberForTel = String(currentPhoneNumber).replace(/[^0-9+]/g, ''); // Allow + for tel:
-                const cleanedPhoneNumberForWhatsApp = String(currentPhoneNumber).replace(/[^0-9]/g, ''); // WhatsApp stricter
-
-                if (callBtn) {
-                    if (cleanedPhoneNumberForTel) {
-                        callBtn.href = `tel:${cleanedPhoneNumberForTel}`;
-                        callBtn.style.display = 'inline-block';
-                    } else {
-                        callBtn.textContent = 'Invalid Phone for Call';
-                        callBtn.classList.remove('btn-info');
-                        callBtn.classList.add('btn-secondary');
-                        callBtn.style.display = 'inline-block';
-                        callBtn.href = '#';
-                        callBtn.onclick = (e) => e.preventDefault();
-                    }
-                }
-
-                if (whatsappBtn) {
-                    if (cleanedPhoneNumberForWhatsApp) {
-                        let message = whatsAppTemplateText
-                            .replace(/{{student_name}}/g, studentFirstName)
-                            .replace(/{{course_name}}/g, '')
-                            .replace(/{{admin_name}}/g, '');
-                        const encodedMessage = encodeURIComponent(message);
-                        whatsappBtn.href = `https://wa.me/${cleanedPhoneNumberForWhatsApp}?text=${encodedMessage}`;
-                        whatsappBtn.style.display = 'inline-block';
-                    } else {
-                        whatsappBtn.textContent = 'Invalid Phone for WhatsApp';
-                        whatsappBtn.classList.remove('btn-success');
-                        whatsappBtn.classList.add('btn-secondary');
-                        whatsappBtn.style.display = 'inline-block';
-                        whatsappBtn.href = '#';
-                        whatsappBtn.onclick = (e) => e.preventDefault();
-                    }
-                }
-            } else { // No phone number at all
-                if (callBtn) {
-                    callBtn.textContent = 'No Phone Available';
-                    callBtn.classList.remove('btn-info');
-                    callBtn.classList.add('btn-secondary');
-                    callBtn.style.display = 'inline-block';
-                    callBtn.href = '#';
-                    callBtn.onclick = (e) => e.preventDefault();
-                }
-                if (whatsappBtn) {
-                    whatsappBtn.textContent = 'No Phone Available';
-                    whatsappBtn.classList.remove('btn-success');
-                    whatsappBtn.classList.add('btn-secondary');
-                    whatsappBtn.style.display = 'inline-block';
-                    whatsappBtn.href = '#';
-                    whatsappBtn.onclick = (e) => e.preventDefault();
-                }
+            if (phoneSpan) {
+                if (data.phone_number) phoneSpan.textContent = data.phone_number;
+                else if (data.professional_phone_number) phoneSpan.textContent = data.professional_phone_number + " (Prof.)";
+                else phoneSpan.textContent = 'N/A';
             }
+
+            // Contact Action Buttons Setup
+            const personalPhone = data.phone_number;
+            const profPhone = data.professional_phone_number;
+
+            const personalActionsDiv = document.getElementById('personalContactActions');
+            const professionalActionsDiv = document.getElementById('professionalContactActions');
+            const noContactActionsDiv = document.getElementById('noContactActionsAvailable');
+
+            let hasAnyContactOption = false;
+
+            if (personalPhone) {
+                document.getElementById('personalPhoneNumberDisplay').textContent = personalPhone;
+                const callPersonalBtn = document.getElementById('callPersonalBtn');
+                const whatsappPersonalBtn = document.getElementById('whatsappPersonalBtn');
+
+                callPersonalBtn.href = `tel:${String(personalPhone).replace(/[^0-9+]/g, '')}`;
+
+                let message = whatsAppTemplateText.replace(/{{student_name}}/g, studentFirstName).replace(/{{course_name}}/g, '').replace(/{{admin_name}}/g, '');
+                whatsappPersonalBtn.href = `https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(message)}`;
+
+                if(personalActionsDiv) personalActionsDiv.style.display = 'block';
+                hasAnyContactOption = true;
+            }
+
+            if (profPhone) {
+                document.getElementById('professionalPhoneNumberDisplay').textContent = profPhone;
+                const callProfBtn = document.getElementById('callProfBtn');
+                const whatsappProfBtn = document.getElementById('whatsappProfBtn');
+
+                callProfBtn.href = `tel:${String(profPhone).replace(/[^0-9+]/g, '')}`;
+
+                let message = whatsAppTemplateText.replace(/{{student_name}}/g, studentFirstName).replace(/{{course_name}}/g, '').replace(/{{admin_name}}/g, '');
+                whatsappProfBtn.href = `https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(message)}`;
+
+                if(professionalActionsDiv) professionalActionsDiv.style.display = 'block';
+                hasAnyContactOption = true;
+            }
+
+            if (!hasAnyContactOption && noContactActionsDiv) {
+                noContactActionsDiv.style.display = 'block';
+            }
+
 
             // Render Enrollments
             const enrollmentsContainer = document.getElementById('enrollmentsContainer');
