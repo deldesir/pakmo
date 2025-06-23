@@ -70,8 +70,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const deptSpan = document.getElementById('studentDepartment')?.querySelector('span');
             if (deptSpan) deptSpan.textContent = data.department || 'N/A';
 
-            // The main phone number display might show personal, or a generic label if multiple.
-            // For this dashboard, we'll primarily use the dedicated buttons for actions.
+            // Generic phone display (can be removed if per-number display is enough)
             const phoneSpan = document.getElementById('studentPhone')?.querySelector('span');
             if (phoneSpan) {
                 if (data.phone_number) phoneSpan.textContent = data.phone_number;
@@ -83,44 +82,70 @@ document.addEventListener('DOMContentLoaded', function() {
             const personalPhone = data.phone_number;
             const profPhone = data.professional_phone_number;
 
-            const personalActionsDiv = document.getElementById('personalContactActions');
-            const professionalActionsDiv = document.getElementById('professionalContactActions');
-            const noContactActionsDiv = document.getElementById('noContactActionsAvailable');
+            const callActionsContainer = document.getElementById('callActionsContainer');
+            const whatsappActionsContainer = document.getElementById('whatsappActionsContainer');
+            const noContactMessageDiv = document.getElementById('noContactNumbersMessage');
 
-            let hasAnyContactOption = false;
+            const personalPhoneInfoDiv = document.getElementById('personalPhoneNumberInfo');
+            const personalPhoneNumberText = document.getElementById('personalPhoneNumberText');
+            const profPhoneNumberInfoDiv = document.getElementById('professionalPhoneNumberInfo');
+            const professionalPhoneNumberText = document.getElementById('professionalPhoneNumberText');
 
-            if (personalPhone) {
-                document.getElementById('personalPhoneNumberDisplay').textContent = personalPhone;
-                const callPersonalBtn = document.getElementById('callPersonalBtn');
-                const whatsappPersonalBtn = document.getElementById('whatsappPersonalBtn');
+            let hasAnyPhoneNumber = false;
 
-                callPersonalBtn.href = `tel:${String(personalPhone).replace(/[^0-9+]/g, '')}`;
-
-                let message = whatsAppTemplateText.replace(/{{student_name}}/g, studentFirstName).replace(/{{course_name}}/g, '').replace(/{{admin_name}}/g, '');
-                whatsappPersonalBtn.href = `https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(message)}`;
-
-                if(personalActionsDiv) personalActionsDiv.style.display = 'block';
-                hasAnyContactOption = true;
+            if(personalPhoneInfoDiv && personalPhoneNumberText && personalPhone){
+                personalPhoneNumberText.textContent = personalPhone;
+                personalPhoneInfoDiv.style.display = 'block';
+                hasAnyPhoneNumber = true;
+            }
+            if(profPhoneNumberInfoDiv && professionalPhoneNumberText && profPhone){
+                professionalPhoneNumberText.textContent = profPhone;
+                profPhoneNumberInfoDiv.style.display = 'block';
+                hasAnyPhoneNumber = true;
             }
 
-            if (profPhone) {
-                document.getElementById('professionalPhoneNumberDisplay').textContent = profPhone;
-                const callProfBtn = document.getElementById('callProfBtn');
-                const whatsappProfBtn = document.getElementById('whatsappProfBtn');
 
-                callProfBtn.href = `tel:${String(profPhone).replace(/[^0-9+]/g, '')}`;
-
-                let message = whatsAppTemplateText.replace(/{{student_name}}/g, studentFirstName).replace(/{{course_name}}/g, '').replace(/{{admin_name}}/g, '');
-                whatsappProfBtn.href = `https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(message)}`;
-
-                if(professionalActionsDiv) professionalActionsDiv.style.display = 'block';
-                hasAnyContactOption = true;
+            function generateActionMessage() {
+                return whatsAppTemplateText
+                    .replace(/{{student_name}}/g, studentFirstName)
+                    .replace(/{{course_name}}/g, '') // No specific course context for this page's general contact
+                    .replace(/{{admin_name}}/g, '');
             }
+            const baseMessageEncoded = encodeURIComponent(generateActionMessage());
 
-            if (!hasAnyContactOption && noContactActionsDiv) {
-                noContactActionsDiv.style.display = 'block';
+            if (personalPhone && profPhone) {
+                callActionsContainer.innerHTML = `
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-info dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-phone"></i> Call Student
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}">Personal: ${personalPhone}</a></li>
+                            <li><a class="dropdown-item" href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}">Professional: ${profPhone}</a></li>
+                        </ul>
+                    </div>`;
+                whatsappActionsContainer.innerHTML = `
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fab fa-whatsapp"></i> WhatsApp
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" target="_blank">Personal: ${personalPhone}</a></li>
+                            <li><a class="dropdown-item" href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" target="_blank">Professional: ${profPhone}</a></li>
+                        </ul>
+                    </div>`;
+            } else if (personalPhone) {
+                callActionsContainer.innerHTML = `<a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info"><i class="fas fa-phone"></i> Call Personal</a>`;
+                whatsappActionsContainer.innerHTML = `<a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" class="btn btn-sm btn-success" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp Personal</a>`;
+            } else if (profPhone) {
+                callActionsContainer.innerHTML = `<a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info"><i class="fas fa-phone"></i> Call Professional</a>`;
+                whatsappActionsContainer.innerHTML = `<a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${baseMessageEncoded}" class="btn btn-sm btn-success" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp Professional</a>`;
+            } else {
+                if (noContactMessageDiv) noContactMessageDiv.style.display = 'block';
+                // Clear any button containers if necessary, or hide them
+                callActionsContainer.innerHTML = '';
+                whatsappActionsContainer.innerHTML = '';
             }
-
 
             // Render Enrollments
             const enrollmentsContainer = document.getElementById('enrollmentsContainer');
