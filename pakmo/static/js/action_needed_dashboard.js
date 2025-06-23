@@ -47,22 +47,22 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error("renderTemplate: data is not an object. Template:", templateString, "Data:", data);
             return templateString; // Or throw an error, or return templateString as is
         }
-        console.log(`%c[renderTemplate] Processing template:`, "color: green;", templateString, "With data:", JSON.parse(JSON.stringify(data)));
+        // console.log(`%c[renderTemplate] Processing template:`, "color: green;", templateString, "With data:", JSON.parse(JSON.stringify(data))); // Debug log
 
         return templateString.replace(/\{\{(.*?)\}\}/g, (match, path) => {
             const trimmedPath = path.trim();
-            console.log(`%c[renderTemplate] Attempting to resolve placeholder: {{${trimmedPath}}}`, "color: purple;");
+            // console.log(`%c[renderTemplate] Attempting to resolve placeholder: {{${trimmedPath}}}`, "color: purple;"); // Debug log
             const keys = trimmedPath.split('.');
             let currentValue = data;
             let found = true;
 
             for (let i = 0; i < keys.length; i++) {
                 const key = keys[i];
-                console.log(`%c[renderTemplate]   - Traversing key: '${key}', current object segment:`, "color: gray;", currentValue);
+                // console.log(`%c[renderTemplate]   - Traversing key: '${key}', current object segment:`, "color: gray;", currentValue); // Debug log
                 if (currentValue && typeof currentValue === 'object' && key in currentValue) {
                     currentValue = currentValue[key];
                 } else {
-                    console.warn(`%c[renderTemplate]   - Key '${key}' not found in segment. Path: {{${trimmedPath}}}. Segment:`, "color: orange;", currentValue);
+                    // console.warn(`%c[renderTemplate]   - Key '${key}' not found in segment. Path: {{${trimmedPath}}}. Segment:`, "color: orange;", currentValue); // Debug log
                     found = false;
                     break;
                 }
@@ -70,10 +70,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (found) {
                 const finalValue = (currentValue === null || currentValue === undefined) ? "" : String(currentValue);
-                console.log(`%c[renderTemplate] Resolved "{{${trimmedPath}}}" to: "${finalValue}"`, "color: green;");
+                // console.log(`%c[renderTemplate] Resolved "{{${trimmedPath}}}" to: "${finalValue}"`, "color: green;"); // Debug log
                 return finalValue;
             } else {
-                console.warn(`%c[renderTemplate] Failed to resolve "{{${trimmedPath}}}". Returning empty string.`, "color: red;");
+                // console.warn(`%c[renderTemplate] Failed to resolve "{{${trimmedPath}}}". Returning empty string.`, "color: red;"); // Debug log
                 return ""; // Replace with empty string if path is invalid
             }
         });
@@ -397,7 +397,7 @@ document.addEventListener('DOMContentLoaded', function() {
             contactModal.show();
         } else if (targetButton.classList.contains('open-whatsapp-modal-btn')) {
             const studentId = targetButton.dataset.studentId;
-            console.log("WhatsApp Modal Button Clicked. Student ID:", studentId); // New early log
+            // console.log("WhatsApp Modal Button Clicked. Student ID:", studentId); // Debug log
 
             const studentItemDiv = document.getElementById(`student-item-${studentId}`);
             if (!studentItemDiv) {
@@ -429,7 +429,7 @@ document.addEventListener('DOMContentLoaded', function() {
             whatsappModalStudentName.textContent = currentModalStudentData.full_name || 'Student';
             whatsappModalStudentIdInput.value = currentModalStudentData.id;
 
-            console.log("%c[MODAL DATA] currentModalStudentData:", "color: blue; font-weight: bold;", JSON.parse(JSON.stringify(currentModalStudentData))); // This was re-enabled in step 1
+            // console.log("%c[MODAL DATA] currentModalStudentData:", "color: blue; font-weight: bold;", JSON.parse(JSON.stringify(currentModalStudentData))); // Debug log
 
             // Define reason categories and their conditions/template names
             // The templateName here is the *convention-based* fallback.
@@ -476,7 +476,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 conventionTemplateName: "action_needed_general_checkin", // Fallback if site setting not used
                 isGeneralCheckin: true // Flag for special handling
             });
-            console.log("[Debug] applicableReasonsRaw (after initial condition filter & adding general):", JSON.parse(JSON.stringify(applicableReasonsRaw)));
+            // console.log("[Debug] applicableReasonsRaw (after initial condition filter & adding general):", JSON.parse(JSON.stringify(applicableReasonsRaw))); // Debug log
 
             // Asynchronously determine the actual template name for each applicable reason
             // by checking site settings first, then falling back to convention.
@@ -491,7 +491,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     siteSettingKey = `template_name_for_${reason.key}`;
                 }
 
-                console.log(`[Debug] Processing reason: Key='${reason.key}', Display='${reason.displayText}', SiteSettingKey='${siteSettingKey}', ConventionTemplate='${reason.conventionTemplateName}'`);
+                // console.log(`[Debug] Processing reason: Key='${reason.key}', Display='${reason.displayText}', SiteSettingKey='${siteSettingKey}', ConventionTemplate='${reason.conventionTemplateName}'`); // Debug log
 
                 try {
                     const settingResponse = await fetch(`/api/v1/settings/${siteSettingKey}`);
@@ -513,7 +513,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
 
             const applicableReasons = await Promise.all(applicableReasonsPromises);
-            console.log("[Debug] applicableReasons (after site setting lookup):", JSON.parse(JSON.stringify(applicableReasons)));
+            // console.log("[Debug] applicableReasons (after site setting lookup):", JSON.parse(JSON.stringify(applicableReasons))); // Debug log
 
             // Remove duplicates based on finalTemplateName, preferring more specific reasons if displayText differs
             // but keeping the most specific displayText if template names end up being the same.
@@ -538,7 +538,7 @@ document.addEventListener('DOMContentLoaded', function() {
              if (uniqueReasons.length === 0 && applicableReasons.find(r => r.isGeneralCheckin)) {
                 uniqueReasons.push(applicableReasons.find(r => r.isGeneralCheckin));
             }
-            console.log("[Debug] uniqueReasons (before populating dropdown):", JSON.parse(JSON.stringify(uniqueReasons)));
+            // console.log("[Debug] uniqueReasons (before populating dropdown):", JSON.parse(JSON.stringify(uniqueReasons))); // Debug log
 
 
             whatsappReasonSelect.innerHTML = ''; // Clear existing options
