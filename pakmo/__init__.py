@@ -4,6 +4,7 @@ from flask_migrate import Migrate
 from flask_login import LoginManager, current_user
 from flask_babel import Babel
 from flask_bootstrap import Bootstrap5 # Import Bootstrap
+from flask_wtf.csrf import CSRFProtect # Import CSRFProtect
 from config import Config
 # Removed Celery imports: from .celery_app import celery, make_celery
 
@@ -12,6 +13,7 @@ migrate = Migrate()
 login_manager = LoginManager()
 babel = Babel()
 bootstrap = Bootstrap5() # Initialize Bootstrap object
+csrf = CSRFProtect() # Create CSRFProtect instance
 
 def get_locale():
     if hasattr(g, 'user') and g.user and hasattr(g.user, 'locale') and g.user.locale:
@@ -52,6 +54,7 @@ def create_app(config_class=Config):
 
     babel.init_app(app, locale_selector=get_locale) # Removed JIT_domain=False
     bootstrap.init_app(app) # Initialize Bootstrap with the app
+    csrf.init_app(app) # Initialize CSRFProtect with the app
 
     # Updated LANGUAGES to be a dictionary for display names, and ensure 'ht' is present.
     # The get_locale function will use the keys of this dictionary.
