@@ -83,3 +83,21 @@ class EditContactLogForm(FlaskForm):
     reason = StringField(_l('Reason for Contact'), validators=[Optional(), Length(max=255)])
     notes = TextAreaField(_l('Notes'), validators=[Optional(), Length(max=2000)]) # Max length example
     submit = SubmitField(_l('Save Changes to Log'))
+
+class MessageTemplateForm(FlaskForm):
+    name = StringField(_l('Template Name'),
+                       validators=[DataRequired(), Length(min=3, max=100)],
+                       description=_l("A unique name for the template, e.g., 'action_needed_whatsapp' or 'welcome_email'. Use underscores for spaces."))
+    template_text = TextAreaField(_l('Template Content'),
+                                  validators=[DataRequired()],
+                                  description=_l("The actual message. Use placeholders like {{student_name}}, {{course_name}}, {{admin_name}} where appropriate. These will be replaced with actual values when the message is generated."))
+    description = TextAreaField(_l('Description (Optional)'),
+                                validators=[Optional(), Length(max=500)],
+                                description=_l("A brief explanation of when or where this template is intended to be used."))
+    submit = SubmitField(_l('Save Template'))
+
+    # Add custom validator for name uniqueness if creating new, or if name changed during edit
+    # For now, relying on db unique constraint. If fine-grained form error needed, implement:
+    # def validate_name(self, name):
+    #     # Logic to check if name exists, considering if it's an edit of the same item
+    #     pass

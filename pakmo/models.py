@@ -172,3 +172,15 @@ class ContactLog(db.Model):
 
     def __repr__(self):
         return f'<ContactLog {self.id} for student {self.student_id} on {self.contact_date}>'
+
+class MessageTemplate(db.Model):
+    __tablename__ = 'message_template'
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), unique=True, nullable=False, index=True) # e.g., "action_needed_whatsapp"
+    template_text = Column(db.Text, nullable=False) # Using db.Text for potentially longer templates
+    description = Column(db.Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<MessageTemplate {self.name}>'

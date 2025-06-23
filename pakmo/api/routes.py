@@ -1,6 +1,6 @@
 from flask import jsonify, request, current_app
 from . import api_bp
-from pakmo.models import User, Enrollment, Course, Department, CourseActivity, ActivityCompletion, ContactLog # Added ContactLog
+from pakmo.models import User, Enrollment, Course, Department, CourseActivity, ActivityCompletion, ContactLog, MessageTemplate # Added ContactLog and MessageTemplate
 from pakmo.utils.query_helpers import get_students_with_activity_gap, get_students_by_progress, get_completed_students
 from flask_login import login_required, current_user
 from pakmo import db
@@ -560,6 +560,23 @@ def get_departments_performance_summary():
         })
 
     return jsonify([serialize_department_performance_data(item) for item in summary_data])
+
+
+@api_bp.route('/message_templates/<string:template_name>', methods=['GET'])
+@login_required # Or broader access if templates are public, but likely admin/staff use
+def get_message_template_by_name(template_name):
+    """
+    Fetches a message template by its unique name.
+    """
+    template = MessageTemplate.query.filter_by(name=template_name).first()
+    if not template:
+        return jsonify({'error': 'Not Found', 'message': f'Message template "{template_name}" not found.'}), 404
+
+    return jsonify({
+        'name': template.name,
+        'template_text': template.template_text,
+        'description': template.description
+    })
 
 
 @api_bp.route('/contact_logs', methods=['POST'])

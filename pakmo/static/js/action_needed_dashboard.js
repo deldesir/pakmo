@@ -88,46 +88,55 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // --- Main Data Fetching and Rendering ---
-    function fetchAndDisplayStudents() {
+    async function fetchAndDisplayStudents() { // Made async to await template fetching
         console.log("fetchAndDisplayStudents: Called");
         studentsContainer.innerHTML = `<p class="text-center"><em>${escapeHtml('Loading students...')}</em></p>`;
 
         const params = new URLSearchParams();
-        // Restore filter parameter collection
         if (courseFilter.value) params.append('course_id', courseFilter.value);
         if (departmentFilter.value) params.append('department_id', departmentFilter.value);
         if (statusFilter.value) params.append('status', statusFilter.value);
         if (minActivityGapFilter.value) params.append('min_activity_gap', minActivityGapFilter.value);
         if (progressMinFilter.value) params.append('progress_min', progressMinFilter.value);
         if (progressMaxFilter.value) params.append('progress_max', progressMaxFilter.value);
-
-        // Ensure sort parameters are always sent
         params.append('sort_by', sortByFilter.value || 'last_name');
         params.append('sort_order', sortOrderFilter.value || 'asc');
 
         console.log("fetchAndDisplayStudents: Fetching /api/v1/students with params:", params.toString());
-        fetch(`/api/v1/students?${params.toString()}`)
-            .then(response => {
-                console.log("fetchAndDisplayStudents: API response status:", response.status);
-                if (!response.ok) {
-                    console.error("fetchAndDisplayStudents: API response not OK:", response);
-                    throw new Error(`HTTP error! status: ${response.status} for students`);
+        try {
+            const studentResponse = await fetch(`/api/v1/students?${params.toString()}`);
+            console.log("fetchAndDisplayStudents: API response status:", studentResponse.status);
+            if (!studentResponse.ok) {
+                console.error("fetchAndDisplayStudents: API response not OK:", studentResponse);
+                throw new Error(`HTTP error! status: ${studentResponse.status} for students`);
+            }
+            const students = await studentResponse.json();
+            console.log("fetchAndDisplayStudents: Students data received:", students);
+
+            // Fetch WhatsApp template once before rendering all students
+            let whatsAppTemplateText = "Hi {{student_name}}, checking in on your progress for \"{{course_name}}\". Let me know if you need any help!"; // Default fallback
+            try {
+                const templateResponse = await fetch('/api/v1/message_templates/action_needed_whatsapp');
+                if (templateResponse.ok) {
+                    const templateData = await templateResponse.json();
+                    if (templateData.template_text) {
+                        whatsAppTemplateText = templateData.template_text;
+                    }
+                } else {
+                    console.warn("Failed to fetch 'action_needed_whatsapp' template, using default.");
                 }
-                return response.json();
-            })
-            .then(students => {
-                console.log("fetchAndDisplayStudents: Students data received:", students);
-                renderStudents(students); // Restore full rendering
-            })
-            .catch(error => {
-                console.error('Error fetching or processing students:', error);
-                // Keep the more specific error message for the user for now.
-                // The console log above will have the detailed error object.
-                studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml('Could not load student data: ' + error.message)}</p>`;
-            });
+            } catch (templateError) {
+                console.error("Error fetching WhatsApp template:", templateError, "Using default.");
+            }
+
+            renderStudents(students, whatsAppTemplateText);
+        } catch (error) {
+            console.error('Error fetching or processing students:', error);
+            studentsContainer.innerHTML = `<p class="alert alert-danger">${escapeHtml('Could not load student data: ' + error.message)}</p>`;
+        }
     }
 
-    function renderStudents(students) {
+    function renderStudents(students, whatsAppTemplate) { // Added whatsAppTemplate parameter
         if (!students || students.length === 0) {
             studentsContainer.innerHTML = `<p class="text-center">${escapeHtml('No students match the current criteria.')}</p>`;
             return;
@@ -171,7 +180,13 @@ document.addEventListener('DOMContentLoaded', function() {
             if (student.phone_number) {
                 const cleanedPhoneNumber = String(student.phone_number).replace(/[^0-9]/g, '');
                 if (cleanedPhoneNumber) {
-                    const message = `Hi ${escapeHtml(studentFirstName)}, checking in on your progress for "${escapeHtml(courseName)}". Let me know if you need any help!`;
+                    // Populate template
+                    let message = whatsAppTemplate
+                        .replace(/{{student_name}}/g, escapeHtml(studentFirstName))
+                        .replace(/{{course_name}}/g, escapeHtml(courseName))
+                        .replace(/{{reason_for_action}}/g, escapeHtml(reasonForAction)) // Added reason placeholder
+                        .replace(/{{admin_name}}/g, ''); // Placeholder for admin name if needed, empty for now
+
                     const encodedMessage = encodeURIComponent(message);
                     const whatsappUrl = `https://wa.me/${cleanedPhoneNumber}?text=${encodedMessage}`;
                     whatsappButtonHtml = `<a href="${whatsappUrl}" class="btn btn-sm btn-success" target="_blank" title="Send WhatsApp to ${escapeHtml(student.full_name)}">WhatsApp</a>`;

@@ -8,9 +8,9 @@ from ..models import User, Course, CourseActivity, Enrollment, ActivityCompletio
 from .. import db # Import db for database operations
 from . import bp
 from flask_babel import _
-from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm, EditContactLogForm # Added EditUserForm and EditContactLogForm
+from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm, EditContactLogForm, MessageTemplateForm
 from ..tasks import process_course_progress_csv
-from ..models import Department # Required for populating department choices
+from ..models import Department, MessageTemplate # Required for populating department choices
 from sqlalchemy import func # For database functions like COUNT
 from datetime import datetime, timedelta # For date calculations
 from werkzeug.security import generate_password_hash # For hashing new user passwords
@@ -305,3 +305,98 @@ def delete_contact_log(log_id):
         current_app.logger.error(f"Error deleting contact log {log_entry.id}: {e}")
         flash(_('Error deleting contact log: %(error)s', error=str(e)), 'danger')
     return redirect(url_for('admin.student_contact_logs', student_id=student_id))
+
+# Message Template Management
+@bp.route('/message_templates')
+@login_required
+@admin_required
+def list_message_templates():
+    templates = MessageTemplate.query.order_by(MessageTemplate.name).all()
+    return render_template('admin/message_templates.html',
+                           title=_('Manage Message Templates'),
+                           templates=templates,
+                           current_app=current_app)
+
+@bp.route('/message_templates/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_message_template():
+    form = MessageTemplateForm()
+    if form.validate_on_submit():
+        # Check for name uniqueness before attempting to add
+        existing_template = MessageTemplate.query.filter_by(name=form.name.data.strip()).first()
+        if existing_template:
+            flash(_('A template with this name already exists. Please choose a different name.'), 'danger')
+        else:
+            new_template = MessageTemplate(
+                name=form.name.data.strip(),
+                template_text=form.template_text.data, # .strip() might be too aggressive for templates
+                description=form.description.data.strip() if form.description.data else None
+            )
+            try:
+                db.session.add(new_template)
+                db.session.commit()
+                flash(_('Message template "%(name)s" has been added successfully.', name=new_template.name), 'success')
+                return redirect(url_for('admin.list_message_templates'))
+            except Exception as e:
+                db.session.rollback()
+                current_app.logger.error(f"Error adding message template {form.name.data}: {e}")
+                flash(_('Error adding message template: %(error)s', error=str(e)), 'danger')
+    return render_template('admin/message_template_form.html',
+                           title=_('Add New Message Template'),
+                           form=form,
+                           form_action_url=url_for('admin.add_message_template'),
+                           current_app=current_app)
+
+@bp.route('/message_templates/<int:template_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_message_template(template_id):
+    template = MessageTemplate.query.get_or_404(template_id)
+    form = MessageTemplateForm(obj=template) # Pre-populate form
+
+    if form.validate_on_submit():
+        # Check if name is being changed and if new name conflicts
+        new_name = form.name.data.strip()
+        if new_name != template.name:
+            existing_template = MessageTemplate.query.filter(MessageTemplate.name == new_name, MessageTemplate.id != template.id).first()
+            if existing_template:
+                flash(_('Another template with this name already exists. Please choose a different name.'), 'danger')
+                return render_template('admin/message_template_form.html',
+                                   title=_('Edit Message Template'),
+                                   form=form,
+                                   form_action_url=url_for('admin.edit_message_template', template_id=template.id),
+                                   current_app=current_app)
+
+        template.name = new_name
+        template.template_text = form.template_text.data
+        template.description = form.description.data.strip() if form.description.data else None
+        try:
+            db.session.commit()
+            flash(_('Message template "%(name)s" has been updated successfully.', name=template.name), 'success')
+            return redirect(url_for('admin.list_message_templates'))
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.error(f"Error updating message template {template.name}: {e}")
+            flash(_('Error updating message template: %(error)s', error=str(e)), 'danger')
+
+    return render_template('admin/message_template_form.html',
+                           title=_('Edit Message Template'),
+                           form=form,
+                           form_action_url=url_for('admin.edit_message_template', template_id=template.id),
+                           current_app=current_app)
+
+@bp.route('/message_templates/<int:template_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_message_template(template_id):
+    template = MessageTemplate.query.get_or_404(template_id)
+    try:
+        db.session.delete(template)
+        db.session.commit()
+        flash(_('Message template "%(name)s" has been deleted successfully.', name=template.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Error deleting message template {template.name}: {e}")
+        flash(_('Error deleting message template: %(error)s', error=str(e)), 'danger')
+    return redirect(url_for('admin.list_message_templates'))
