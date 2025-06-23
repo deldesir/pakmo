@@ -1,17 +1,88 @@
 {% extends "base.html" %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ _('Admin Panel') }}{% endblock %}
 
 {% block content %}
-<div class="container">
-    <h1>{{ _('Admin Dashboard') }}</h1>
-    <p>{{ _('Welcome to the admin area.') }}</p>
-    <p>{{ _('From here you can manage various aspects of the application.') }}</p>
-    <ul class="list-group">
-        <li class="list-group-item"><a href="{{ url_for('admin.list_users') }}">{{ _('Manage Users') }}</a></li>
-        <li class="list-group-item"><a href="{{ url_for('admin.list_courses') }}">{{ _('Manage Courses') }}</a></li>
-        <li class="list-group-item"><a href="{{ url_for('admin.import_course_progress') }}">{{ _('Import Course Progress from CSV') }}</a></li>
-        {# Add other admin links here as needed #}
-    </ul>
+<div class="container-fluid"> {# Use container-fluid for potentially wider admin content #}
+    <h1 class="mb-4">{{ _('Admin Panel') }}</h1>
+
+    {# Section for Key Admin Stats #}
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('Total Users') }}</h5>
+                    {# TODO: Backend - Populate this from view context (e.g., {{ total_users }}) #}
+                    <p class="card-text fs-3">[Data Placeholder]</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('Total Courses') }}</h5>
+                    {# TODO: Backend - Populate this from view context (e.g., {{ total_courses }}) #}
+                    <p class="card-text fs-3">[Data Placeholder]</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card text-dark bg-warning"> {# Ensure text is readable on warning #}
+                <div class="card-body">
+                    <h5 class="card-title">{{ _('Recent System Events') }}</h5>
+                    {# TODO: Backend - Populate this from view context (e.g., {{ recent_events_count }}) #}
+                    <p class="card-text fs-3">[Data Placeholder]</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Section for Quick Navigation to Admin Functions #}
+    <h2 class="mb-3">{{ _('Management Sections') }}</h2>
+    <div class="row">
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('User Management') }}</h5>
+                    <p class="card-text">{{ _('View, edit, and manage user accounts.') }}</p>
+                    <a href="{{ url_for('admin.list_users') }}" class="btn btn-outline-primary mt-auto">{{ _('Manage Users') }}</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Course Management') }}</h5>
+                    <p class="card-text">{{ _('Add, edit, and manage courses and their content.') }}</p>
+                    <a href="{{ url_for('admin.list_courses') }}" class="btn btn-outline-primary mt-auto">{{ _('Manage Courses') }}</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Import Course Progress') }}</h5>
+                    <p class="card-text">{{ _('Bulk import student progress from a CSV file.') }}</p>
+                    <a href="{{ url_for('admin.import_course_progress') }}" class="btn btn-outline-primary mt-auto">{{ _('Import Data') }}</a>
+                </div>
+            </div>
+        </div>
+         <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Site Settings') }}</h5>
+                    <p class="card-text">{{ _('Configure global application settings (Placeholder).') }}</p>
+                    {# TODO: Implement Site Settings page and update this link #}
+                    <a href="#" class="btn btn-outline-secondary mt-auto disabled">{{ _('Configure Settings') }}</a>
+                </div>
+            </div>
+        </div>
+        {# Add more admin function cards here as needed #}
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    {# Add any page-specific JavaScript here if needed for the admin dashboard #}
 {% endblock %}
