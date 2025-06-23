@@ -62,7 +62,7 @@ def create_app(config_class=Config):
         'en': 'English',
         'fr': 'Français',
         'es': 'Español',
-        'fr_HT': 'Kreyòl Ayisyen'
+        'ht': 'Kreyòl Ayisyen'
     })
     app.config.setdefault('BABEL_DEFAULT_LOCALE', 'en')
     # 'translations' directory is inside the 'pakmo' package (app root)
