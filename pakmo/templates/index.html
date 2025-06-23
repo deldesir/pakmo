@@ -1,17 +1,119 @@
 {% extends "base.html" %}
 
-{% block title %}{{ _('Home') }}{% endblock %}
+{% block title %}{{ _('Welcome to Pakmo') }}{% endblock %}
 
 {% block content %}
-<div class="container">
-    <h1>{{ _('Welcome!') }}</h1>
-    <p>{{ _('This is the main dashboard or home page.') }}</p>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
+{# Hero Section #}
+<div class="container col-xxl-8 px-4 py-5">
+    <div class="row flex-lg-row-reverse align-items-center g-5 py-5">
+        <div class="col-10 col-sm-8 col-lg-6">
+            {# Placeholder for an image or illustration if desired in the future #}
+            {# <img src="bootstrap-themes.png" class="d-block mx-lg-auto img-fluid" alt="Bootstrap Themes" width="700" height="500" loading="lazy"> #}
+             <div class="lc-block d-flex justify-content-center align-items-center w-100 h-100 p-5 bg-light border rounded-3">
+                <p class="text-muted h1">{{_('Pakmo Illustration/Graphic Placeholder')}}</p>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="lc-block mb-3">
+                <h1 class="display-5 fw-bold lh-1 mb-3">{{ _('Unlock Your Potential with Pakmo') }}</h1>
+            </div>
+            <div class="lc-block mb-3">
+                <p class="lead">{{ _('Pakmo is your comprehensive platform for learning, development, and achievement. Discover courses, track progress, and connect with a community of learners.') }}</p>
+            </div>
+            <div class="lc-block d-grid gap-2 d-md-flex justify-content-md-start">
+                <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg px-4 me-md-2">{{ _('Login') }}</a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-outline-secondary btn-lg px-4">{{ _('Register') }}</a>
+            </div>
+        </div>
+    </div>
 </div>
+
+{# Features Section Placeholder #}
+<div class="container px-4 py-5" id="features">
+    <h2 class="pb-2 border-bottom">{{ _('Platform Features') }}</h2>
+    <div class="row g-4 py-5 row-cols-1 row-cols-lg-3">
+        <div class="col d-flex align-items-start">
+            <div class="lc-block me-3">
+                {# Placeholder for an icon - e.g., <svg class="bi" width="1em" height="1em"><use xlink:href="#collection"></use></svg> #}
+                <span class="badge bg-primary rounded-pill fs-4">1</span>
+            </div>
+            <div class="lc-block">
+                <h3 class="fw-bold mb-0 fs-4">{{ _('Interactive Courses') }}</h3>
+                <p>{{ _('Engage with rich course content, quizzes, and assignments.') }}</p>
+            </div>
+        </div>
+        <div class="col d-flex align-items-start">
+            <div class="lc-block me-3">
+                 <span class="badge bg-primary rounded-pill fs-4">2</span>
+            </div>
+            <div class="lc-block">
+                <h3 class="fw-bold mb-0 fs-4">{{ _('Progress Tracking') }}</h3>
+                <p>{{ _('Monitor your learning journey with detailed analytics and reports.') }}</p>
+            </div>
+        </div>
+        <div class="col d-flex align-items-start">
+            <div class="lc-block me-3">
+                <span class="badge bg-primary rounded-pill fs-4">3</span>
+            </div>
+            <div class="lc-block">
+                <h3 class="fw-bold mb-0 fs-4">{{ _('Community Support') }}</h3>
+                <p>{{ _('Connect with instructors and peers for a collaborative experience.') }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Benefits Section Placeholder #}
+<div class="bg-light py-5">
+    <div class="container px-4 py-5" id="benefits">
+        <h2 class="pb-2 border-bottom">{{ _('Why Choose Pakmo?') }}</h2>
+        <div class="row g-4 py-5 row-cols-1 row-cols-md-2">
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ _('Flexible Learning') }}</h5>
+                        <p class="card-text">{{ _('Learn at your own pace, anytime, anywhere. Our platform is designed to fit your schedule.') }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ _('Skill Development') }}</h5>
+                        <p class="card-text">{{ _('Gain valuable skills that are applicable in real-world scenarios and advance your career.') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{# Testimonials Section Placeholder #}
+<div class="container px-4 py-5" id="testimonials">
+    <h2 class="pb-2 border-bottom">{{ _('What Our Users Say') }}</h2>
+    <div class="row g-4 py-5">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <blockquote class="blockquote mb-0">
+                        <p>"{{ _('Pakmo has transformed the way I learn. The courses are top-notch and the platform is so easy to use!') }}"</p>
+                        <footer class="blockquote-footer">{{ _('Alex P.') }}, <cite title="Source Title">{{ _('Dedicated Learner') }}</cite></footer>
+                    </blockquote>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <blockquote class="blockquote mb-0">
+                        <p>"{{ _('The progress tracking features are fantastic. I always know where I stand and what to focus on next.') }}"</p>
+                        <footer class="blockquote-footer">{{ _('Jamie L.') }}, <cite title="Source Title">{{ _('Professional Developer') }}</cite></footer>
+                    </blockquote>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}

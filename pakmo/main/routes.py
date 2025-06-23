@@ -6,9 +6,10 @@ from flask_babel import _
 
 @bp.route('/')
 @bp.route('/index')
-@login_required
 def index():
-    return render_template('index.html', title=_('Home'), current_app=current_app)
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard.index'))
+    return render_template('index.html', title=_('Welcome to Pakmo'), current_app=current_app)
 
 @bp.route('/forbidden')
 @login_required # User should be logged in to know they are forbidden vs just needing login
