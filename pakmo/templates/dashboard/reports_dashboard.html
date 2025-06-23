@@ -1,9 +1,7 @@
 {% extends "base.html" %}
 
-{% block head %}
-    {{ super() }}
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-{% endblock %}
+{# CSRF meta tag is already in base.html, no need to repeat here.
+   The global AJAX setup in base.html should cover CSRF for requests from reports_dashboard.js. #}
 
 {% block title %}{{ _(title) if title else _('Generate Reports') }}{% endblock %}
 

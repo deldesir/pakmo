@@ -1,12 +1,16 @@
 {% extends "base.html" %}
-
+{# TODO: Full Phase 4 UI standardization needed. Ensure dynamic content (charts, tables) uses BS5 styling. #}
 {% block title %}{{ _(title) if title else _('Course Health Dashboard') }}{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
-    <h1>{{ _('Health Dashboard:') }} {{ course_name }}</h1>
-    <p><a href="{{ url_for('dashboard.course_performance_dashboard', course_id=course_id) }}">&laquo; {{_('Back to Main Course Dashboard')}}</a></p>
-    <hr>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>{{ _('Health Dashboard:') }} {{ course_name }}</h1>
+        <a href="{{ url_for('dashboard.course_performance_dashboard', course_id=course_id) }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i> {{_('Back to Course Performance')}}
+        </a>
+    </div>
+    <hr class="mt-0">
 
     <div class="row">
         <div class="col-md-12">

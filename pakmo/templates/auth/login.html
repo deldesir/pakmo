@@ -1,24 +1,49 @@
 {% extends "base.html" %}
-{% from "bootstrap/form.html" import render_field %}
+{% from "bootstrap5/form.html" import render_field, render_form_errors %} {# Updated import path #}
 
 {% block title %}{{ _('Login') }}{% endblock %}
 
 {% block content %}
-<div class="container">
-    <h1>{{ _('Login') }}</h1>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
-    <form method="POST" action="{{ url_for('auth.login') }}">
-        {{ form.hidden_tag() }}
-        {{ render_field(form.email) }}
-        {{ render_field(form.password) }}
-        {{ render_field(form.remember_me) }}
-        {{ render_field(form.submit) }}
-    </form>
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="card-title text-center mb-4">{{ _('Login to Pakmo') }}</h1>
+
+                {# Flashed messages are handled by base.html, but for auth pages, local context might be desired.
+                   However, to maintain consistency of Phase 4, relying on base.html for flashed messages.
+                   If specific placement is needed here, it can be added back carefully. #}
+
+                <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
+                    {{ form.hidden_tag() }} {# Includes CSRF token #}
+
+                    {{ render_form_errors(form) }}
+
+                    <div class="mb-3">
+                        {{ render_field(form.email, class="form-control", placeholder=_('Enter your email')) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ render_field(form.password, class="form-control", placeholder=_('Enter your password')) }}
+                    </div>
+                    {% if form.remember_me %}
+                    <div class="mb-3 form-check">
+                        {{ render_field(form.remember_me, class="form-check-input") }}
+                        {# The label for remember_me is usually part of the field itself from WTForms #}
+                    </div>
+                    {% endif %}
+
+                    <div class="d-grid">
+                        {{ render_field(form.submit, class="btn btn-primary btn-block") }} {# btn-block for full width if desired, or remove for default width #}
+                    </div>
+                </form>
+                <hr class="my-4">
+                <div class="text-center">
+                    <p class="mb-0">{{ _("Don't have an account?") }} <a href="{{ url_for('auth.register', next=request.args.get('next')) }}">{{ _('Sign up here') }}</a></p>
+                    {# Add forgot password link if available in the future #}
+                    {# <p><a href="#">{{ _('Forgot password?') }}</a></p> #}
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
