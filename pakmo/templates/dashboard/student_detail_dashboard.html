@@ -4,8 +4,15 @@
 
 {% block content %}
 <div class="container-fluid">
-    <h1>{{ student_full_name }}</h1>
-    <hr>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>{{ student_full_name }}</h1>
+        {% if current_user.is_authenticated and current_user.role == 'Admin' %}
+        <a href="{{ url_for('admin.edit_user', user_id=student_id) }}" class="btn btn-outline-primary">
+            <i class="fas fa-edit"></i> {{ _('Edit Student Profile') }}
+        </a>
+        {% endif %}
+    </div>
+    <hr class="mt-0"> {# Moved hr to be after the potential button #}
 
     <div class="row mb-3">
         <div class="col-md-6">
@@ -14,19 +21,19 @@
             <p id="studentPhone"><strong>{{ _('Phone') }}:</strong> <span><em>{{_('Loading...')}}</em></span></p>
         </div>
         <div class="col-md-6 text-md-right">
-            <div id="personalContactActions" style="display:none;" class="mb-2">
-                <strong>{{ _('Personal:') }}</strong>
-                <span id="personalPhoneNumberDisplay" class="me-2"></span>
-                <a id="callPersonalBtn" class="btn btn-sm btn-info me-1" href="#"><i class="fas fa-phone"></i> {{ _('Call') }}</a>
-                <a id="whatsappPersonalBtn" class="btn btn-sm btn-success" href="#" target="_blank"><i class="fab fa-whatsapp"></i> {{ _('WhatsApp') }}</a>
+            <div id="personalPhoneNumberInfo" style="display:none;" class="mb-1">
+                <strong>{{ _('Personal:') }}</strong> <span id="personalPhoneNumberText" class="text-muted"></span>
             </div>
-            <div id="professionalContactActions" style="display:none;" class="mb-2"> {# mb-2 for spacing if both appear #}
-                <strong>{{ _('Professional:') }}</strong>
-                <span id="professionalPhoneNumberDisplay" class="me-2"></span>
-                <a id="callProfBtn" class="btn btn-sm btn-info me-1" href="#"><i class="fas fa-phone"></i> {{ _('Call') }}</a>
-                <a id="whatsappProfBtn" class="btn btn-sm btn-success" href="#" target="_blank"><i class="fab fa-whatsapp"></i> {{ _('WhatsApp') }}</a>
+            <div id="professionalPhoneNumberInfo" style="display:none;" class="mb-2">
+                <strong>{{ _('Professional:') }}</strong> <span id="professionalPhoneNumberText" class="text-muted"></span>
             </div>
-            <div id="noContactActionsAvailable" style="display:none;" class="mt-2">
+
+            <div id="contactActionButtons" class="mt-2">
+                <!-- JS will populate these as direct buttons or dropdowns -->
+                <span id="callActionsContainer" class="me-1"></span>
+                <span id="whatsappActionsContainer"></span>
+            </div>
+            <div id="noContactNumbersMessage" style="display:none;" class="mt-2">
                  <p class="text-muted fst-italic">{{_('No phone numbers available for direct contact.')}}</p>
             </div>
         </div>

@@ -204,9 +204,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
+            }
+
             let contactButtonsHtml = '';
             const personalPhone = student.phone_number;
             const profPhone = student.professional_phone_number;
+            const studentFullName = escapeHtml(student.full_name); // Cache escaped name
 
             function generateMessage(template, studentName, crsName, reason) {
                 return template
@@ -216,28 +219,41 @@ document.addEventListener('DOMContentLoaded', function() {
                     .replace(/{{admin_name}}/g, ''); // Admin name placeholder
             }
 
+            const baseMessage = generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction);
+
             if (personalPhone && profPhone) {
-                const personalMsg = encodeURIComponent(generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction));
-                const profMsg = encodeURIComponent(generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction));
+                const personalMsgEncoded = encodeURIComponent(baseMessage);
+                const profMsgEncoded = encodeURIComponent(baseMessage); // Message content is same, only number differs
+
                 contactButtonsHtml = `
-                    <div class="btn-group btn-group-sm me-1" role="group" aria-label="Personal Phone Actions">
-                        <a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${personalMsg}" class="btn btn-success" target="_blank" title="WhatsApp (Personal)"><i class="fab fa-whatsapp"></i> Pers.</a>
-                        <a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-info" title="Call (Personal)"><i class="fas fa-phone"></i> Pers.</a>
+                    <div class="btn-group btn-group-sm me-1">
+                        <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Send WhatsApp to ${studentFullName}">
+                            <i class="fab fa-whatsapp"></i> WhatsApp
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${personalMsgEncoded}" target="_blank">Personal: ${escapeHtml(personalPhone)}</a></li>
+                            <li><a class="dropdown-item" href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${profMsgEncoded}" target="_blank">Professional: ${escapeHtml(profPhone)}</a></li>
+                        </ul>
                     </div>
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Professional Phone Actions">
-                        <a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${profMsg}" class="btn btn-success" target="_blank" title="WhatsApp (Professional)"><i class="fab fa-whatsapp"></i> Prof.</a>
-                        <a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-info" title="Call (Professional)"><i class="fas fa-phone"></i> Prof.</a>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-info dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Call ${studentFullName}">
+                            <i class="fas fa-phone"></i> Call
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}">Personal: ${escapeHtml(personalPhone)}</a></li>
+                            <li><a class="dropdown-item" href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}">Professional: ${escapeHtml(profPhone)}</a></li>
+                        </ul>
                     </div>`;
             } else if (personalPhone) {
-                const message = encodeURIComponent(generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction));
+                const message = encodeURIComponent(baseMessage);
                 contactButtonsHtml = `
-                    <a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${message}" class="btn btn-sm btn-success me-1" target="_blank" title="WhatsApp"><i class="fab fa-whatsapp"></i> WhatsApp</a>
-                    <a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call"><i class="fas fa-phone"></i> Call</a>`;
+                    <a href="https://wa.me/${String(personalPhone).replace(/[^0-9]/g, '')}?text=${message}" class="btn btn-sm btn-success me-1" target="_blank" title="WhatsApp ${studentFullName} (Personal)"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                    <a href="tel:${String(personalPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call ${studentFullName} (Personal)"><i class="fas fa-phone"></i> Call</a>`;
             } else if (profPhone) {
-                const message = encodeURIComponent(generateMessage(whatsAppTemplate, studentFirstName, courseName, reasonForAction));
+                const message = encodeURIComponent(baseMessage);
                 contactButtonsHtml = `
-                    <a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${message}" class="btn btn-sm btn-success me-1" target="_blank" title="WhatsApp (Professional)"><i class="fab fa-whatsapp"></i> WhatsApp</a>
-                    <a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call (Professional)"><i class="fas fa-phone"></i> Call</a>`;
+                    <a href="https://wa.me/${String(profPhone).replace(/[^0-9]/g, '')}?text=${message}" class="btn btn-sm btn-success me-1" target="_blank" title="WhatsApp ${studentFullName} (Professional)"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                    <a href="tel:${String(profPhone).replace(/[^0-9+]/g, '')}" class="btn btn-sm btn-info" title="Call ${studentFullName} (Professional)"><i class="fas fa-phone"></i> Call</a>`;
             } else {
                 contactButtonsHtml = `
                     <button class="btn btn-sm btn-secondary me-1" disabled title="No phone for WhatsApp"><i class="fab fa-whatsapp"></i> WhatsApp</button>
