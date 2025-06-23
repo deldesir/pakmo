@@ -16,13 +16,28 @@ bootstrap = Bootstrap5() # Initialize Bootstrap object
 csrf = CSRFProtect() # Create CSRFProtect instance
 
 def get_locale():
+    # Determine preferred locale
+    preferred_locale = None
     if hasattr(g, 'user') and g.user and hasattr(g.user, 'locale') and g.user.locale:
-        return g.user.locale
-    if 'locale' in session:
-        return session['locale']
+        preferred_locale = g.user.locale
+    elif 'locale' in session:
+        preferred_locale = session['locale']
+
+    if preferred_locale == 'ht':
+        return 'fr_CA' # Map 'ht' to 'fr_CA' for Babel
+
+    if preferred_locale:
+        return preferred_locale
+
+    # If no specific locale set by user/session, try matching accepted languages
     # Ensure we pass a list of language codes to best_match from the LANGUAGES dict
     supported_langs = list(current_app.config.get('LANGUAGES', {'en': 'English'}).keys())
-    return request.accept_languages.best_match(supported_langs)
+    matched_locale = request.accept_languages.best_match(supported_langs)
+
+    if matched_locale == 'ht':
+        return 'fr_CA' # Also map 'ht' from browser preferences to 'fr_CA'
+
+    return matched_locale
 
 
 def create_app(config_class=Config):
