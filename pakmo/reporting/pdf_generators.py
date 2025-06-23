@@ -79,7 +79,7 @@ def generate_contact_log_pdf(contact_logs_queryset, report_config=None):
             notes_snippet = (log.notes[:97] + '...') if log.notes and len(log.notes) > 100 else (log.notes or _("N/A"))
 
             table_data.append([
-                Paragraph(log.contact_date.strftime('%Y-%m-%d %H:%M'), NORMAL_STYLE), # Date itself not translated
+                Paragraph(log.contact_date.strftime('%Y-%m-%d %H:%M') if log.contact_date else _("N/A"), NORMAL_STYLE), # Date itself not translated
                 Paragraph(student_name, NORMAL_STYLE), # Names are data
                 Paragraph(course_name, NORMAL_STYLE), # Course name is data
                 Paragraph(contacted_by_name, NORMAL_STYLE), # Names are data

@@ -59,7 +59,7 @@ def generate_contact_log_docx(contact_logs_queryset, report_config=None):
             contacted_by_name = f"{log.contacted_by.first_name} {log.contacted_by.last_name or ''}".strip() if log.contacted_by else _("N/A")
             notes_display = (log.notes[:200] + '...') if log.notes and len(log.notes) > 200 else (log.notes or _("N/A"))
 
-            row_cells[0].text = log.contact_date.strftime('%Y-%m-%d %H:%M') # Date is data
+            row_cells[0].text = log.contact_date.strftime('%Y-%m-%d %H:%M') if log.contact_date else _("N/A") # Date is data
             row_cells[1].text = student_name # Name is data
             row_cells[2].text = course_name # Course name is data
             row_cells[3].text = contacted_by_name # Name is data
