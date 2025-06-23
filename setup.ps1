@@ -31,7 +31,7 @@ function Test-CommandExists {
 
 function Get-PythonVersion {
     try {
-        $versionString = (python --version 2>&1).Trim()
+        $versionString = (python3 --version 2>&1).Trim()
         if ($versionString -match "Python (\d+\.\d+\.\d+)") {
             return $Matches[1]
         }
@@ -47,7 +47,7 @@ Write-Host "`nStep 1: Checking prerequisites..."
 
 # Check Python 3.9+
 Write-Host -NoNewline "Checking for Python 3.9+... "
-if (Test-CommandExists "python") {
+if (Test-CommandExists "python3") {
     $pythonVersion = Get-PythonVersion
     if ($pythonVersion) {
         $versionParts = $pythonVersion.Split('.')
@@ -67,7 +67,7 @@ if (Test-CommandExists "python") {
         exit 1
     }
 } else {
-    Write-Host "Failed. 'python' command not found." -ForegroundColor Red
+    Write-Host "Failed. 'python3' command not found." -ForegroundColor Red
     Write-Host "Please install Python 3.9+ and ensure it's in your PATH."
     exit 1
 }
@@ -85,7 +85,7 @@ if (Test-CommandExists "pip") {
 # Check venv
 Write-Host -NoNewline "Checking for Python venv module... "
 try {
-    $null = python -m venv -h 2>&1
+    $null = python3 -m venv -h 2>&1
     Write-Host "OK" -ForegroundColor Green
 }
 catch {
@@ -104,20 +104,20 @@ if (Test-Path $VenvDir) {
     if ($recreateVenv -eq 'y') {
         Write-Host "Removing existing virtual environment..."
         Remove-Item -Recurse -Force $VenvDir
-        python -m venv $VenvDir
+        python3 -m venv $VenvDir
         Write-Host "Virtual environment created." -ForegroundColor Green
     } else {
         Write-Host "Using existing virtual environment."
     }
 } else {
-    python -m venv $VenvDir
+    python3 -m venv $VenvDir
     Write-Host "Virtual environment created." -ForegroundColor Green
 }
 
 Write-Host "To activate the virtual environment in PowerShell, run: .\$VenvDir\Scripts\Activate.ps1"
 Write-Host "To activate in CMD, run: $VenvDir\Scripts\activate.bat"
 Write-Host "(This script will attempt to use the venv Python for subsequent steps directly)."
-$PythonExe = Join-Path -Path (Get-Location) -ChildPath (Join-Path $VenvDir "Scripts\python.exe")
+$PythonExe = Join-Path -Path (Get-Location) -ChildPath (Join-Path $VenvDir "Scripts\python3.exe")
 $PipExe = Join-Path -Path (Get-Location) -ChildPath (Join-Path $VenvDir "Scripts\pip.exe")
 $FlaskExe = Join-Path -Path (Get-Location) -ChildPath (Join-Path $VenvDir "Scripts\flask.exe")
 
