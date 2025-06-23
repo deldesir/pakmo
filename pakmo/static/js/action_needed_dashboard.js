@@ -207,16 +207,6 @@ document.addEventListener('DOMContentLoaded', function() {
         return contactInfo;
     }
 
-    function escapeHtml(unsafe) {
-        if (unsafe === null || unsafe === undefined) return '';
-        return String(unsafe) // Ensure it's a string
-             .replace(/&/g, "&amp;")
-             .replace(/</g, "&lt;")
-             .replace(/>/g, "&gt;")
-             .replace(/"/g, "&quot;")
-             .replace(/'/g, "&#039;");
-    }
-
     // Event Listener for "Log Contact" buttons (using event delegation)
     studentsContainer.addEventListener('click', function(event) {
         if (event.target.classList.contains('log-contact-btn')) {
