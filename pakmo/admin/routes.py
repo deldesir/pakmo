@@ -89,7 +89,7 @@ def update_users(): # Renamed function
 
         return redirect(url_for('admin.index')) # Redirect to admin dashboard or user list
 
-    return render_template('import_users.html', title=_('Update Users from CSV'), form=form, current_app=current_app) # Changed title, will rename template file later
+    return render_template('admin/update_users.html', title=_('Update Users from CSV'), form=form, current_app=current_app) # Corrected template path
 
 @bp.route('/import_course_progress', methods=['GET', 'POST'])
 @login_required
