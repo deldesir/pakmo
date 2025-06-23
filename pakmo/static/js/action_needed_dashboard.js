@@ -165,10 +165,10 @@ document.addEventListener('DOMContentLoaded', function() {
             studentsData = await studentResponse.json();
             console.log("Students data parsed. Count:", studentsData ? studentsData.length : 'null/undefined');
 
-            // Step 2: Fetch Template - TEMPORARILY USING FALLBACK DIRECTLY FOR DEBUGGING
-            templateText = ultimateFallbackTemplate; // Directly use fallback
-            // templateText = await getTemplate(); // Original call
-            console.log("Template fetching complete (using direct fallback for debug). Template text length:", templateText ? templateText.length : 'null/undefined');
+            // Step 2: Fetch Template
+            // templateText = ultimateFallbackTemplate; // Directly use fallback
+            templateText = await getTemplate(); // Original call
+            console.log("Template fetching complete. Template text length:", templateText ? templateText.length : 'null/undefined');
 
             // Step 3: Render
             console.log("Calling renderStudents...");
@@ -232,8 +232,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (primaryEnrollment.activity_gap !== null) {
                     reasonForAction = `Activity Gap: ${primaryEnrollment.activity_gap} days in ${escapeHtml(courseName)}`;
                 }
-            }
-
             }
 
             let contactButtonsHtml = '';
