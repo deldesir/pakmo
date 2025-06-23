@@ -1,4 +1,4 @@
-from flask import jsonify, request
+from flask import jsonify, request, current_app
 from . import api_bp
 from pakmo.models import User, Enrollment, Course, Department, CourseActivity, ActivityCompletion, ContactLog # Added ContactLog
 from pakmo.utils.query_helpers import get_students_with_activity_gap, get_students_by_progress, get_completed_students
