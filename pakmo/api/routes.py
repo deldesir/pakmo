@@ -221,11 +221,12 @@ def list_students():
                 actionable_enrollments = [e for e in student.enrollments if e.status != "Completed"]
 
                 if actionable_enrollments:
-                    # Sort by status priority (Inactive > In Progress > Just Started), then activity_gap (desc), then progress (asc)
-                    status_priority = {"Inactive": 1, "In Progress": 2, "Just Started": 3}
+                    # Refined Sort: Prioritize "In Progress", then "Inactive", then "Just Started"
+                    # Within each, sort by activity_gap (desc), then progress (asc)
+                    status_priority = {"In Progress": 1, "Inactive": 2, "Just Started": 3}
                     actionable_enrollments.sort(key=lambda e: (
-                        status_priority.get(e.status, 99),
-                        -(e.activity_gap if e.activity_gap is not None else -1),
+                        status_priority.get(e.status, 99), # Status: In Progress > Inactive > Just Started
+                        -(e.activity_gap if e.activity_gap is not None else -1), # Higher gap first
                         (e.progress_percentage if e.progress_percentage is not None else 101)
                     ))
                     chosen_enrollment_for_dashboard = actionable_enrollments[0]
