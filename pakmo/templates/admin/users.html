@@ -122,10 +122,12 @@ $(document).ready(function() {
     var table = $('#usersTable').DataTable({
         paging: false,    // Server handles pagination
         info: false,      // Server provides this info (template already shows "Showing X to Y of Z")
-        searching: true,  // Re-enable client-side search for the current page
-        ordering: true,   // Re-enable client-side sorting for the current page
-        // dom: 'Bfrtip', // If you need buttons like colvis, ensure 'f' (filter) and 't' (table) are present
-        // buttons: ['colvis'] // Can be added back if colvis is desired
+        searching: true,  // Re-enable client-side search for the current page (DataTables default)
+        ordering: true,   // Re-enable client-side sorting for the current page (DataTables default)
+        dom: 'Bfrtip',    // Add Buttons ('B') and Filtering input ('f')
+        buttons: [
+            'colvis'      // Add column visibility button
+        ]
     });
 
     // --- Inline Editing Logic ---
