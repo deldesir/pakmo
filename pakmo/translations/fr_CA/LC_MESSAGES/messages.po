@@ -10,8 +10,8 @@ msgstr ""
 "POT-Creation-Date: 2025-06-22 12:38+0000\n"
 "PO-Revision-Date: 2025-06-22 01:29+0000\n"
 "Last-Translator: Blondel Mondésir <deldesir@gmail.com>\n"
-"Language: ht_HT\n"
-"Language-Team: ht <LL@li.org>\n"
+"Language: fr_CA\n"
+"Language-Team: fr <LL@li.org>\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
@@ -20,7 +20,7 @@ msgstr ""
 
 #: pakmo/admin/routes.py:19 pakmo/templates/admin/admin_dashboard.html:7
 msgid "Admin Dashboard"
-msgstr "Tablo bor administratè"
+msgstr "Espas administratè"
 
 #: pakmo/admin/routes.py:26 pakmo/templates/admin/admin_dashboard.html:11
 #: pakmo/templates/admin/users.html:7
@@ -256,7 +256,7 @@ msgstr "Pwogrè jeneral: %(progress).2f%%"
 #: pakmo/reporting/docx_generators.py:106 pakmo/reporting/pdf_generators.py:168
 #, python-format
 msgid "Status: %(status)s"
-msgstr "Estati: %(status)s"
+msgstr "Stati: %(status)s"
 
 #: pakmo/reporting/docx_generators.py:107 pakmo/reporting/pdf_generators.py:169
 #, python-format
@@ -277,7 +277,7 @@ msgstr "Lòd"
 
 #: pakmo/reporting/docx_generators.py:119 pakmo/reporting/pdf_generators.py:177
 msgid "Status"
-msgstr "Estati"
+msgstr "Stati"
 
 #: pakmo/reporting/docx_generators.py:120
 #: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:177
@@ -336,7 +336,7 @@ msgstr "Rezime depatman: %(department_name)s"
 
 #: pakmo/reporting/docx_generators.py:203
 msgid "Overall Statistics"
-msgstr "Estatistik jeneral"
+msgstr "Statistik jeneral"
 
 #: pakmo/reporting/docx_generators.py:204
 #, python-format
@@ -397,7 +397,7 @@ msgstr "Jwenn yon enskripsyon san yon kou."
 
 #: pakmo/reporting/pdf_generators.py:302
 msgid "Overall Statistics:"
-msgstr "Estatistik jeneral:"
+msgstr "Statistik jeneral:"
 
 #: pakmo/reporting/pdf_generators.py:304
 msgid "Metric"
@@ -689,7 +689,7 @@ msgid ""
 "to inactivity, specific progress, status, etc."
 msgstr ""
 "Tablo bor sa a mete aksan sou elèv ki ka bezwen atansyon, pa egzanp, akòz "
-"inaktivite, pwogrè espesifik, estati, elatriye."
+"inaktivite, pwogrè espesifik, Stati, elatriye."
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:12
 msgid "Filters & Sorting"
@@ -705,11 +705,11 @@ msgstr "Tout depatman yo"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:25
 msgid "Enrollment Status"
-msgstr "Estati enskripsyon"
+msgstr "Stati enskripsyon"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:27
 msgid "All Statuses"
-msgstr "Tout estati yo"
+msgstr "Tout stati yo"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:28
 msgid "Just Started"
@@ -833,7 +833,7 @@ msgstr "Tablo bor kou"
 
 #: pakmo/templates/dashboard/course_performance_dashboard.html:10
 msgid "Health Stats"
-msgstr "Estatistik sante"
+msgstr "Statistik sante"
 
 #: pakmo/templates/dashboard/course_performance_dashboard.html:11
 msgid "View Leaderboard"
@@ -945,7 +945,7 @@ msgstr "Pèfòmans depatman"
 
 #: pakmo/templates/dashboard/department_performance_dashboard.html:13
 msgid "Overall Student Stats"
-msgstr "Estatistik jeneral elèv"
+msgstr "Statistik jeneral elèv"
 
 #: pakmo/templates/dashboard/department_performance_dashboard.html:15
 msgid "Total Student Enrollments"
