@@ -522,148 +522,126 @@ def delete_message_template(template_id):
         flash(_('Error deleting message template: %(error)s', error=str(e)), 'danger')
     return redirect(url_for('admin.list_message_templates'))
 
-# --- Backup and Restore UI Routes ---
+from ..backup_utils import perform_backup, perform_restore
+import tempfile # For temporary directories/files
+from flask import send_file, after_this_request # For sending files and cleanup
+
+# --- Backup and Restore UI Routes (Synchronous approach) ---
 
 @bp.route('/backup-restore', methods=['GET'])
 @login_required
 @admin_required
 def backup_restore_page():
-    """Displays the main backup and restore page, listing available backups."""
-    backup_folder = current_app.config.get('BACKUP_FOLDER')
-    backup_files_info = []
-    if backup_folder and os.path.exists(backup_folder):
-        # Search for .tar.gz files, common for our backups
-        backup_pattern = os.path.join(backup_folder, "pakmo_backup_*.tar.gz")
-        for f_path in glob.glob(backup_pattern):
-            try:
-                stat = os.stat(f_path)
-                backup_files_info.append({
-                    'filename': os.path.basename(f_path),
-                    'size': humanize.naturalsize(stat.st_size),
-                    'date': datetime.fromtimestamp(stat.st_mtime).strftime('%Y-%m-%d %H:%M:%S')
-                })
-            except Exception as e:
-                current_app.logger.error(f"Error stating backup file {f_path}: {e}")
-        # Sort by date descending (newest first)
-        backup_files_info.sort(key=lambda x: x['date'], reverse=True)
-    else:
-        flash(_("Backup folder not found or not configured properly."), "warning")
-
+    """Displays the main backup and restore page for UI-driven actions."""
+    # This page will now primarily offer "Download Backup" and "Upload to Restore"
+    # Listing of server-side backups is removed from this UI page.
     return render_template('admin/backup_restore.html',
                            title=_('Backup & Restore'),
-                           backup_files=backup_files_info,
                            current_app=current_app)
 
-@bp.route('/backup-restore/create', methods=['POST'])
+@bp.route('/backup-restore/create', methods=['GET']) # Changed to GET for simple link/button click
 @login_required
 @admin_required
 def create_backup_ui():
-    """Triggers a new backup creation via UI."""
-    scheduler = current_app.scheduler
+    """Triggers a new backup creation and streams it for download."""
+    db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI')
+    upload_folder = current_app.config.get('UPLOAD_FOLDER')
+
     try:
-        # Schedule the backup task to run immediately in the background
-        # The import path for tasks_apscheduler must be correct relative to where APScheduler runs.
-        # If APScheduler is initialized in create_app, it should be fine.
-        # Ensure pakmo.tasks_apscheduler.run_backup_task is resolvable.
-        scheduler.add_job(
-            func='pakmo.tasks_apscheduler:run_backup_task', # Path to the task function
-            trigger='date', # Run once, immediately
-            id='backup_job_' + datetime.now().strftime('%Y%m%d%H%M%S%f'), # Unique job ID
-            replace_existing=False, # Don't replace if somehow ID collides (unlikely with timestamp)
-            misfire_grace_time=None # Run even if scheduler was briefly down (if applicable to 'date' trigger)
-        )
-        current_app.logger.info("Backup job added to scheduler.")
-        # Return immediately, indicating the task is scheduled
-        return jsonify({'status': 'pending', 'message': _('Backup process started in the background. The new backup will appear in the list once completed.')})
+        with tempfile.TemporaryDirectory() as temp_dir_for_backup_creation:
+            current_app.logger.info(f"Admin UI: Creating backup in temp dir: {temp_dir_for_backup_creation}")
+
+            # The perform_backup function creates the final .tar.gz inside temp_dir_for_backup_creation
+            backup_archive_path = perform_backup(
+                db_uri_str=db_uri,
+                upload_folder_path=upload_folder,
+                output_dir_temp=temp_dir_for_backup_creation
+            )
+
+            backup_filename = os.path.basename(backup_archive_path)
+            current_app.logger.info(f"Admin UI: Backup archive created: {backup_archive_path}")
+
+            # Ensure file is closed by perform_backup before sending.
+            # send_file needs the path.
+
+            @after_this_request
+            def remove_file(response):
+                try:
+                    # The temp_dir_for_backup_creation and its contents (including backup_archive_path)
+                    # will be cleaned up automatically when the 'with' block of TemporaryDirectory exits.
+                    # This happens *after* send_file has streamed the data if send_file is efficient.
+                    # If send_file needs the file to exist for longer (e.g. X-Sendfile), this auto-cleanup is fine.
+                    # For direct streaming from Flask, this should also be fine.
+                    current_app.logger.info(f"Admin UI: Temporary backup {backup_archive_path} will be cleaned up after request.")
+                except Exception as error:
+                    current_app.logger.error(f"Error removing temporary backup file {backup_archive_path}: {error}")
+                return response
+
+            return send_file(
+                backup_archive_path,
+                as_attachment=True,
+                download_name=backup_filename, # Suggests filename to browser
+                mimetype='application/gzip'
+            )
 
     except Exception as e:
-        current_app.logger.error(f"Error scheduling backup job: {e}", exc_info=True)
-        return jsonify({'status': 'error', 'message': _('Failed to schedule backup process: %(error)s', error=str(e))}), 500
+        current_app.logger.error(f"Admin UI: Backup creation for download failed: {e}", exc_info=True)
+        flash(_('Backup creation failed: %(error)s', error=str(e)), 'danger')
+        return redirect(url_for('admin.backup_restore_page'))
 
 @bp.route('/backup-restore/restore', methods=['POST'])
 @login_required
 @admin_required
 def restore_backup_ui():
-    """Triggers a restore from a backup file via UI, asynchronously."""
-    scheduler = current_app.scheduler
-    data = request.json
-    backup_filename = data.get('filename')
-
-    if not backup_filename:
-        return jsonify({'status': 'error', 'message': _('Backup filename not provided.')}), 400
-
-    backup_folder = current_app.config.get('BACKUP_FOLDER')
-    # Secure filename again, although it should be safe from the list
-    secure_backup_filename = secure_filename(backup_filename)
-    backup_filepath = os.path.join(backup_folder, secure_backup_filename)
-
-    if not os.path.exists(backup_filepath): # Check existence before scheduling
-        return jsonify({'status': 'error', 'message': _('Backup file not found: %(filename)s', filename=secure_backup_filename)}), 404
-
-    try:
-        scheduler.add_job(
-            func='pakmo.tasks_apscheduler:run_restore_task',
-            args=[backup_filepath], # Pass the full path to the task
-            trigger='date',
-            id='restore_job_' + datetime.now().strftime('%Y%m%d%H%M%S%f'),
-            replace_existing=False,
-            misfire_grace_time=None
-        )
-        current_app.logger.info(f"Restore job for {secure_backup_filename} added to scheduler.")
-        return jsonify({'status': 'pending', 'message': _('Restore process for "%(filename)s" started in the background. Please check application state after a few moments.', filename=secure_backup_filename)})
-
-    except Exception as e:
-        current_app.logger.error(f"Error scheduling restore job for {secure_backup_filename}: {e}", exc_info=True)
-        return jsonify({'status': 'error', 'message': _('Failed to schedule restore process for "%(filename)s": %(error)s', filename=secure_backup_filename, error=str(e))}), 500
-
-
-@bp.route('/backup-restore/download/<path:filename>', methods=['GET'])
-@login_required
-@admin_required
-def download_backup_ui(filename):
-    """Provides a backup file for download."""
-    backup_folder = current_app.config.get('BACKUP_FOLDER')
-    # Sanitize filename to prevent directory traversal, although send_from_directory handles it
-    secure_filename_val = secure_filename(filename)
-    if not secure_filename_val or secure_filename_val != filename: # Basic check
-        flash(_("Invalid filename provided."), "danger")
+    """Handles file upload and triggers restore from the uploaded backup."""
+    if 'backup_file' not in request.files:
+        flash(_('No backup file selected for upload.'), 'danger')
         return redirect(url_for('admin.backup_restore_page'))
 
-    try:
-        return current_app.send_from_directory(
-            backup_folder,
-            secure_filename_val,
-            as_attachment=True
-        )
-    except FileNotFoundError:
-        flash(_('Backup file not found: %(filename)s', filename=secure_filename_val), 'danger')
-        return redirect(url_for('admin.backup_restore_page'))
-    except Exception as e:
-        current_app.logger.error(f"Error downloading backup file {secure_filename_val}: {e}")
-        flash(_('Error downloading backup file: %(error)s', error=str(e)), 'danger')
+    file = request.files['backup_file']
+    if file.filename == '':
+        flash(_('No backup file selected for upload.'), 'danger')
         return redirect(url_for('admin.backup_restore_page'))
 
-@bp.route('/backup-restore/delete/<string:filename>', methods=['POST']) # Changed to string type for filename
-@login_required
-@admin_required
-def delete_backup_ui(filename):
-    """Deletes a backup file."""
-    # It's a POST request, so no need for CSRF in URL. Client should send CSRF token.
-    backup_folder = current_app.config.get('BACKUP_FOLDER')
-    secure_filename_val = secure_filename(filename) # Sanitize filename
+    if file: #and file.filename.endswith('.tar.gz'): # Add more validation if needed
+        original_filename = secure_filename(file.filename) # Sanitize
+        temp_dir = tempfile.mkdtemp() # Create a temporary directory
+        temp_uploaded_backup_path = os.path.join(temp_dir, original_filename)
 
-    if not secure_filename_val or secure_filename_val != filename:
-        return jsonify({'status': 'error', 'message': _('Invalid filename provided.')}), 400
+        try:
+            file.save(temp_uploaded_backup_path)
+            current_app.logger.info(f"Admin UI: Uploaded backup file saved to {temp_uploaded_backup_path}")
 
-    backup_filepath = os.path.join(backup_folder, secure_filename_val)
+            db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI')
+            upload_folder_target = current_app.config.get('UPLOAD_FOLDER')
 
-    if not os.path.exists(backup_filepath):
-        return jsonify({'status': 'error', 'message': _('Backup file not found: %(filename)s', filename=secure_filename_val)}), 404
+            # Call the core restore logic
+            perform_restore(
+                backup_filepath_param=temp_uploaded_backup_path,
+                db_uri_str=db_uri,
+                upload_folder_path=upload_folder_target
+            )
+            flash(_('Restore from "%(filename)s" completed successfully.', filename=original_filename), 'success')
+            current_app.logger.info(f"Admin UI: Restore from {original_filename} successful.")
 
-    try:
-        os.remove(backup_filepath)
-        flash(_('Backup file "%(filename)s" deleted successfully.', filename=secure_filename_val), 'success')
-        return jsonify({'status': 'success', 'message': _('Backup file "%(filename)s" deleted successfully.', filename=secure_filename_val)})
-    except Exception as e:
-        current_app.logger.error(f"Error deleting backup file {secure_filename_val}: {e}")
-        return jsonify({'status': 'error', 'message': _('Error deleting backup file: %(error)s', error=str(e))}), 500
+        except Exception as e:
+            current_app.logger.error(f"Admin UI: Restore from uploaded file {original_filename} failed: {e}", exc_info=True)
+            flash(_('Restore from "%(filename)s" failed: %(error)s', filename=original_filename, error=str(e)), 'danger')
+        finally:
+            # Clean up the temporary directory and its contents
+            try:
+                import shutil
+                shutil.rmtree(temp_dir)
+                current_app.logger.info(f"Admin UI: Cleaned up temporary directory {temp_dir}")
+            except Exception as e_clean:
+                current_app.logger.error(f"Admin UI: Error cleaning up temp directory {temp_dir}: {e_clean}")
+
+        return redirect(url_for('admin.backup_restore_page'))
+    else:
+        flash(_('Invalid file type or no file uploaded.'), 'danger')
+        return redirect(url_for('admin.backup_restore_page'))
+
+# Routes for downloading/deleting specific server-side backups are removed
+# as the UI page no longer lists them.
+# @bp.route('/backup-restore/download/<path:filename>', methods=['GET']) ...
+# @bp.route('/backup-restore/delete/<string:filename>', methods=['POST']) ...
