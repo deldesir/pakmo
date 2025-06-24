@@ -147,7 +147,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (userConfirmation) {
                 button.disabled = true;
-                displayMessage(restoreBackupStatus, `{{ _("Restore process started for '%(filename)s'...")|format(filename="' + filename + '") }}`, 'info');
+                const restoreInProgressMsgBase = {{ _("Restore process started for __FILENAME_PLACEHOLDER__...")|tojson }};
+                displayMessage(restoreBackupStatus, restoreInProgressMsgBase.replace('__FILENAME_PLACEHOLDER__', filename), 'info');
                 clearMessage(actionFeedback); // Clear general feedback
 
                 fetch("{{ url_for('admin.restore_backup_ui') }}", {
@@ -192,7 +193,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (userConfirmation) {
                 button.disabled = true;
                 // Using restoreBackupStatus for delete feedback for now, or create a dedicated one.
-                displayMessage(restoreBackupStatus, `{{ _("Deleting backup '%(filename)s'...")|format(filename="' + filename + '") }}`, 'info');
+                const deleteInProgressMsgBase = {{ _("Deleting backup __FILENAME_PLACEHOLDER__...")|tojson }};
+                displayMessage(restoreBackupStatus, deleteInProgressMsgBase.replace('__FILENAME_PLACEHOLDER__', filename), 'info');
                 clearMessage(actionFeedback);
 
                 fetch(`{{ url_for('admin.delete_backup_ui', filename='__FILENAME__') }}`.replace('__FILENAME__', filename), { // Construct URL safely
