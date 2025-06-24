@@ -193,6 +193,7 @@ def backup_command():
 
             click.echo(click.style(_("Server-side backup created successfully: %(path)s") % {'path': final_server_backup_path}, fg='green'))
 
+    except Exception as e: # This except now correctly corresponds to the try block above
         # current_app.logger.error(f"CLI Backup failed: {e}", exc_info=True) # If logger is configured
         click.echo(click.style(_("CLI Backup failed: %(error)s") % {'error': str(e)}, fg='red'))
 
