@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const whatsappMessagePreview = document.getElementById('whatsappMessagePreview');
     const sendWhatsAppModalBtn = document.getElementById('sendWhatsAppModalBtn');
     const whatsappModalError = document.getElementById('whatsappModalError');
+    let genericManualReasonsPopulated = false; // Flag for populating manual reasons dropdown
 
     // Contact Log Modal Elements
     const contactLogModalElement = document.getElementById('contactLogModal');
@@ -720,37 +721,35 @@ document.addEventListener('DOMContentLoaded', function() {
         if (selectedMethod === 'WhatsApp') {
             logReasonSelectContainer.style.display = 'none';
             logReasonInput.style.display = 'block';
-            // The value of logReasonInput should have been set when the modal was opened
-            // or by the WhatsApp specific logic if that path was taken.
-        } else {
+        } else { // Non-WhatsApp methods (Call, Email, etc.)
             logReasonSelectContainer.style.display = 'block';
-            logReasonInput.style.display = 'none'; // Hide text input if manual reason selection
-            if (logReasonSelect.options.length === 0) { // Populate if empty
-                 GENERIC_CONTACT_REASONS.forEach(reasonText => {
-                    const option = new Option(reasonText, reasonText);
-                    logReasonSelect.add(option);
-                });
+            logReasonInput.style.display = 'none';
+            // Ensure a default selection if dropdown is visible and has options
+            if (logReasonSelect.options.length > 0 && logReasonSelect.selectedIndex === -1) {
+                logReasonSelect.selectedIndex = 0;
             }
         }
     }
 
     function setupContactLogModal(studentId, defaultOrWhatsAppReason) {
-        // Populate the generic reasons dropdown if not already populated
-        if (logReasonSelect.options.length === 0) {
+        if (!genericManualReasonsPopulated) {
             GENERIC_CONTACT_REASONS.forEach(reasonText => {
                 const option = new Option(reasonText, reasonText);
                 logReasonSelect.add(option);
             });
+            genericManualReasonsPopulated = true;
         }
-        // Always clear previous selection and set to first option or a placeholder
-        logReasonSelect.selectedIndex = 0;
+        // Always ensure a default is selected if options exist (e.g., first item)
+        if (logReasonSelect.options.length > 0) {
+            logReasonSelect.selectedIndex = 0;
+        }
 
-
-        // Set initial value for the text reason input
-        // This field is primarily for WhatsApp method or as a fallback display
+        // Set initial value for the text reason input (used for WhatsApp or general attention reason)
         logReasonInput.value = defaultOrWhatsAppReason;
 
-        // Set initial visibility based on current method (default is WhatsApp)
+        // Set initial visibility of reason fields based on the default method (usually WhatsApp)
+        // Ensure logMethodSelect.value is what's expected (e.g. "WhatsApp" if that's the form default)
+        // The form reset logic also sets it to WhatsApp, which is good.
         updateContactLogReasonFields();
     }
 
