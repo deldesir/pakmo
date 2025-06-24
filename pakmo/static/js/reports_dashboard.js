@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const startDateObj = new Date(startDateStr);
             const endDateObj = new Date(endDateStr);
             if (startDateObj > endDateObj) {
-                contactLogReportStatus.innerHTML = `<div class="alert alert-warning">Start Date cannot be after End Date.</div>`;
+                contactLogReportStatus.innerHTML = `<div class="alert alert-warning">${contactLogReportStatus.dataset.dateErrorMsg}</div>`;
                 return;
             }
         }
@@ -40,7 +40,8 @@ document.addEventListener('DOMContentLoaded', function() {
         if (startDateStr) payload.start_date = startDateStr; // API expects YYYY-MM-DD
         if (endDateStr) payload.end_date = endDateStr;     // API expects YYYY-MM-DD
 
-        contactLogReportStatus.innerHTML = '<em>Generating report, please wait...</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>';
+        const generatingMsg = contactLogReportStatus.dataset.generatingMsg || 'Generating report, please wait...';
+        contactLogReportStatus.innerHTML = `<em>${generatingMsg}</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>`;
         contactLogReportStatus.className = 'alert alert-info mt-3'; // Ensure consistent styling for status
 
         fetch('/api/v1/reports/contact_log', {
@@ -67,7 +68,9 @@ document.addEventListener('DOMContentLoaded', function() {
             } else {
                 // Attempt to parse error message from JSON response
                 return response.json().then(errData => {
-                    throw new Error(errData.message || `Report generation failed with status: ${response.status}`);
+                    const failMsgPattern = contactLogReportStatus.dataset.failMsgPattern || 'Report generation failed with status: {status}';
+                    const message = errData.message || failMsgPattern.replace('{status}', response.status);
+                    throw new Error(message);
                 });
             }
         })
@@ -81,11 +84,13 @@ document.addEventListener('DOMContentLoaded', function() {
             a.click();
             window.URL.revokeObjectURL(url);
             a.remove();
-            contactLogReportStatus.innerHTML = `<div class="alert alert-success">Report "${filename}" downloaded successfully.</div>`;
+            const successMsgPattern = contactLogReportStatus.dataset.successMsgPattern || 'Report "{filename}" downloaded successfully.';
+            contactLogReportStatus.innerHTML = `<div class="alert alert-success">${successMsgPattern.replace('{filename}', filename)}</div>`;
         })
         .catch(error => {
             console.error('Error generating contact log report:', error);
-            contactLogReportStatus.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+            const errorMsgPattern = contactLogReportStatus.dataset.errorMsgPattern || 'Error: {message}';
+            contactLogReportStatus.innerHTML = `<div class="alert alert-danger">${errorMsgPattern.replace('{message}', error.message)}</div>`;
         });
     }
 
@@ -117,12 +122,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const studentId = studentProgressStudentIdSelect.value;
         if (!studentId) {
-            studentProgressReportStatusDiv.textContent = 'Please select a student.';
+            studentProgressReportStatusDiv.textContent = studentProgressReportStatusDiv.dataset.selectStudentMsg || 'Please select a student.';
             studentProgressReportStatusDiv.className = 'alert alert-warning mt-2'; // Added mt-2 for spacing
             return;
         }
 
-        studentProgressReportStatusDiv.innerHTML = '<em>Generating report... Please wait.</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>';
+        const generatingMsg = studentProgressReportStatusDiv.dataset.generatingMsg || 'Generating report... Please wait.';
+        studentProgressReportStatusDiv.innerHTML = `<em>${generatingMsg}</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>`;
         studentProgressReportStatusDiv.className = 'alert alert-info mt-2';
 
         const payload = { report_format: reportFormat }; // No other payload needed as student_id is in URL
@@ -153,16 +159,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 link.click();
                 document.body.removeChild(link);
                 URL.revokeObjectURL(link.href);
-                studentProgressReportStatusDiv.textContent = 'Report downloaded successfully: ' + filename;
+                const successMsgPattern = studentProgressReportStatusDiv.dataset.successMsgPattern || 'Report downloaded successfully: {filename}';
+                studentProgressReportStatusDiv.textContent = successMsgPattern.replace('{filename}', filename);
                 studentProgressReportStatusDiv.className = 'alert alert-success mt-2';
             } else {
-                const errorData = await response.json().catch(() => ({ message: response.statusText })); // Handle non-JSON error response
-                studentProgressReportStatusDiv.textContent = `Error generating report: ${errorData.message || response.statusText}`;
+                const errorData = await response.json().catch(() => ({ message: response.statusText }));
+                const failMsgPattern = studentProgressReportStatusDiv.dataset.failMsgPattern || 'Error generating report: {message}';
+                studentProgressReportStatusDiv.textContent = failMsgPattern.replace('{message}', errorData.message || response.statusText);
                 studentProgressReportStatusDiv.className = 'alert alert-danger mt-2';
             }
         } catch (error) {
             console.error('Error generating student progress report:', error);
-            studentProgressReportStatusDiv.textContent = 'An unexpected error occurred while generating the report. Please try again.';
+            studentProgressReportStatusDiv.textContent = studentProgressReportStatusDiv.dataset.unexpectedErrorMsg || 'An unexpected error occurred while generating the report. Please try again.';
             studentProgressReportStatusDiv.className = 'alert alert-danger mt-2';
         }
     }
@@ -188,12 +196,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const courseId = completionReportCourseIdSelect.value;
         if (!courseId) {
-            courseCompletionReportStatusDiv.textContent = 'Please select a course.';
+            courseCompletionReportStatusDiv.textContent = courseCompletionReportStatusDiv.dataset.selectCourseMsg || 'Please select a course.';
             courseCompletionReportStatusDiv.className = 'alert alert-warning mt-2';
             return;
         }
 
-        courseCompletionReportStatusDiv.innerHTML = '<em>Generating report... Please wait.</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>';
+        const generatingMsg = courseCompletionReportStatusDiv.dataset.generatingMsg || 'Generating report... Please wait.';
+        courseCompletionReportStatusDiv.innerHTML = `<em>${generatingMsg}</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>`;
         courseCompletionReportStatusDiv.className = 'alert alert-info mt-2';
 
         const payload = { report_format: reportFormat };
@@ -224,16 +233,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 link.click();
                 document.body.removeChild(link);
                 URL.revokeObjectURL(link.href);
-                courseCompletionReportStatusDiv.textContent = 'Report downloaded successfully: ' + filename;
+                const successMsgPattern = courseCompletionReportStatusDiv.dataset.successMsgPattern || 'Report downloaded successfully: {filename}';
+                courseCompletionReportStatusDiv.textContent = successMsgPattern.replace('{filename}', filename);
                 courseCompletionReportStatusDiv.className = 'alert alert-success mt-2';
             } else {
                 const errorData = await response.json().catch(() => ({ message: response.statusText }));
-                courseCompletionReportStatusDiv.textContent = `Error generating report: ${errorData.message || response.statusText}`;
+                const failMsgPattern = courseCompletionReportStatusDiv.dataset.failMsgPattern || 'Error generating report: {message}';
+                courseCompletionReportStatusDiv.textContent = failMsgPattern.replace('{message}', errorData.message || response.statusText);
                 courseCompletionReportStatusDiv.className = 'alert alert-danger mt-2';
             }
         } catch (error) {
             console.error('Error generating course completion report:', error);
-            courseCompletionReportStatusDiv.textContent = 'An unexpected error occurred while generating the report. Please try again.';
+            courseCompletionReportStatusDiv.textContent = courseCompletionReportStatusDiv.dataset.unexpectedErrorMsg || 'An unexpected error occurred while generating the report. Please try again.';
             courseCompletionReportStatusDiv.className = 'alert alert-danger mt-2';
         }
     }
@@ -259,12 +270,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const departmentId = summaryReportDepartmentIdSelect.value;
         if (!departmentId) {
-            departmentSummaryReportStatusDiv.textContent = 'Please select a department.'; // Using English
+            departmentSummaryReportStatusDiv.textContent = departmentSummaryReportStatusDiv.dataset.selectDepartmentMsg || 'Please select a department.';
             departmentSummaryReportStatusDiv.className = 'alert alert-warning mt-2';
             return;
         }
 
-        departmentSummaryReportStatusDiv.innerHTML = '<em>Generating report... Please wait.</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>';
+        const generatingMsg = departmentSummaryReportStatusDiv.dataset.generatingMsg || 'Generating report... Please wait.';
+        departmentSummaryReportStatusDiv.innerHTML = `<em>${generatingMsg}</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>`;
         departmentSummaryReportStatusDiv.className = 'alert alert-info mt-2';
 
         const payload = { report_format: reportFormat };
@@ -295,16 +307,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 link.click();
                 document.body.removeChild(link);
                 URL.revokeObjectURL(link.href);
-                departmentSummaryReportStatusDiv.textContent = 'Report downloaded successfully: ' + filename;
+                const successMsgPattern = departmentSummaryReportStatusDiv.dataset.successMsgPattern || 'Report downloaded successfully: {filename}';
+                departmentSummaryReportStatusDiv.textContent = successMsgPattern.replace('{filename}', filename);
                 departmentSummaryReportStatusDiv.className = 'alert alert-success mt-2';
             } else {
                 const errorData = await response.json().catch(() => ({ message: response.statusText }));
-                departmentSummaryReportStatusDiv.textContent = `Error generating report: ${errorData.message || response.statusText}`;
+                const failMsgPattern = departmentSummaryReportStatusDiv.dataset.failMsgPattern || 'Error generating report: {message}';
+                departmentSummaryReportStatusDiv.textContent = failMsgPattern.replace('{message}', errorData.message || response.statusText);
                 departmentSummaryReportStatusDiv.className = 'alert alert-danger mt-2';
             }
         } catch (error) {
             console.error('Error generating department summary report:', error);
-            departmentSummaryReportStatusDiv.textContent = 'An unexpected error occurred while generating the report. Please try again.';
+            departmentSummaryReportStatusDiv.textContent = departmentSummaryReportStatusDiv.dataset.unexpectedErrorMsg || 'An unexpected error occurred while generating the report. Please try again.';
             departmentSummaryReportStatusDiv.className = 'alert alert-danger mt-2';
         }
     }
