@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-06-22 12:38+0000\n"
+"POT-Creation-Date: 2025-06-23 23:19-0400\n"
 "PO-Revision-Date: 2025-06-22 01:29+0000\n"
 "Last-Translator: Blondel Mondésir <deldesir@gmail.com>\n"
 "Language: fr_CA\n"
@@ -43,7 +43,9 @@ msgstr "Erè: Non an pa ka vid."
 msgid ""
 "Admin user %(full_name)s (%(email)s) created successfully in department "
 "'%(dept_name)s'."
-msgstr "Itilizatè admin %(full_name)s (%(email)s) kreye avèk siksè nan depatman '%(dept_name)s'."
+msgstr ""
+"Itilizatè admin %(full_name)s (%(email)s) kreye avèk siksè nan depatman "
+"'%(dept_name)s'."
 
 #: pakmo/cli.py:70
 #, python-format
@@ -183,7 +185,9 @@ msgstr "Itilizatè \"%(email)s\" la efase avèk siksè."
 msgid ""
 "Error deleting user \"%(email)s\": %(error)s. Check for related data "
 "(enrollments, contact logs) that might prevent deletion."
-msgstr "Erè pandan efasman itilizatè \"%(email)s\": %(error)s. Tcheke si gen done ki gen rapò (enskripsyon, jounal kontak) ki ka anpeche efasman an."
+msgstr ""
+"Erè pandan efasman itilizatè \"%(email)s\": %(error)s. Tcheke si gen done"
+" ki gen rapò (enskripsyon, jounal kontak) ki ka anpeche efasman an."
 
 #: pakmo/admin/routes.py:300
 msgid "--- None (Use Convention/Fallback) ---"
@@ -308,7 +312,7 @@ msgid "Your account has been created! You are now able to log in"
 msgstr "Kont ou a kreye! Ou kapab konekte kounye a"
 
 #: pakmo/auth/routes.py:34 pakmo/templates/base.html:68
-#: pakmo/templates/index.html:25
+#: pakmo/templates/index.html:18
 msgid "Register"
 msgstr "Enskri"
 
@@ -321,7 +325,7 @@ msgid "Login Unsuccessful. Please check email and password"
 msgstr "Koneksyon echwe. Tanpri tcheke imèl ak modpas ou"
 
 #: pakmo/auth/routes.py:50 pakmo/templates/auth/login.html:4
-#: pakmo/templates/base.html:65 pakmo/templates/index.html:24
+#: pakmo/templates/base.html:65 pakmo/templates/index.html:17
 msgid "Login"
 msgstr "Konekte"
 
@@ -402,7 +406,6 @@ msgstr "Metòd"
 
 #: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
 #: pakmo/templates/admin/student_contact_logs.html:38
-#: pakmo/templates/dashboard/action_needed_dashboard.html:149
 msgid "Reason"
 msgstr "Rezon"
 
@@ -734,7 +737,7 @@ msgstr "Lang"
 #: pakmo/templates/base.html:93
 #: pakmo/templates/dashboard/action_needed_dashboard.html:90
 #: pakmo/templates/dashboard/action_needed_dashboard.html:130
-#: pakmo/templates/dashboard/action_needed_dashboard.html:160
+#: pakmo/templates/dashboard/action_needed_dashboard.html:166
 msgid "Close"
 msgstr "Fèmen"
 
@@ -742,104 +745,40 @@ msgstr "Fèmen"
 msgid "All rights reserved."
 msgstr "Tout dwa rezève."
 
-#: pakmo/templates/index.html:13
-msgid "Pakmo Illustration/Graphic Placeholder"
-msgstr "Ilistrasyon/Grafik Pakmo"
+#: pakmo/templates/index.html:9
+msgid "Pakmo Learning Platform"
+msgstr ""
 
-#: pakmo/templates/index.html:18
-msgid "Unlock Your Potential with Pakmo"
-msgstr "Debloke potansyèl ou ak Pakmo"
-
-#: pakmo/templates/index.html:21
+#: pakmo/templates/index.html:11
 msgid ""
-"Pakmo is your comprehensive platform for learning, development, and "
-"achievement. Discover courses, track progress, and connect with a "
-"community of learners."
-msgstr "Pakmo se platfòm konplè ou pou aprantisaj, devlopman, ak reyisit. Dekouvri kou, swiv pwogrè, epi konekte ak yon kominote k ap aprann."
+"This platform is designed to support volunteer learning and development. "
+"Please log in to access your courses and resources, or register if you "
+"are a new user."
+msgstr ""
 
-#: pakmo/templates/index.html:33
-msgid "Platform Features"
-msgstr "Fonksyonalite platfòm la"
-
-#: pakmo/templates/index.html:41
-msgid "Interactive Courses"
-msgstr "Kou entèaktif"
-
-#: pakmo/templates/index.html:42
-msgid "Engage with rich course content, quizzes, and assignments."
-msgstr "Patisipe nan kontni kou rich, egzamen, ak devwa."
-
-#: pakmo/templates/index.html:50
-msgid "Progress Tracking"
-msgstr "Swivi pwogrè"
-
-#: pakmo/templates/index.html:51
-msgid "Monitor your learning journey with detailed analytics and reports."
-msgstr "Siveye pakou aprantisaj ou ak analiz detaye ak rapò."
-
-#: pakmo/templates/index.html:59
-msgid "Community Support"
-msgstr "Sipò kominote a"
-
-#: pakmo/templates/index.html:60
-msgid "Connect with instructors and peers for a collaborative experience."
-msgstr "Konekte ak enstriktè ak kamarad pou yon eksperyans kolaboratif."
-
-#: pakmo/templates/index.html:69
-msgid "Why Choose Pakmo?"
-msgstr "Poukisa chwazi Pakmo?"
-
-#: pakmo/templates/index.html:74
-msgid "Flexible Learning"
-msgstr "Aprantisaj fleksib"
-
-#: pakmo/templates/index.html:75
+#: pakmo/templates/index.html:14
 msgid ""
-"Learn at your own pace, anytime, anywhere. Our platform is designed to "
-"fit your schedule."
-msgstr "Aprann nan ritm ou, nenpòt lè, nenpòt kote. Platfòm nou an fèt pou adapte ak orè ou."
+"Note: This platform is for private educational use by authorized "
+"volunteers."
+msgstr ""
 
-#: pakmo/templates/index.html:82
-msgid "Skill Development"
-msgstr "Devlopman konpetans"
+#: pakmo/templates/index.html:24
+msgid "Quick Reminders"
+msgstr ""
 
-#: pakmo/templates/index.html:83
+#: pakmo/templates/index.html:26
 msgid ""
-"Gain valuable skills that are applicable in real-world scenarios and "
-"advance your career."
-msgstr "Jwenn konpetans ki gen anpil valè ki aplikab nan senaryo reyèl epi avanse karyè ou."
+"Use the navigation bar to access your Dashboard and Reports once logged "
+"in."
+msgstr ""
 
-#: pakmo/templates/index.html:94
-msgid "What Our Users Say"
-msgstr "Sa itilizatè nou yo di"
+#: pakmo/templates/index.html:27
+msgid "Ensure your profile information is up to date for effective communication."
+msgstr ""
 
-#: pakmo/templates/index.html:100
-msgid ""
-"Pakmo has transformed the way I learn. The courses are top-notch and the "
-"platform is so easy to use!"
-msgstr "Pakmo transfòme fason m aprann. Kou yo se pi bon kalite epi platfòm la tèlman fasil pou itilize!"
-
-#: pakmo/templates/index.html:101
-msgid "Alex P."
-msgstr "Alex P."
-
-#: pakmo/templates/index.html:101
-msgid "Dedicated Learner"
-msgstr "Apranti devwe"
-
-#: pakmo/templates/index.html:110
-msgid ""
-"The progress tracking features are fantastic. I always know where I stand"
-" and what to focus on next."
-msgstr "Fonksyonalite swivi pwogrè yo estrawòdinè. Mwen toujou konnen ki kote m ye ak sou kisa pou m konsantre apre."
-
-#: pakmo/templates/index.html:111
-msgid "Jamie L."
-msgstr "Jamie L."
-
-#: pakmo/templates/index.html:111
-msgid "Professional Developer"
-msgstr "Devlopè pwofesyonèl"
+#: pakmo/templates/index.html:28
+msgid "For any assistance, please contact the program coordinator."
+msgstr ""
 
 #: pakmo/templates/admin/admin_dashboard.html:3
 #: pakmo/templates/admin/admin_dashboard.html:7
@@ -967,7 +906,9 @@ msgstr "Modifye itilizatè:"
 msgid ""
 "Creating a new user. All fields marked with * are required, including "
 "password."
-msgstr "Kreye yon nouvo itilizatè. Tout jaden ki make ak * obligatwa, enkli modpas."
+msgstr ""
+"Kreye yon nouvo itilizatè. Tout jaden ki make ak * obligatwa, enkli "
+"modpas."
 
 #: pakmo/templates/admin/edit_user.html:35
 msgid "Cancel and Back to User List"
@@ -986,7 +927,9 @@ msgstr "Enstriksyon fòma fichye CSV"
 msgid ""
 "The CSV file should have columns representing student identification and "
 "course activities."
-msgstr "Fichye CSV a dwe gen kolòn ki reprezante idantifikasyon elèv ak aktivite kou."
+msgstr ""
+"Fichye CSV a dwe gen kolòn ki reprezante idantifikasyon elèv ak aktivite "
+"kou."
 
 #: pakmo/templates/admin/import_course_progress.html:26
 msgid "Example Structure:"
@@ -1001,7 +944,10 @@ msgid ""
 "Other student identifying columns like \"First name\", \"Last name\", "
 "\"Department\" can be present but might be ignored by the import if email"
 " is primary identifier."
-msgstr "Lòt kolòn idantifikasyon elèv tankou \"Non\", \"Siyati\", \"Depatman\" ka prezan men yo ka inyore pa enpòtasyon an si imèl la se idantifyan prensipal la."
+msgstr ""
+"Lòt kolòn idantifikasyon elèv tankou \"Non\", \"Siyati\", \"Depatman\" ka"
+" prezan men yo ka inyore pa enpòtasyon an si imèl la se idantifyan "
+"prensipal la."
 
 #: pakmo/templates/admin/import_course_progress.html:30
 msgid "Activity Name 1"
@@ -1027,7 +973,9 @@ msgstr "Nòt enpòtan:"
 msgid ""
 "The import process will first DELETE ALL existing progress for the "
 "selected course for ALL users."
-msgstr "Pwosesis enpòtasyon an pral premyèman EFASE TOUT pwogrè ki egziste pou kou yo chwazi a pou TOUT itilizatè."
+msgstr ""
+"Pwosesis enpòtasyon an pral premyèman EFASE TOUT pwogrè ki egziste pou "
+"kou yo chwazi a pou TOUT itilizatè."
 
 #: pakmo/templates/admin/import_course_progress.html:39
 msgid "It will then reload progress based on this CSV."
@@ -1041,20 +989,26 @@ msgstr "Itilizatè ki nan CSV a ki pa jwenn nan sistèm nan pral sote."
 msgid ""
 "Activities (column headers) in the CSV not matching existing activities "
 "for the course might be dynamically created. Ensure headers are accurate."
-msgstr "Aktivite (tèt kolòn) nan CSV a ki pa koresponn ak aktivite ki egziste pou kou a ka kreye dinamikman. Asire w ke tèt kolòn yo egzat."
+msgstr ""
+"Aktivite (tèt kolòn) nan CSV a ki pa koresponn ak aktivite ki egziste pou"
+" kou a ka kreye dinamikman. Asire w ke tèt kolòn yo egzat."
 
 #: pakmo/templates/admin/import_course_progress.html:42
 msgid ""
 "A cell value like \"Completed\" (or other non-empty, non-error values) in"
 " an activity column signifies that the activity is completed by the "
 "student."
-msgstr "Yon valè selil tankou \"Fini\" (oswa lòt valè ki pa vid, ki pa gen erè) nan yon kolòn aktivite siyifi ke elèv la fini aktivite a."
+msgstr ""
+"Yon valè selil tankou \"Fini\" (oswa lòt valè ki pa vid, ki pa gen erè) "
+"nan yon kolòn aktivite siyifi ke elèv la fini aktivite a."
 
 #: pakmo/templates/admin/import_course_progress.html:43
 msgid ""
 "Ensure completion dates are in a recognizable format (YYYY-MM-DD or "
 "MM/DD/YYYY, with optional time)."
-msgstr "Asire w ke dat fini yo nan yon fòma rekonèt (AAAA-MM-JJ oswa MM/JJ/AAAA, ak lè opsyonèl)."
+msgstr ""
+"Asire w ke dat fini yo nan yon fòma rekonèt (AAAA-MM-JJ oswa MM/JJ/AAAA, "
+"ak lè opsyonèl)."
 
 #: pakmo/templates/admin/message_template_form.html:29
 msgid "Placeholder Guide"
@@ -1066,7 +1020,11 @@ msgid ""
 "be replaced with actual student data. For data related to a specific "
 "course enrollment (relevant to the \"Action Needed\" dashboard), use the "
 "`relevant_enrollment.` prefix."
-msgstr "Ou ka itilize ranplasan sa yo nan tèks modèl ou a. Y ap ranplase yo ak done elèv aktyèl yo. Pou done ki gen rapò ak yon enskripsyon kou espesifik (ki enpòtan pou tablo de bò \"Aksyon nesesè\"), sèvi ak prefiks `enskripsyon_ki_enpotan.` la."
+msgstr ""
+"Ou ka itilize ranplasan sa yo nan tèks modèl ou a. Y ap ranplase yo ak "
+"done elèv aktyèl yo. Pou done ki gen rapò ak yon enskripsyon kou "
+"espesifik (ki enpòtan pou tablo de bò \"Aksyon nesesè\"), sèvi ak prefiks"
+" `enskripsyon_ki_enpotan.` la."
 
 #: pakmo/templates/admin/message_template_form.html:31
 msgid "Student Details:"
@@ -1187,7 +1145,9 @@ msgstr "Efase modèl la"
 
 #: pakmo/templates/admin/message_templates.html:64
 msgid "No message templates found. You can add one using the button above."
-msgstr "Pa gen modèl mesaj ki jwenn. Ou ka ajoute youn lè w sèvi ak bouton ki anwo a."
+msgstr ""
+"Pa gen modèl mesaj ki jwenn. Ou ka ajoute youn lè w sèvi ak bouton ki "
+"anwo a."
 
 #: pakmo/templates/admin/message_templates.html:68
 #: pakmo/templates/admin/site_settings.html:38
@@ -1203,7 +1163,10 @@ msgid ""
 "Select which message templates should be used by default in different "
 "parts of the application. If 'None' is selected, the system will use a "
 "hardcoded default message."
-msgstr "Chwazi ki modèl mesaj yo dwe itilize pa defo nan diferan pati nan aplikasyon an. Si 'Okenn' chwazi, sistèm nan ap itilize yon mesaj pa defo ki kode."
+msgstr ""
+"Chwazi ki modèl mesaj yo dwe itilize pa defo nan diferan pati nan "
+"aplikasyon an. Si 'Okenn' chwazi, sistèm nan ap itilize yon mesaj pa defo"
+" ki kode."
 
 #: pakmo/templates/admin/student_contact_logs.html:10
 msgid "Back to User List"
@@ -1365,7 +1328,9 @@ msgstr "Tablo de bò aksyon nesesè"
 msgid ""
 "This dashboard highlights students who may require attention, e.g., due "
 "to inactivity, specific progress, status, etc."
-msgstr "Tablo de bò sa a mete aksan sou elèv ki ka bezwen atansyon, egzanp, akòz inaktivite, pwogrè espesifik, estati, elatriye."
+msgstr ""
+"Tablo de bò sa a mete aksan sou elèv ki ka bezwen atansyon, egzanp, akòz "
+"inaktivite, pwogrè espesifik, estati, elatriye."
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:12
 msgid "Filters & Sorting"
@@ -1494,11 +1459,20 @@ msgstr "Reyinyon"
 msgid "Other"
 msgstr "Lòt"
 
+#: pakmo/templates/dashboard/action_needed_dashboard.html:149
+msgid "Reason (General/WhatsApp)"
+msgstr ""
+
 #: pakmo/templates/dashboard/action_needed_dashboard.html:153
+#, fuzzy
+msgid "Reason for Contact (Manual)"
+msgstr "Rezon pou kontak:"
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:159
 msgid "Notes (Optional)"
 msgstr "Nòt (Opsyonèl)"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:161
+#: pakmo/templates/dashboard/action_needed_dashboard.html:167
 msgid "Save Log"
 msgstr "Anrejistre jounal"
 
@@ -1842,6 +1816,8 @@ msgid "Report generation failed with status: {status}"
 msgstr "Jenerasyon rapò echwe ak estati: {status}"
 
 #: pakmo/templates/dashboard/reports_dashboard.html:67
+#: venv/Lib/site-packages/click/exceptions.py:50
+#: venv/Lib/site-packages/click/exceptions.py:89
 #, python-brace-format
 msgid "Error: {message}"
 msgstr "Erè: {message}"
@@ -2020,7 +1996,9 @@ msgstr "Aksè refize. Ou pa gen pèmisyon pou wè paj sa a."
 msgid ""
 "Please check your account privileges or contact an administrator if you "
 "believe this is an error."
-msgstr "Tanpri tcheke privilèj kont ou oswa kontakte yon administratè si ou kwè sa a se yon erè."
+msgstr ""
+"Tanpri tcheke privilèj kont ou oswa kontakte yon administratè si ou kwè "
+"sa a se yon erè."
 
 #: pakmo/templates/errors/403.html:12 pakmo/templates/errors/404.html:12
 #: pakmo/templates/errors/500.html:12
@@ -2064,4 +2042,607 @@ msgstr "Nou regrèt, yon bagay pa t mache bò kote pa nou."
 msgid ""
 "Our team has been notified. Please try again later, or contact support if"
 " the problem persists."
-msgstr "Ekip nou an te avèti. Tanpri eseye ankò pita, oswa kontakte sipò si pwoblèm nan pèsiste."
+msgstr ""
+"Ekip nou an te avèti. Tanpri eseye ankò pita, oswa kontakte sipò si "
+"pwoblèm nan pèsiste."
+
+#: venv/Lib/site-packages/click/_termui_impl.py:600
+#, python-brace-format
+msgid "{editor}: Editing failed"
+msgstr ""
+
+#: venv/Lib/site-packages/click/_termui_impl.py:604
+#, python-brace-format
+msgid "{editor}: Editing failed: {e}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1084
+#: venv/Lib/site-packages/click/core.py:1121
+#, python-brace-format
+msgid "{text} {deprecated_message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1140
+#, fuzzy
+msgid "Options"
+msgstr "Aksyon"
+
+#: venv/Lib/site-packages/click/core.py:1202
+#, python-brace-format
+msgid "Got unexpected extra argument ({args})"
+msgid_plural "Got unexpected extra arguments ({args})"
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/core.py:1221
+#, python-brace-format
+msgid "DeprecationWarning: The command {name!r} is deprecated.{extra_message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1405
+msgid "Aborted!"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1779
+msgid "Commands"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1810
+msgid "Missing command."
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1888
+#, python-brace-format
+msgid "No such command {name!r}."
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2303
+msgid "Value must be an iterable."
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2324
+#, python-brace-format
+msgid "Takes {nargs} values but 1 was given."
+msgid_plural "Takes {nargs} values but {len} were given."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/core.py:2404
+#, python-brace-format
+msgid ""
+"DeprecationWarning: The {param_type} {name!r} is "
+"deprecated.{extra_message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2807
+#, python-brace-format
+msgid "env var: {var}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2810
+#, python-brace-format
+msgid "default: {default}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2814
+msgid "required"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2870
+msgid "(dynamic)"
+msgstr ""
+
+#: venv/Lib/site-packages/click/decorators.py:465
+#, python-format
+msgid "%(prog)s, version %(version)s"
+msgstr ""
+
+#: venv/Lib/site-packages/click/decorators.py:522
+msgid "Show the version and exit."
+msgstr ""
+
+#: venv/Lib/site-packages/click/decorators.py:548
+msgid "Show this message and exit."
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:81
+#, python-brace-format
+msgid "Try '{command} {option}' for help."
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:130
+#, fuzzy, python-brace-format
+msgid "Invalid value: {message}"
+msgstr "Erè: {message}"
+
+#: venv/Lib/site-packages/click/exceptions.py:132
+#, python-brace-format
+msgid "Invalid value for {param_hint}: {message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:190
+msgid "Missing argument"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:192
+msgid "Missing option"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:194
+msgid "Missing parameter"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:196
+#, python-brace-format
+msgid "Missing {param_type}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:203
+#, python-brace-format
+msgid "Missing parameter: {param_name}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:223
+#, python-brace-format
+msgid "No such option: {name}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:235
+#, python-brace-format
+msgid "Did you mean {possibility}?"
+msgid_plural "(Possible options: {possibilities})"
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/exceptions.py:282
+msgid "unknown error"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:289
+#, python-brace-format
+msgid "Could not open file {filename!r}: {message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/formatting.py:156
+msgid "Usage:"
+msgstr ""
+
+#: venv/Lib/site-packages/click/parser.py:200
+#, python-brace-format
+msgid "Argument {name!r} takes {nargs} values."
+msgstr ""
+
+#: venv/Lib/site-packages/click/parser.py:383
+#, python-brace-format
+msgid "Option {name!r} does not take a value."
+msgstr ""
+
+#: venv/Lib/site-packages/click/parser.py:444
+#, python-brace-format
+msgid "Option {name!r} requires an argument."
+msgid_plural "Option {name!r} requires {nargs} arguments."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/shell_completion.py:326
+msgid "Shell completion is not supported for Bash versions older than 4.4."
+msgstr ""
+
+#: venv/Lib/site-packages/click/shell_completion.py:333
+msgid "Couldn't detect Bash version, shell completion is not supported."
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:162
+msgid "Repeat for confirmation"
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:178
+msgid "Error: The value you entered was invalid."
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:180
+#, fuzzy, python-brace-format
+msgid "Error: {e.message}"
+msgstr "Erè: {message}"
+
+#: venv/Lib/site-packages/click/termui.py:191
+msgid "Error: The two entered values do not match."
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:247
+msgid "Error: invalid input"
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:866
+msgid "Press any key to continue..."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:332
+#, python-brace-format
+msgid ""
+"Choose from:\n"
+"\t{choices}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:369
+#, python-brace-format
+msgid "{value!r} is not {choice}."
+msgid_plural "{value!r} is not one of {choices}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/types.py:460
+#, python-brace-format
+msgid "{value!r} does not match the format {format}."
+msgid_plural "{value!r} does not match the formats {formats}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/types.py:482
+#, python-brace-format
+msgid "{value!r} is not a valid {number_type}."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:538
+#, python-brace-format
+msgid "{value} is not in the range {range}."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:679
+#, python-brace-format
+msgid "{value!r} is not a valid boolean."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:703
+#, python-brace-format
+msgid "{value!r} is not a valid UUID."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:893
+#, fuzzy
+msgid "file"
+msgstr "Pwofil"
+
+#: venv/Lib/site-packages/click/types.py:895
+msgid "directory"
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:897
+msgid "path"
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:944
+#, python-brace-format
+msgid "{name} {filename!r} does not exist."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:953
+#, python-brace-format
+msgid "{name} {filename!r} is a file."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:961
+#, python-brace-format
+msgid "{name} {filename!r} is a directory."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:970
+#, python-brace-format
+msgid "{name} {filename!r} is not readable."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:979
+#, python-brace-format
+msgid "{name} {filename!r} is not writable."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:988
+#, python-brace-format
+msgid "{name} {filename!r} is not executable."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:1055
+#, python-brace-format
+msgid "{len_type} values are required, but {len_value} was given."
+msgid_plural "{len_type} values are required, but {len_value} were given."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/flask_wtf/file.py:55
+#: venv/Lib/site-packages/wtforms/validators.py:293
+#: venv/Lib/site-packages/wtforms/validators.py:323
+msgid "This field is required."
+msgstr ""
+
+#: venv/Lib/site-packages/flask_wtf/file.py:94
+#, python-brace-format
+msgid "File does not have an approved extension: {extensions}"
+msgstr ""
+
+#: venv/Lib/site-packages/flask_wtf/file.py:101
+msgid "File does not have an approved extension."
+msgstr ""
+
+#: venv/Lib/site-packages/kombu/transport/qpid.py:1311
+#, python-format
+msgid "Attempting to connect to qpid with SASL mechanism %s"
+msgstr ""
+
+#: venv/Lib/site-packages/kombu/transport/qpid.py:1316
+#, python-format
+msgid "Connected to qpid with SASL mechanism %s"
+msgstr ""
+
+#: venv/Lib/site-packages/kombu/transport/qpid.py:1334
+#, python-format
+msgid "Unable to connect to qpid with SASL mechanism %s"
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:86
+#, python-format
+msgid "Invalid field name '%s'."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:99
+#, python-format
+msgid "Field must be equal to %(other_name)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:146
+#, python-format
+msgid "Field must be at least %(min)d character long."
+msgid_plural "Field must be at least %(min)d characters long."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:152
+#, python-format
+msgid "Field cannot be longer than %(max)d character."
+msgid_plural "Field cannot be longer than %(max)d characters."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:158
+#, python-format
+msgid "Field must be exactly %(max)d character long."
+msgid_plural "Field must be exactly %(max)d characters long."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:164
+#, python-format
+msgid "Field must be between %(min)d and %(max)d characters long."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:216
+#, python-format
+msgid "Number must be at least %(min)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:219
+#, python-format
+msgid "Number must be at most %(max)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:222
+#, python-format
+msgid "Number must be between %(min)s and %(max)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:358
+#, fuzzy
+msgid "Invalid input."
+msgstr "Lang ou chwazi a pa valab."
+
+#: venv/Lib/site-packages/wtforms/validators.py:422
+#, fuzzy
+msgid "Invalid email address."
+msgstr "Adrès imèl"
+
+#: venv/Lib/site-packages/wtforms/validators.py:460
+#, fuzzy
+msgid "Invalid IP address."
+msgstr "Adrès imèl"
+
+#: venv/Lib/site-packages/wtforms/validators.py:503
+#, fuzzy
+msgid "Invalid Mac address."
+msgstr "Adrès imèl"
+
+#: venv/Lib/site-packages/wtforms/validators.py:540
+msgid "Invalid URL."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:561
+msgid "Invalid UUID."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:595
+#, python-format
+msgid "Invalid value, must be one of: %(values)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:631
+#, python-format
+msgid "Invalid value, can't be any of: %(values)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:700
+#, fuzzy, python-brace-format
+msgid "This field cannot be edited."
+msgstr "{field} pa ka vid."
+
+#: venv/Lib/site-packages/wtforms/validators.py:716
+msgid "This field is disabled and cannot have a value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/csrf/core.py:96
+msgid "Invalid CSRF Token."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/csrf/session.py:64
+msgid "CSRF token missing."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/csrf/session.py:72
+msgid "CSRF failed."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/csrf/session.py:77
+msgid "CSRF token expired."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:142
+msgid "Invalid Choice: could not coerce."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:149
+#: venv/Lib/site-packages/wtforms/fields/choices.py:203
+#, fuzzy
+msgid "Choices cannot be None."
+msgstr "Wòl la pa ka vid."
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:155
+msgid "Not a valid choice."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:194
+msgid "Invalid choice(s): one or more data inputs could not be coerced."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:212
+#, python-format
+msgid "'%(value)s' is not a valid choice for this field."
+msgid_plural "'%(value)s' are not valid choices for this field."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/wtforms/fields/datetime.py:52
+msgid "Not a valid datetime value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/datetime.py:78
+msgid "Not a valid date value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/datetime.py:104
+msgid "Not a valid time value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/datetime.py:149
+msgid "Not a valid week value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/numeric.py:82
+#: venv/Lib/site-packages/wtforms/fields/numeric.py:92
+msgid "Not a valid integer value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/numeric.py:168
+msgid "Not a valid decimal value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/numeric.py:197
+msgid "Not a valid float value."
+msgstr ""
+
+#~ msgid "Pakmo Illustration/Graphic Placeholder"
+#~ msgstr "Ilistrasyon/Grafik Pakmo"
+
+#~ msgid "Unlock Your Potential with Pakmo"
+#~ msgstr "Debloke potansyèl ou ak Pakmo"
+
+#~ msgid ""
+#~ "Pakmo is your comprehensive platform for"
+#~ " learning, development, and achievement. "
+#~ "Discover courses, track progress, and "
+#~ "connect with a community of learners."
+#~ msgstr ""
+#~ "Pakmo se platfòm konplè ou pou "
+#~ "aprantisaj, devlopman, ak reyisit. Dekouvri"
+#~ " kou, swiv pwogrè, epi konekte ak "
+#~ "yon kominote k ap aprann."
+
+#~ msgid "Platform Features"
+#~ msgstr "Fonksyonalite platfòm la"
+
+#~ msgid "Interactive Courses"
+#~ msgstr "Kou entèaktif"
+
+#~ msgid "Engage with rich course content, quizzes, and assignments."
+#~ msgstr "Patisipe nan kontni kou rich, egzamen, ak devwa."
+
+#~ msgid "Progress Tracking"
+#~ msgstr "Swivi pwogrè"
+
+#~ msgid "Monitor your learning journey with detailed analytics and reports."
+#~ msgstr "Siveye pakou aprantisaj ou ak analiz detaye ak rapò."
+
+#~ msgid "Community Support"
+#~ msgstr "Sipò kominote a"
+
+#~ msgid "Connect with instructors and peers for a collaborative experience."
+#~ msgstr "Konekte ak enstriktè ak kamarad pou yon eksperyans kolaboratif."
+
+#~ msgid "Why Choose Pakmo?"
+#~ msgstr "Poukisa chwazi Pakmo?"
+
+#~ msgid "Flexible Learning"
+#~ msgstr "Aprantisaj fleksib"
+
+#~ msgid ""
+#~ "Learn at your own pace, anytime, "
+#~ "anywhere. Our platform is designed to"
+#~ " fit your schedule."
+#~ msgstr ""
+#~ "Aprann nan ritm ou, nenpòt lè, "
+#~ "nenpòt kote. Platfòm nou an fèt "
+#~ "pou adapte ak orè ou."
+
+#~ msgid "Skill Development"
+#~ msgstr "Devlopman konpetans"
+
+#~ msgid ""
+#~ "Gain valuable skills that are applicable"
+#~ " in real-world scenarios and advance"
+#~ " your career."
+#~ msgstr ""
+#~ "Jwenn konpetans ki gen anpil valè "
+#~ "ki aplikab nan senaryo reyèl epi "
+#~ "avanse karyè ou."
+
+#~ msgid "What Our Users Say"
+#~ msgstr "Sa itilizatè nou yo di"
+
+#~ msgid ""
+#~ "Pakmo has transformed the way I "
+#~ "learn. The courses are top-notch "
+#~ "and the platform is so easy to "
+#~ "use!"
+#~ msgstr ""
+#~ "Pakmo transfòme fason m aprann. Kou "
+#~ "yo se pi bon kalite epi platfòm"
+#~ " la tèlman fasil pou itilize!"
+
+#~ msgid "Alex P."
+#~ msgstr "Alex P."
+
+#~ msgid "Dedicated Learner"
+#~ msgstr "Apranti devwe"
+
+#~ msgid ""
+#~ "The progress tracking features are "
+#~ "fantastic. I always know where I "
+#~ "stand and what to focus on next."
+#~ msgstr ""
+#~ "Fonksyonalite swivi pwogrè yo estrawòdinè. "
+#~ "Mwen toujou konnen ki kote m ye"
+#~ " ak sou kisa pou m konsantre "
+#~ "apre."
+
+#~ msgid "Jamie L."
+#~ msgstr "Jamie L."
+
+#~ msgid "Professional Developer"
+#~ msgstr "Devlopè pwofesyonèl"
+
