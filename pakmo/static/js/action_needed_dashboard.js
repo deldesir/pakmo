@@ -22,9 +22,27 @@ document.addEventListener('DOMContentLoaded', function() {
     const sendWhatsAppModalBtn = document.getElementById('sendWhatsAppModalBtn');
     const whatsappModalError = document.getElementById('whatsappModalError');
 
+    // Contact Log Modal Elements
+    const contactLogModalElement = document.getElementById('contactLogModal');
+    const logMethodSelect = document.getElementById('logMethod');
+    const logReasonInput = document.getElementById('logReason'); // Existing text input
+    const logReasonSelectContainer = document.getElementById('logReasonSelectContainer');
+    const logReasonSelect = document.getElementById('logReasonSelect'); // New dropdown
 
-    if (!studentsContainer || !applyFiltersBtn || !whatsAppReasonModalElement) {
-        console.error('Required page elements (studentsContainer, applyFiltersBtn, or whatsappReasonModal) not found.');
+    const GENERIC_CONTACT_REASONS = [
+        "Follow-up on progress",
+        "Discussing assignment/submission",
+        "Addressing technical issue",
+        "Well-being check-in",
+        "Administrative matter",
+        "Initial welcome/introduction",
+        "Scheduling a meeting",
+        "Other (please specify in notes)"
+    ];
+
+
+    if (!studentsContainer || !applyFiltersBtn || !whatsAppReasonModalElement || !contactLogModalElement || !logMethodSelect || !logReasonInput || !logReasonSelectContainer || !logReasonSelect) {
+        console.error('One or more required page elements are missing. Dashboard functionality may be impaired.');
         return;
     }
     if (whatsAppReasonModalElement) { // Initialize modal instance
@@ -395,11 +413,13 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('logStudentId').value = studentId;
             document.getElementById('contactLogStudentName').textContent = studentName;
             document.getElementById('logCourseId').value = courseId;
-            document.getElementById('logReason').value = reason; // Populate with potentially updated reason
+            // logReasonInput.value will be set by setupContactLogModal
             document.getElementById('logNotes').value = '';
             document.getElementById('contactLogError').style.display = 'none';
 
-            const contactModal = new bootstrap.Modal(document.getElementById('contactLogModal'));
+            setupContactLogModal(studentId, reason); // Pass studentId and default/WhatsApp reason
+
+            const contactModal = new bootstrap.Modal(contactLogModalElement);
             contactModal.show();
         } else if (targetButton.classList.contains('open-whatsapp-modal-btn')) {
             const studentId = targetButton.dataset.studentId;
@@ -695,22 +715,77 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
 
+    function updateContactLogReasonFields() {
+        const selectedMethod = logMethodSelect.value;
+        if (selectedMethod === 'WhatsApp') {
+            logReasonSelectContainer.style.display = 'none';
+            logReasonInput.style.display = 'block';
+            // The value of logReasonInput should have been set when the modal was opened
+            // or by the WhatsApp specific logic if that path was taken.
+        } else {
+            logReasonSelectContainer.style.display = 'block';
+            logReasonInput.style.display = 'none'; // Hide text input if manual reason selection
+            if (logReasonSelect.options.length === 0) { // Populate if empty
+                 GENERIC_CONTACT_REASONS.forEach(reasonText => {
+                    const option = new Option(reasonText, reasonText);
+                    logReasonSelect.add(option);
+                });
+            }
+        }
+    }
+
+    function setupContactLogModal(studentId, defaultOrWhatsAppReason) {
+        // Populate the generic reasons dropdown if not already populated
+        if (logReasonSelect.options.length === 0) {
+            GENERIC_CONTACT_REASONS.forEach(reasonText => {
+                const option = new Option(reasonText, reasonText);
+                logReasonSelect.add(option);
+            });
+        }
+        // Always clear previous selection and set to first option or a placeholder
+        logReasonSelect.selectedIndex = 0;
+
+
+        // Set initial value for the text reason input
+        // This field is primarily for WhatsApp method or as a fallback display
+        logReasonInput.value = defaultOrWhatsAppReason;
+
+        // Set initial visibility based on current method (default is WhatsApp)
+        updateContactLogReasonFields();
+    }
+
+    if (logMethodSelect) {
+        logMethodSelect.addEventListener('change', updateContactLogReasonFields);
+    }
+
     // Event Listener for "Save Log" button in Modal
     const saveLogBtn = document.getElementById('saveContactLogBtn');
     if (saveLogBtn) {
         saveLogBtn.addEventListener('click', function() {
             const studentId = document.getElementById('logStudentId').value;
             const courseId = document.getElementById('logCourseId').value;
-            const method = document.getElementById('logMethod').value;
-            const reason = document.getElementById('logReason').value;
+            const method = logMethodSelect.value; // Use stored reference
             const notes = document.getElementById('logNotes').value;
             const errorDiv = document.getElementById('contactLogError');
+            let reasonForLog;
+
+            if (method === 'WhatsApp') {
+                reasonForLog = logReasonInput.value; // Get reason from the text input
+            } else {
+                reasonForLog = logReasonSelect.value; // Get reason from the dropdown
+            }
+
+            if (!reasonForLog) {
+                errorDiv.textContent = 'Please select or provide a reason for the contact.';
+                errorDiv.style.display = 'block';
+                return;
+            }
 
             const logData = {
                 student_id: parseInt(studentId),
                 course_id: courseId ? parseInt(courseId) : null,
                 method: method,
-                reason: reason,
+                reason: reasonForLog,
                 notes: notes
             };
 
@@ -777,14 +852,18 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Clear form and student-specific info when modal is hidden
-    const contactLogModalElement = document.getElementById('contactLogModal');
+    // const contactLogModalElement is already defined above
     if (contactLogModalElement) {
         contactLogModalElement.addEventListener('hidden.bs.modal', function () {
-            document.getElementById('contactLogForm').reset();
+            document.getElementById('contactLogForm').reset(); // Resets select to first option
             document.getElementById('contactLogStudentName').textContent = '';
             document.getElementById('logStudentId').value = '';
             document.getElementById('logCourseId').value = '';
-            document.getElementById('logReason').value = '';
+            logReasonInput.value = ''; // Clear text input
+            // logReasonSelect.selectedIndex = 0; // Already handled by form.reset()
+            // Ensure correct fields are shown/hidden based on default method (WhatsApp)
+            logMethodSelect.value = 'WhatsApp'; // Reset method to WhatsApp
+            updateContactLogReasonFields(); // Update visibility based on reset method
             document.getElementById('contactLogError').style.display = 'none';
         });
     }
