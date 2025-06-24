@@ -415,6 +415,21 @@ The `Makefile` provides convenient shortcuts:
 *   **PostgreSQL Credentials:** The backup/restore scripts for PostgreSQL rely on the database connection URI defined in your `.env` file. Ensure these are correct and the necessary client tools (`pg_dump`, `psql`) are available in the environment where the commands are run (either locally or within the `app` Docker container).
 *   **File Paths for Docker Restore:** When using `make docker-restore` or running `flask backup-restore restore` directly in the Docker container, the path to the backup file must be the path *inside the container's filesystem*.
 
+### Admin Panel UI for Backup and Restore
+
+Administrators can also manage backups and restores through the web interface:
+
+1.  **Navigate to Admin Panel:** Log in as an admin user.
+2.  **Access Backup & Restore:** On the main Admin Dashboard, find the "Backup & Restore" card and click "Manage Backups". This will take you to `/admin/backup-restore`.
+3.  **Functionality:**
+    *   **Create Backup:** Click the "Create New Backup" button. The system will generate a new backup. Upon completion, a message will be displayed, and the list of available backups will refresh.
+    *   **List Available Backups:** The page displays a table of all backups found in the `instance/backups/` directory, showing filename, creation date, and size.
+    *   **Restore from Backup:** For each backup in the list, there is a "Restore" button.
+        *   Clicking "Restore" will prompt for confirmation due to the destructive nature of the operation.
+        *   If confirmed, the system will restore data from the selected backup file. Status messages will indicate progress and completion.
+
+**Note on UI Operations:** Backup and restore operations triggered via the UI are currently synchronous. For very large datasets, this might lead to browser timeouts. If this occurs, using the CLI commands is recommended.
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

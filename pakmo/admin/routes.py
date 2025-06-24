@@ -14,6 +14,9 @@ from ..models import Department, MessageTemplate, SiteSetting # Required for pop
 from sqlalchemy import func # For database functions like COUNT
 from datetime import datetime, timedelta # For date calculations
 from werkzeug.security import generate_password_hash # For hashing new user passwords
+import subprocess # For calling CLI commands
+import glob # For listing backup files
+import humanize # For human-readable file sizes
 
 # Example: Admin dashboard or a simple admin home page
 @bp.route('/')
@@ -518,3 +521,132 @@ def delete_message_template(template_id):
         current_app.logger.error(f"Error deleting message template {template.name}: {e}")
         flash(_('Error deleting message template: %(error)s', error=str(e)), 'danger')
     return redirect(url_for('admin.list_message_templates'))
+
+# --- Backup and Restore UI Routes ---
+
+@bp.route('/backup-restore', methods=['GET'])
+@login_required
+@admin_required
+def backup_restore_page():
+    """Displays the main backup and restore page, listing available backups."""
+    backup_folder = current_app.config.get('BACKUP_FOLDER')
+    backup_files_info = []
+    if backup_folder and os.path.exists(backup_folder):
+        # Search for .tar.gz files, common for our backups
+        backup_pattern = os.path.join(backup_folder, "pakmo_backup_*.tar.gz")
+        for f_path in glob.glob(backup_pattern):
+            try:
+                stat = os.stat(f_path)
+                backup_files_info.append({
+                    'filename': os.path.basename(f_path),
+                    'size': humanize.naturalsize(stat.st_size),
+                    'date': datetime.fromtimestamp(stat.st_mtime).strftime('%Y-%m-%d %H:%M:%S')
+                })
+            except Exception as e:
+                current_app.logger.error(f"Error stating backup file {f_path}: {e}")
+        # Sort by date descending (newest first)
+        backup_files_info.sort(key=lambda x: x['date'], reverse=True)
+    else:
+        flash(_("Backup folder not found or not configured properly."), "warning")
+
+    return render_template('admin/backup_restore.html',
+                           title=_('Backup & Restore'),
+                           backup_files=backup_files_info,
+                           current_app=current_app)
+
+@bp.route('/backup-restore/create', methods=['POST'])
+@login_required
+@admin_required
+def create_backup_ui():
+    """Triggers a new backup creation via UI."""
+    try:
+        # Use subprocess to call the flask cli command
+        # Ensure FLASK_APP and other necessary env vars are available to subprocess
+        # Or, more robustly, call the click command function directly if possible
+        # For now, subprocess is simpler if flask command is globally available or venv is sourced.
+        # Assuming this runs in the same environment context as the app itself.
+        # The command `flask` should be resolvable.
+        process = subprocess.run(
+            ['flask', 'backup-restore', 'backup'],
+            capture_output=True, text=True, check=False, # check=False to handle non-zero exits manually
+            env=os.environ.copy() # Pass current environment
+        )
+
+        if process.returncode == 0:
+            # Success, try to find the filename from stdout (our CLI command outputs it)
+            output_lines = process.stdout.splitlines()
+            filename_line = next((line for line in output_lines if "Backup created successfully:" in line), None)
+            filename = filename_line.split(":")[-1].strip() if filename_line else "Unknown"
+            flash(_('Backup created successfully: %(filename)s', filename=filename), 'success')
+            return jsonify({'status': 'success', 'message': _('Backup created successfully: %(filename)s', filename=filename), 'filename': filename})
+        else:
+            error_message = process.stderr or process.stdout or _("Unknown error during backup process.")
+            current_app.logger.error(f"Backup creation failed via UI: {error_message}")
+            flash(_('Backup creation failed: %(error)s', error=error_message), 'danger')
+            return jsonify({'status': 'error', 'message': _('Backup creation failed: %(error)s', error=error_message)}), 500
+
+    except Exception as e:
+        current_app.logger.error(f"Exception during UI backup creation: {e}")
+        flash(_('An unexpected error occurred during backup: %(error)s', error=str(e)), 'danger')
+        return jsonify({'status': 'error', 'message': _('An unexpected error occurred: %(error)s', error=str(e))}), 500
+
+@bp.route('/backup-restore/restore', methods=['POST'])
+@login_required
+@admin_required
+def restore_backup_ui():
+    """Triggers a restore from a backup file via UI."""
+    data = request.json
+    backup_filename = data.get('filename')
+
+    if not backup_filename:
+        return jsonify({'status': 'error', 'message': _('Backup filename not provided.')}), 400
+
+    backup_folder = current_app.config.get('BACKUP_FOLDER')
+    backup_filepath = os.path.join(backup_folder, secure_filename(backup_filename)) # Secure filename just in case
+
+    if not os.path.exists(backup_filepath):
+        return jsonify({'status': 'error', 'message': _('Backup file not found: %(filename)s', filename=backup_filename)}), 404
+
+    try:
+        # This command will prompt for confirmation in the CLI, which won't work here.
+        # The CLI command needs to be adapted or we need a way to bypass its internal confirmation
+        # if called from another trusted source like this admin UI (after UI confirmation).
+        # For now, let's assume we modify the CLI or it has a --yes flag.
+        # Modifying CLI is better. Let's assume `flask backup-restore restore --yes <filepath>`
+        # For now, this will hang if CLI prompts. This needs to be addressed.
+        #
+        # **Alternative for now: The `restore_command` in `cli.py` uses `click.confirm(..., abort=True)`.
+        # This means if not in a TTY or if input cannot be provided, it might abort or error.
+        # A better approach for programmatic calls is to have the CLI command accept a --force or --yes flag.
+        # Let's proceed assuming the CLI command will be adapted or we accept the risk of it not working smoothly if it prompts.
+        # The `click.confirm` with `abort=True` will likely cause issues when called from subprocess without a TTY.
+        #
+        # Quick Fix Idea: The CLI's click.confirm could check an environment variable.
+        # e.g., if 'PAKMO_RESTORE_CONFIRMED_VIA_UI' is set, skip prompt.
+        # For now, this will likely fail or hang due to the interactive prompt.
+        #
+        # The solution is to ensure the CLI command can run non-interactively.
+        # I will need to modify the `restore` command in `cli.py` later to accept a `--yes` flag.
+        # For this step, I will write the code assuming such a flag exists.
+
+        cmd = ['flask', 'backup-restore', 'restore', backup_filepath, '--yes'] # Assuming --yes flag
+
+        process = subprocess.run(
+            cmd,
+            capture_output=True, text=True, check=False,
+            env=os.environ.copy()
+        )
+
+        if process.returncode == 0:
+            flash(_('Restore from %(filename)s completed successfully. Please verify application state.', filename=backup_filename), 'success')
+            return jsonify({'status': 'success', 'message': _('Restore completed successfully.')})
+        else:
+            error_message = process.stderr or process.stdout or _("Unknown error during restore process.")
+            current_app.logger.error(f"Restore from {backup_filename} failed via UI: {error_message}")
+            flash(_('Restore from %(filename)s failed: %(error)s', filename=backup_filename, error=error_message), 'danger')
+            return jsonify({'status': 'error', 'message': _('Restore failed: %(error)s', error=error_message)}), 500
+
+    except Exception as e:
+        current_app.logger.error(f"Exception during UI restore from {backup_filename}: {e}")
+        flash(_('An unexpected error occurred during restore: %(error)s', error=str(e)), 'danger')
+        return jsonify({'status': 'error', 'message': _('An unexpected error occurred during restore: %(error)s', error=str(e))}), 500

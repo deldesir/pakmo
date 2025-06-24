@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4">{{ title }}</h1>
+
+    {# Action Feedback Area #}
+    <div id="action-feedback" class="mb-3">
+        {# Flash messages will appear here if not handled by JS #}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    {# Section 1: Create Backup #}
+    <div class="card mb-4">
+        <div class="card-header">
+            {{ _('Create New Backup') }}
+        </div>
+        <div class="card-body">
+            <button id="createBackupBtn" class="btn btn-primary">{{ _('Create New Backup') }}</button>
+            <div id="createBackupStatus" class="mt-2"></div>
+        </div>
+    </div>
+
+    {# Section 2: Available Backups #}
+    <div class="card">
+        <div class="card-header">
+            {{ _('Available Backups') }}
+        </div>
+        <div class="card-body">
+            {% if backup_files %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>{{ _('Filename') }}</th>
+                                <th>{{ _('Date Created') }}</th>
+                                <th>{{ _('Size') }}</th>
+                                <th>{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="backupFilesList">
+                            {% for file in backup_files %}
+                            <tr>
+                                <td>{{ file.filename }}</td>
+                                <td>{{ file.date }}</td>
+                                <td>{{ file.size }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-warning restoreBackupBtn" data-filename="{{ file.filename }}">{{ _('Restore') }}</button>
+                                    {# Optional: Download and Delete buttons could go here #}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>{{ _('No backups available.') }}</p>
+            {% endif %}
+            <div id="restoreBackupStatus" class="mt-2"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const createBackupBtn = document.getElementById('createBackupBtn');
+    const createBackupStatus = document.getElementById('createBackupStatus');
+    const restoreBackupStatus = document.getElementById('restoreBackupStatus');
+    const backupFilesList = document.getElementById('backupFilesList');
+    const actionFeedback = document.getElementById('action-feedback');
+
+    function displayMessage(element, message, type = 'info') {
+        let alertClass = 'alert-info';
+        if (type === 'success') alertClass = 'alert-success';
+        if (type === 'error') alertClass = 'alert-danger';
+        if (type === 'warning') alertClass = 'alert-warning';
+
+        element.innerHTML = `<div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                                ${message}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                             </div>`;
+    }
+
+    function clearMessage(element) {
+        element.innerHTML = '';
+    }
+
+    if (createBackupBtn) {
+        createBackupBtn.addEventListener('click', function () {
+            createBackupBtn.disabled = true;
+            displayMessage(createBackupStatus, '{{ _("Backup process started...") }}', 'info');
+            clearMessage(actionFeedback); // Clear general feedback
+
+            fetch("{{ url_for('admin.create_backup_ui') }}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token() }}', // Make sure CSRF token is available and correct
+                    'Content-Type': 'application/json' // Though no body sent, good practice
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    displayMessage(createBackupStatus, data.message, 'success');
+                    // Reload the page to refresh the backup list and show flash message if any
+                    // A more sophisticated approach would be to update the list via JS
+                    setTimeout(() => window.location.reload(), 2000);
+                } else {
+                    displayMessage(createBackupStatus, data.message || '{{ _("An unknown error occurred.") }}', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error creating backup:', error);
+                displayMessage(createBackupStatus, '{{ _("Client-side error creating backup. Check console.") }}', 'error');
+            })
+            .finally(() => {
+                createBackupBtn.disabled = false;
+            });
+        });
+    }
+
+    document.querySelectorAll('.restoreBackupBtn').forEach(button => {
+        button.addEventListener('click', function () {
+            const filename = this.dataset.filename;
+            const userConfirmation = confirm(`{{ _("Are you sure you want to restore from '%(filename)s'? This will overwrite existing data and cannot be undone.")|format(filename="' + filename + '") }}`);
+
+            if (userConfirmation) {
+                button.disabled = true;
+                displayMessage(restoreBackupStatus, `{{ _("Restore process started for '%(filename)s'...")|format(filename="' + filename + '") }}`, 'info');
+                clearMessage(actionFeedback); // Clear general feedback
+
+                fetch("{{ url_for('admin.restore_backup_ui') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ filename: filename })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        displayMessage(restoreBackupStatus, data.message + ' {{ _("Page will reload shortly.") }}', 'success');
+                        // Reload the page to reflect changes and show flash message
+                         setTimeout(() => window.location.reload(), 3000);
+                    } else {
+                        displayMessage(restoreBackupStatus, data.message || '{{ _("An unknown error occurred during restore.") }}', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error restoring backup:', error);
+                    displayMessage(restoreBackupStatus, '{{ _("Client-side error restoring backup. Check console.") }}', 'error');
+                })
+                .finally(() => {
+                    // Re-enable all restore buttons as operation is complete for this one
+                    document.querySelectorAll('.restoreBackupBtn').forEach(btn => btn.disabled = false);
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

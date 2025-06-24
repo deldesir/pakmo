@@ -287,14 +287,19 @@ def backup_command():
 # Placeholder for restore command
 @backup_restore_group.command('restore')
 @click.argument('backup_file_path', type=click.Path(exists=True, dir_okay=False, resolve_path=True))
+@click.option('--yes', is_flag=True, callback=lambda ctx, param, value: value if value else None, help=_('Skip confirmation prompt. Use with caution.'))
 @with_appcontext
-def restore_command(backup_file_path):
+def restore_command(backup_file_path, yes):
     """Restores the database and uploaded files from a backup."""
     upload_folder = current_app.config.get('UPLOAD_FOLDER')
     db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI')
 
-    if not click.confirm(click.style(_("WARNING: This will overwrite existing data. Are you sure you want to restore from %(path)s?") % {'path': backup_file_path}, fg='yellow'), abort=True):
-        return # Should be redundant due to abort=True
+    if not yes: # Only prompt if --yes is not provided
+        if not click.confirm(click.style(_("WARNING: This will overwrite existing data. Are you sure you want to restore from %(path)s?") % {'path': backup_file_path}, fg='yellow'), abort=True):
+            return # Should be redundant due to abort=True
+    else:
+        click.echo(click.style(_("Restore initiated with --yes flag, proceeding without interactive confirmation."), fg='magenta'))
+
 
     click.echo(_("Starting restore process from %(path)s...") % {'path': backup_file_path})
 
