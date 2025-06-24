@@ -199,6 +199,14 @@ This setup provides the application, database (PostgreSQL), and Nginx. (Redis an
         ```bash
         docker-compose exec app flask create-admin admin@example.com Admin User yoursecurepassword --department_name="Administration"
         ```
+    *   **Seed Message Templates (after first startup and DB migration):**
+        ```bash
+        docker-compose exec app flask seed-templates
+        # Or using make:
+        make docker-seed-templates
+        ```
+        *(A `make docker-seed-templates` target would need to be added to the Makefile if it doesn't exist, e.g., `docker-compose exec app flask seed-templates`)*
+
 *   **Viewing Logs:**
     *   `make docker-logs` (all services)
     *   `make docker-logs-app` (Flask app)
@@ -288,6 +296,13 @@ If you prefer not to use the setup scripts (`setup.sh` for Unix-like, `setup.ps1
         *   Access at `http://localhost:5000`.
         *   (Celery worker is no longer needed).
 
+    8.  **Seed Initial Data (Optional but Recommended):**
+        *   **Message Templates:** To populate default message templates used by various features (e.g., "Action Needed" dashboard):
+            ```bash
+            flask seed-templates
+            ```
+        *   This command needs to be run once after the database is set up.
+
 ### 5. Advanced Non-Docker: Using PostgreSQL (Manual or via setup scripts)
 
 1.  Ensure PostgreSQL is installed and running. Create a database and user.
@@ -340,3 +355,7 @@ Use `make` targets for translation management (ensure `venv` is active, e.g. `so
 *   **HTTPS:** Configure Nginx or your load balancer to handle HTTPS termination and secure communication.
 *   **Logging:** Configure Gunicorn and Flask logging to output to appropriate locations or a centralized logging service in production.
 *   **Synchronous Task Considerations:** Since CSV imports are now synchronous, be mindful of potential request timeouts if processing extremely large files. For very large data operations, an asynchronous approach (potentially re-introducing a simpler task queue or background job system if needed in the future) might be reconsidered.
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
