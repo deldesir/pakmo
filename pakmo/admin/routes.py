@@ -662,7 +662,7 @@ def delete_backup_ui(filename):
 
     try:
         os.remove(backup_filepath)
-        flash(_('Backup file "%(filename)s" deleted successfully.', filename=secure_filename_val), 'success')
+        # flash(_('Backup file "%(filename)s" deleted successfully.', filename=secure_filename_val), 'success') # Removed: Message is handled by JSON response
         return jsonify({'status': 'success', 'message': _('Backup file "%(filename)s" deleted successfully.', filename=secure_filename_val)})
     except Exception as e:
         current_app.logger.error(f"Error deleting backup file {secure_filename_val}: {e}")
