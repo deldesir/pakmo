@@ -9,7 +9,18 @@ from flask_babel import _
 def index():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard.index'))
-    return render_template('index.html', title=_('Welcome to Pakmo'), current_app=current_app)
+
+    # Redirect to set Haitian Creole on first visit in a session for unauthenticated users
+    if 'first_visit_done' not in session:
+        session['first_visit_done'] = True # Mark that the redirect has happened for this session
+        # Check if current language is already Haitian or the one it maps to
+        current_lang = session.get('locale', current_app.config.get('BABEL_DEFAULT_LOCALE', 'en'))
+        ht_lang_codes = ['ht', 'fr_CA'] # 'ht' and its mapping 'fr_CA'
+
+        if current_lang not in ht_lang_codes:
+            return redirect(url_for('main.set_language', language_code='ht'))
+
+    return render_template('index.html', title=_('Welcome'), current_app=current_app) # Updated title to be generic
 
 @bp.route('/forbidden')
 @login_required # User should be logged in to know they are forbidden vs just needing login

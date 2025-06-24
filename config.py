@@ -54,6 +54,13 @@ class Config:
     # For simplicity, an absolute path or a path resolvable from where reports are generated is best.
     # Setting to None if not provided in ENV. Report generators should handle None.
 
+    # UI Configuration
+    # Controls whether the brand name (e.g., "Pakmo") is shown in the navbar.
+    # Set to 'False' for a white-label experience.
+    # Can be overridden by environment variable: PAKMO_SHOW_NAVBAR_BRAND
+    SHOW_NAVBAR_BRAND = os.environ.get('PAKMO_SHOW_NAVBAR_BRAND', 'False').lower() in ('true', '1', 't')
+
+
     # Backup Configuration
     BACKUP_FOLDER = os.path.join(INSTANCE_FOLDER_PATH, 'backups')
     # Ensure BACKUP_FOLDER exists
