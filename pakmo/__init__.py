@@ -16,28 +16,33 @@ bootstrap = Bootstrap5() # Initialize Bootstrap object
 csrf = CSRFProtect() # Create CSRFProtect instance
 
 def get_locale():
-    # Determine preferred locale
-    preferred_locale = None
-    if hasattr(g, 'user') and g.user and hasattr(g.user, 'locale') and g.user.locale:
-        preferred_locale = g.user.locale
-    elif 'locale' in session:
-        preferred_locale = session['locale']
+    # Check if we are in a request context
+    if request:
+        # Determine preferred locale if request context is active
+        preferred_locale = None
+        # Use g.user if available (set in before_request)
+        if hasattr(g, 'user') and g.user and hasattr(g.user, 'locale') and g.user.locale:
+            preferred_locale = g.user.locale
+        elif 'locale' in session:
+            preferred_locale = session['locale']
 
-    if preferred_locale == 'ht':
-        return 'fr_CA' # Map 'ht' to 'fr_CA' for Babel
+        if preferred_locale == 'ht': # User's preference is 'ht'
+            return 'fr_CA'  # Map 'ht' to 'fr_CA' for Babel (workaround)
+        if preferred_locale:
+            return preferred_locale
 
-    if preferred_locale:
-        return preferred_locale
+        # If no specific locale set by user/session, try matching accepted languages
+        supported_langs = list(current_app.config.get('LANGUAGES', {'en': 'English'}).keys())
+        matched_locale = request.accept_languages.best_match(supported_langs)
 
-    # If no specific locale set by user/session, try matching accepted languages
-    # Ensure we pass a list of language codes to best_match from the LANGUAGES dict
-    supported_langs = list(current_app.config.get('LANGUAGES', {'en': 'English'}).keys())
-    matched_locale = request.accept_languages.best_match(supported_langs)
+        if matched_locale == 'ht': # Browser preference is 'ht'
+            return 'fr_CA'  # Also map 'ht' from browser preferences to 'fr_CA'
 
-    if matched_locale == 'ht':
-        return 'fr_CA' # Also map 'ht' from browser preferences to 'fr_CA'
-
-    return matched_locale
+        return matched_locale
+    else:
+        # Outside of a request context (e.g., CLI), use the default locale.
+        # Or, you could try to get it from an environment variable if needed for CLI.
+        return current_app.config.get('BABEL_DEFAULT_LOCALE', 'en')
 
 
 def create_app(config_class=Config):
