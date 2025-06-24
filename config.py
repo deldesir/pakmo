@@ -54,6 +54,18 @@ class Config:
     # For simplicity, an absolute path or a path resolvable from where reports are generated is best.
     # Setting to None if not provided in ENV. Report generators should handle None.
 
+    # Backup Configuration
+    BACKUP_FOLDER = os.path.join(INSTANCE_FOLDER_PATH, 'backups')
+    # Ensure BACKUP_FOLDER exists
+    if not os.path.exists(BACKUP_FOLDER):
+        try:
+            os.makedirs(BACKUP_FOLDER)
+            print(f"INFO: Backup folder created at {BACKUP_FOLDER}") # For logging/verification
+        except OSError as e:
+            # Handle potential race condition if another process creates it
+            if not os.path.isdir(BACKUP_FOLDER):
+                raise # Raise error if it's not a directory after attempting to create
+
     # Add other configurations as needed, e.g., for mail
 
 

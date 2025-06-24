@@ -52,6 +52,12 @@ help:
 	@echo "    docker-test          - Run unit tests inside the Docker 'app' service."
 	@echo "    docker-admin         - Show command to create an admin user in Docker (fill in details)."
 	@echo "    docker-shell         - Open a bash shell inside the 'app' Docker container."
+	@echo "    docker-backup        - Create a backup using Docker 'app' service."
+	@echo "    docker-restore       - Restore from a backup using Docker 'app' service (prompts for filename)."
+	@echo ""
+	@echo "  Backup & Restore (Non-Docker):"
+	@echo "    backup               - Create a backup (non-Docker)."
+	@echo "    restore              - Restore from a backup (non-Docker, prompts for filename)."
 	@echo ""
 
 # --- Development & Setup ---
@@ -198,6 +204,42 @@ docker-admin:
 docker-shell:
 	@echo "Opening a bash shell inside the 'app' Docker container..."
 	@docker-compose exec app bash
+
+docker-backup:
+	@echo "Creating backup using Docker 'app' service..."
+	@docker-compose exec app flask backup-restore backup
+
+docker-restore:
+	@read -p "Enter the full path to the backup file INSIDE THE DOCKER CONTAINER (e.g., /app/instance/backups/pakmo_backup_YYYYMMDDHHMMSS.tar.gz): " backup_file; \
+	if [ -z "$$backup_file" ]; then \
+		echo "No backup file specified. Aborting."; \
+		exit 1; \
+	fi; \
+	echo "Attempting to restore from $$backup_file using Docker 'app' service..."; \
+	@docker-compose exec app flask backup-restore restore "$$backup_file"
+
+# --- Backup & Restore (Non-Docker) ---
+backup:
+	@if ! $(VENV_EXISTS); then \
+		echo "Virtual environment 'venv' not found. Please run 'make setup' first."; \
+		exit 1; \
+	fi
+	@echo "Creating backup (non-Docker)..."
+	@$(VENV_ACTIVATE) flask backup-restore backup
+
+restore:
+	@if ! $(VENV_EXISTS); then \
+		echo "Virtual environment 'venv' not found. Please run 'make setup' first."; \
+		exit 1; \
+	fi
+	@read -p "Enter the path to the backup file: " backup_file; \
+	if [ -z "$$backup_file" ]; then \
+		echo "No backup file specified. Aborting."; \
+		exit 1; \
+	fi; \
+	echo "Attempting to restore from $$backup_file (non-Docker)..."; \
+	@$(VENV_ACTIVATE) flask backup-restore restore "$$backup_file"
+
 
 # Default help if no target is specified
 default: help

@@ -356,6 +356,65 @@ Use `make` targets for translation management (ensure `venv` is active, e.g. `so
 *   **Logging:** Configure Gunicorn and Flask logging to output to appropriate locations or a centralized logging service in production.
 *   **Synchronous Task Considerations:** Since CSV imports are now synchronous, be mindful of potential request timeouts if processing extremely large files. For very large data operations, an asynchronous approach (potentially re-introducing a simpler task queue or background job system if needed in the future) might be reconsidered.
 
+## Backup and Restore
+
+Pakmo includes CLI commands to backup and restore the application data, which includes the database and any uploaded files.
+
+### Backup Storage Location
+
+Backups are stored in the `instance/backups/` directory within your project. Each backup is a `.tar.gz` file named with a timestamp (e.g., `pakmo_backup_20231027120000.tar.gz`).
+
+### Using the CLI Commands Directly
+
+Ensure your virtual environment is activated (for non-Docker) or you are executing commands within the Docker `app` container.
+
+*   **Create a Backup:**
+    ```bash
+    flask backup-restore backup
+    ```
+    This will create a new backup file in the `instance/backups/` directory.
+
+*   **Restore from a Backup:**
+    ```bash
+    flask backup-restore restore <path_to_backup_file>
+    ```
+    Replace `<path_to_backup_file>` with the actual path to your backup file (e.g., `instance/backups/pakmo_backup_YYYYMMDDHHMMSS.tar.gz`).
+    **Warning:** Restoring will overwrite existing database content and uploaded files. You will be prompted for confirmation.
+
+### Using Makefile Targets
+
+The `Makefile` provides convenient shortcuts:
+
+*   **Non-Docker Environment:**
+    *   Create a backup:
+        ```bash
+        make backup
+        ```
+    *   Restore from a backup:
+        ```bash
+        make restore
+        ```
+        You will be prompted to enter the path to the backup file.
+
+*   **Docker Environment:**
+    *   Create a backup:
+        ```bash
+        make docker-backup
+        ```
+        The backup will be created inside the Docker volume for the `instance` folder (e.g., at `/app/instance/backups/` inside the `app` container).
+    *   Restore from a backup:
+        ```bash
+        make docker-restore
+        ```
+        You will be prompted to enter the *full path to the backup file as it exists inside the Docker `app` container*. For example: `/app/instance/backups/pakmo_backup_YYYYMMDDHHMMSS.tar.gz`.
+
+### Important Considerations
+
+*   **Disk Space:** Ensure you have sufficient disk space for storing backups.
+*   **Restore Process:** The restore process will overwrite current data. It's recommended to stop the application or ensure no users are interacting with it during a restore operation to prevent data inconsistencies, although the CLI commands themselves don't enforce this.
+*   **PostgreSQL Credentials:** The backup/restore scripts for PostgreSQL rely on the database connection URI defined in your `.env` file. Ensure these are correct and the necessary client tools (`pg_dump`, `psql`) are available in the environment where the commands are run (either locally or within the `app` Docker container).
+*   **File Paths for Docker Restore:** When using `make docker-restore` or running `flask backup-restore restore` directly in the Docker container, the path to the backup file must be the path *inside the container's filesystem*.
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

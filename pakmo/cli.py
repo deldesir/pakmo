@@ -120,3 +120,354 @@ def register_cli_commands(app):
 # @with_appcontext
 # def seed_message_templates_command():
 # ... old implementation ...
+
+# --- Backup and Restore Commands ---
+import os
+import tarfile
+import tempfile
+import datetime
+import subprocess
+from flask import current_app
+from urllib.parse import urlparse
+
+@click.group('backup-restore')
+def backup_restore_group():
+    """Manages backup and restore operations."""
+    pass
+
+@backup_restore_group.command('backup')
+@with_appcontext
+def backup_command():
+    """Creates a backup of the database and uploaded files."""
+    backup_folder = current_app.config.get('BACKUP_FOLDER')
+    upload_folder = current_app.config.get('UPLOAD_FOLDER')
+    db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI')
+
+    if not backup_folder:
+        click.echo(click.style(_("Error: BACKUP_FOLDER is not configured."), fg='red'))
+        return
+    if not os.path.exists(backup_folder):
+        try:
+            os.makedirs(backup_folder)
+        except OSError as e:
+            click.echo(click.style(_("Error: Could not create backup folder at %(path)s: %(error)s") % {'path': backup_folder, 'error': str(e)}, fg='red'))
+            return
+
+    timestamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+    backup_filename = f"pakmo_backup_{timestamp}.tar.gz"
+    backup_filepath = os.path.join(backup_folder, backup_filename)
+
+    db_backup_path = None
+    uploads_archive_path = None
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        try:
+            # Backup Database
+            parsed_uri = urlparse(db_uri)
+            db_type = parsed_uri.scheme
+            click.echo(_("Backing up database (%(type)s)...") % {'type': db_type})
+
+            if db_type.startswith('postgresql'):
+                db_backup_filename = "db_dump.sql"
+                db_backup_path = os.path.join(temp_dir, db_backup_filename)
+
+                # Construct pg_dump command
+                # Assumes pg_dump is in PATH or Docker handles it
+                # For Docker, this command would ideally be executed inside the db container
+                # This implementation assumes direct execution capability or that `flask backup` is run inside a container with access.
+
+                pg_user = parsed_uri.username
+                pg_password = parsed_uri.password
+                pg_host = parsed_uri.hostname
+                pg_port = parsed_uri.port
+                pg_dbname = parsed_uri.path.lstrip('/')
+
+                # Check if running inside Docker by looking for /.dockerenv
+                # This is a common way to detect Docker, but not foolproof.
+                # A more robust way would be an environment variable set in Dockerfile.
+                is_docker = os.path.exists('/.dockerenv')
+
+                if is_docker:
+                     # If inside app container, and db is another service (e.g., 'db')
+                    # We need to execute pg_dump on the 'db' service.
+                    # This requires docker-compose exec capability from within the script,
+                    # or this script to be run via `docker-compose exec app flask backup-restore backup`.
+                    # For simplicity, we'll assume this script is run in an environment
+                    # where it can connect to the DB or that pg_dump is available and configured.
+                    # A more complex solution might involve `subprocess.run(['docker-compose', 'exec', '-T', 'db', 'pg_dump', ...])`
+                    # but that adds a dependency on docker-compose being available to the script.
+                    # For now, let's assume direct pg_dump access or that this command is run via `docker-compose exec app ...`
+                    # which can then connect to the `db` service if `pg_dump` client tools are installed in `app`.
+
+                    # The simplest approach if `pg_dump` is in the app container and can reach the DB:
+                    cmd = [
+                        'pg_dump',
+                        '--dbname=' + db_uri, # pg_dump can take the full URI
+                        '-f', db_backup_path,
+                        '--no-owner', # Avoid ownership issues on restore
+                        '--no-privileges' # Avoid privilege issues on restore
+                    ]
+                    # Set PGPASSWORD if not in URI (though it should be for SQLAlchemy)
+                    env = os.environ.copy()
+                    if pg_password:
+                         env['PGPASSWORD'] = pg_password
+
+                    click.echo(_("Attempting PostgreSQL backup using pg_dump (assuming network access to DB)..."))
+                    process = subprocess.run(cmd, env=env, capture_output=True, text=True)
+                    if process.returncode != 0:
+                        click.echo(click.style(_("Error during pg_dump: %(stderr)s") % {'stderr': process.stderr}, fg='red'))
+                        raise Exception("pg_dump failed")
+                else: # Local PostgreSQL
+                    cmd = ['pg_dump']
+                    if pg_user: cmd.extend(['-U', pg_user])
+                    if pg_host: cmd.extend(['-h', pg_host])
+                    if pg_port: cmd.extend(['-p', str(pg_port)])
+                    cmd.extend(['-f', db_backup_path, pg_dbname, '--no-owner', '--no-privileges'])
+
+                    env = os.environ.copy()
+                    if pg_password:
+                        env['PGPASSWORD'] = pg_password
+
+                    click.echo(_("Attempting local PostgreSQL backup using pg_dump..."))
+                    process = subprocess.run(cmd, env=env, capture_output=True, text=True)
+                    if process.returncode != 0:
+                        click.echo(click.style(_("Error during local pg_dump: %(stderr)s") % {'stderr': process.stderr}, fg='red'))
+                        raise Exception("pg_dump failed")
+
+                click.echo(click.style(_("Database backup successful: %(path)s") % {'path': db_backup_path}, fg='green'))
+
+            elif db_type == 'sqlite':
+                db_path = parsed_uri.path.lstrip('/') # Path to SQLite file
+                if not os.path.isabs(db_path): # If relative, it's usually relative to instance_path
+                    db_path = os.path.join(current_app.instance_path, db_path)
+
+                if not os.path.exists(db_path):
+                    click.echo(click.style(_("Error: SQLite database file not found at %(path)s") % {'path': db_path}, fg='red'))
+                    raise Exception("SQLite file not found")
+
+                db_backup_filename = os.path.basename(db_path)
+                db_backup_path = os.path.join(temp_dir, db_backup_filename)
+                import shutil
+                shutil.copy2(db_path, db_backup_path)
+                click.echo(click.style(_("SQLite database copied: %(path)s") % {'path': db_backup_path}, fg='green'))
+            else:
+                click.echo(click.style(_("Error: Unsupported database type for backup: %(type)s") % {'type': db_type}, fg='red'))
+                return
+
+            # Archive Uploads
+            if upload_folder and os.path.exists(upload_folder) and os.listdir(upload_folder):
+                click.echo(_("Archiving uploads folder: %(path)s") % {'path': upload_folder})
+                uploads_archive_filename = "uploads.tar.gz"
+                uploads_archive_path = os.path.join(temp_dir, uploads_archive_filename)
+                with tarfile.open(uploads_archive_path, "w:gz") as tar:
+                    tar.add(upload_folder, arcname=os.path.basename(upload_folder))
+                click.echo(click.style(_("Uploads archived: %(path)s") % {'path': uploads_archive_path}, fg='green'))
+            else:
+                click.echo(_("Uploads folder is empty or does not exist. Skipping uploads backup."))
+
+            # Create Final Backup Archive
+            click.echo(_("Creating final backup archive: %(path)s") % {'path': backup_filepath})
+            with tarfile.open(backup_filepath, "w:gz") as tar:
+                if db_backup_path and os.path.exists(db_backup_path):
+                    tar.add(db_backup_path, arcname=os.path.basename(db_backup_path))
+                if uploads_archive_path and os.path.exists(uploads_archive_path):
+                    tar.add(uploads_archive_path, arcname=os.path.basename(uploads_archive_path))
+
+            click.echo(click.style(_("Backup created successfully: %(path)s") % {'path': backup_filepath}, fg='green'))
+
+        except Exception as e:
+            click.echo(click.style(_("Backup failed: %(error)s") % {'error': str(e)}, fg='red'))
+            # Clean up partial backup file if it exists
+            if os.path.exists(backup_filepath):
+                os.remove(backup_filepath)
+        finally:
+            # temp_dir and its contents are automatically removed
+            pass
+
+# Placeholder for restore command
+@backup_restore_group.command('restore')
+@click.argument('backup_file_path', type=click.Path(exists=True, dir_okay=False, resolve_path=True))
+@with_appcontext
+def restore_command(backup_file_path):
+    """Restores the database and uploaded files from a backup."""
+    upload_folder = current_app.config.get('UPLOAD_FOLDER')
+    db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI')
+
+    if not click.confirm(click.style(_("WARNING: This will overwrite existing data. Are you sure you want to restore from %(path)s?") % {'path': backup_file_path}, fg='yellow'), abort=True):
+        return # Should be redundant due to abort=True
+
+    click.echo(_("Starting restore process from %(path)s...") % {'path': backup_file_path})
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        try:
+            # Extract the main backup archive
+            click.echo(_("Extracting backup archive..."))
+            with tarfile.open(backup_file_path, "r:gz") as tar:
+                # Get members to identify db dump and uploads archive
+                members = tar.getmembers()
+                db_dump_member = None
+                uploads_archive_member = None
+
+                for member in members:
+                    if member.name.endswith('.sql') or member.name.endswith('.db'): # Crude check, might need refinement
+                        db_dump_member = member
+                    elif member.name == 'uploads.tar.gz' or (member.name.startswith('uploads') and member.name.endswith('.tar.gz')): # handles 'uploads/...' if base was 'uploads'
+                        uploads_archive_member = member
+
+                if not db_dump_member:
+                    raise Exception(_("Database dump not found in the backup archive."))
+
+                # Extract all to temp_dir for simplicity, then use paths
+                tar.extractall(path=temp_dir)
+
+                # Construct paths to extracted files
+                # Need to handle if arcname in backup was just basename or included a path
+                extracted_db_dump_path = None
+                for root, dirs, files in os.walk(temp_dir):
+                    if db_dump_member.name in files: # Simple name check
+                         extracted_db_dump_path = os.path.join(root, db_dump_member.name)
+                         break
+                    # More robust: check against all extracted files if name isn't exact
+                    for f_name in files:
+                        if f_name == os.path.basename(db_dump_member.name): # Check basename if path was stripped/modified
+                            extracted_db_dump_path = os.path.join(root, f_name)
+                            break
+                    if extracted_db_dump_path: break
+
+                if not extracted_db_dump_path or not os.path.exists(extracted_db_dump_path):
+                     raise Exception(_("Failed to locate extracted database dump: %(name)s") % {'name': db_dump_member.name})
+
+
+                extracted_uploads_archive_path = None
+                if uploads_archive_member:
+                    for root, dirs, files in os.walk(temp_dir):
+                        if uploads_archive_member.name in files:
+                            extracted_uploads_archive_path = os.path.join(root, uploads_archive_member.name)
+                            break
+                        for f_name in files: # Check basename
+                            if f_name == os.path.basename(uploads_archive_member.name):
+                                extracted_uploads_archive_path = os.path.join(root, f_name)
+                                break
+                        if extracted_uploads_archive_path: break
+
+                    if not extracted_uploads_archive_path or not os.path.exists(extracted_uploads_archive_path):
+                        click.echo(click.style(_("Warning: Uploads archive %(name)s found in tar but not located after extraction. Skipping uploads restore.") % {'name': uploads_archive_member.name}, fg='yellow'))
+                        extracted_uploads_archive_path = None
+
+
+            click.echo(click.style(_("Backup archive extracted."), fg='green'))
+
+            # Restore Database
+            parsed_uri = urlparse(db_uri)
+            db_type = parsed_uri.scheme
+            click.echo(_("Restoring database (%(type)s)...") % {'type': db_type})
+
+            if db_type.startswith('postgresql'):
+                pg_user = parsed_uri.username
+                pg_password = parsed_uri.password
+                pg_host = parsed_uri.hostname
+                pg_port = parsed_uri.port
+                pg_dbname = parsed_uri.path.lstrip('/')
+
+                # Drop existing tables - More complex for PostgreSQL, often done by dropping and recreating DB
+                # or by using pg_restore with --clean option if the dump was made with -Fc (custom format).
+                # For SQL dump, we might need to connect and drop tables manually or ensure dump has DROP commands.
+                # A simpler approach for SQL dump is to ensure it has 'DROP TABLE IF EXISTS ...'
+                # For now, assume the dump can be applied directly. `pg_dump` usually includes `DROP TABLE` statements.
+
+                # `psql` command
+                cmd = ['psql', '--dbname=' + db_uri, '-f', extracted_db_dump_path]
+
+                env = os.environ.copy()
+                if pg_password:
+                    env['PGPASSWORD'] = pg_password
+
+                click.echo(_("Attempting PostgreSQL restore using psql..."))
+                # psql can be verbose, capture_output might be large.
+                # Consider -q (quiet) or specific error checks.
+                process = subprocess.run(cmd, env=env, capture_output=True, text=True)
+                if process.returncode != 0:
+                    click.echo(click.style(_("Error during psql restore: %(stderr)s\n%(stdout)s") % {'stderr': process.stderr, 'stdout': process.stdout}, fg='red'))
+                    raise Exception("psql restore failed")
+                click.echo(click.style(_("Database restored successfully."), fg='green'))
+
+            elif db_type == 'sqlite':
+                db_path = parsed_uri.path.lstrip('/')
+                if not os.path.isabs(db_path):
+                    db_path = os.path.join(current_app.instance_path, db_path)
+
+                # Ensure directory for SQLite file exists
+                db_dir = os.path.dirname(db_path)
+                if not os.path.exists(db_dir):
+                    os.makedirs(db_dir)
+
+                import shutil
+                shutil.copy2(extracted_db_dump_path, db_path) # extracted_db_dump_path is the .db file for sqlite
+                click.echo(click.style(_("SQLite database restored: %(path)s") % {'path': db_path}, fg='green'))
+            else:
+                click.echo(click.style(_("Error: Unsupported database type for restore: %(type)s") % {'type': db_type}, fg='red'))
+                return
+
+            # Restore Uploads
+            if extracted_uploads_archive_path and os.path.exists(extracted_uploads_archive_path):
+                if upload_folder and os.path.exists(upload_folder):
+                    click.echo(_("Removing existing uploads from %(path)s...") % {'path': upload_folder})
+                    import shutil
+                    # Be careful with shutil.rmtree, ensure upload_folder is what you expect
+                    for item in os.listdir(upload_folder):
+                        item_path = os.path.join(upload_folder, item)
+                        if os.path.isdir(item_path):
+                            shutil.rmtree(item_path)
+                        else:
+                            os.remove(item_path)
+                elif upload_folder:
+                    click.echo(_("Upload folder %(path)s does not exist, creating...") % {'path': upload_folder})
+                    os.makedirs(upload_folder, exist_ok=True)
+
+                if upload_folder:
+                    click.echo(_("Extracting uploads to %(path)s...") % {'path': upload_folder})
+                    with tarfile.open(extracted_uploads_archive_path, "r:gz") as tar:
+                        # When archiving, we used arcname=os.path.basename(upload_folder).
+                        # So, the archive contains a single directory named e.g., "uploads".
+                        # We need to extract its contents into the target upload_folder.
+
+                        # To avoid extracting the parent "uploads" dir itself into upload_folder,
+                        # list members and adjust paths or extract member by member.
+                        # Simpler: extract all to a temp sub-directory, then move contents.
+                        temp_upload_extract_dir = os.path.join(temp_dir, "temp_uploads_extracted")
+                        os.makedirs(temp_upload_extract_dir, exist_ok=True)
+                        tar.extractall(path=temp_upload_extract_dir)
+
+                        # The actual content is likely in a subdirectory within temp_upload_extract_dir
+                        # (e.g., temp_upload_extract_dir/uploads/*)
+                        extracted_content_source_dir = temp_upload_extract_dir
+                        # Check if there's a single directory inside, which is common
+                        extracted_items = os.listdir(temp_upload_extract_dir)
+                        if len(extracted_items) == 1 and os.path.isdir(os.path.join(temp_upload_extract_dir, extracted_items[0])):
+                            extracted_content_source_dir = os.path.join(temp_upload_extract_dir, extracted_items[0])
+
+                        for item in os.listdir(extracted_content_source_dir):
+                            s = os.path.join(extracted_content_source_dir, item)
+                            d = os.path.join(upload_folder, item)
+                            if os.path.isdir(s):
+                                shutil.copytree(s, d, dirs_exist_ok=True)
+                            else:
+                                shutil.copy2(s, d)
+                    click.echo(click.style(_("Uploads restored."), fg='green'))
+            else:
+                click.echo(_("No uploads archive found in backup or failed to locate. Skipping uploads restore."))
+
+            click.echo(click.style(_("Restore completed successfully."), fg='green'))
+
+        except Exception as e:
+            click.echo(click.style(_("Restore failed: %(error)s") % {'error': str(e)}, fg='red'))
+        finally:
+            # temp_dir and its contents are automatically removed
+            pass
+
+
+def register_cli_commands(app):
+    app.cli.add_command(create_admin_command)
+    # The seed_message_templates_command is registered via pakmo.utils.seed_data.register_cli_commands
+
+    app.cli.add_command(backup_restore_group) # Register the group
