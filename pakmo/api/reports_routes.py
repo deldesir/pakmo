@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify, send_file, current_app
+from flask_babel import _  # Import _ for translations
 from flask_login import login_required, current_user
 from datetime import datetime, date, timedelta # Ensure date and timedelta are imported
 
@@ -55,14 +56,14 @@ def report_contact_log():
             start_date = datetime.fromisoformat(start_date_str).date()
             query = query.filter(ContactLog.contact_date >= start_date)
         except ValueError:
-            return jsonify({"error": "Invalid start_date format. Use YYYY-MM-DD."}), 400
+            return jsonify({"error": _("Invalid start_date format. Use YYYY-MM-DD.")}), 400
     if end_date_str:
         try:
             end_date = datetime.fromisoformat(end_date_str).date()
             # Add one day to end_date to make the filter inclusive for the whole day
             query = query.filter(ContactLog.contact_date < (end_date + timedelta(days=1)))
         except ValueError:
-            return jsonify({"error": "Invalid end_date format. Use YYYY-MM-DD."}), 400
+            return jsonify({"error": _("Invalid end_date format. Use YYYY-MM-DD.")}), 400
 
     logs = query.order_by(ContactLog.contact_date.desc()).all()
 
@@ -73,7 +74,7 @@ def report_contact_log():
     elif report_format == 'docx':
         buffer = generate_contact_log_docx(logs)
     else:
-        return jsonify({"error": "Unsupported report format. Use 'pdf' or 'docx'."}), 400
+        return jsonify({"error": _("Unsupported report format. Use 'pdf' or 'docx'.")}), 400
 
     return prepare_report_response(buffer, filename_base, report_format)
 
@@ -96,7 +97,7 @@ def report_student_progress(student_id):
     elif report_format == 'docx':
         buffer = generate_student_progress_docx(student, enrollments)
     else:
-        return jsonify({"error": "Unsupported report format. Use 'pdf' or 'docx'."}), 400
+        return jsonify({"error": _("Unsupported report format. Use 'pdf' or 'docx'.")}), 400
     return prepare_report_response(buffer, filename_base, report_format)
 
 @reports_bp.route('/course/<int:course_id>/completions', methods=['POST'])
@@ -117,7 +118,7 @@ def report_course_completions(course_id):
     elif report_format == 'docx':
         buffer = generate_course_completions_docx(course, completed_enrollments)
     else:
-        return jsonify({"error": "Unsupported report format. Use 'pdf' or 'docx'."}), 400
+        return jsonify({"error": _("Unsupported report format. Use 'pdf' or 'docx'.")}), 400
     return prepare_report_response(buffer, filename_base, report_format)
 
 @reports_bp.route('/department/<int:department_id>/summary', methods=['POST'])
@@ -194,5 +195,5 @@ def report_department_summary(department_id):
     elif report_format == 'docx':
         buffer = generate_department_summary_docx(department, summary_stats)
     else:
-        return jsonify({"error": "Unsupported report format. Use 'pdf' or 'docx'."}), 400
+        return jsonify({"error": _("Unsupported report format. Use 'pdf' or 'docx'.")}), 400
     return prepare_report_response(buffer, filename_base, report_format)
