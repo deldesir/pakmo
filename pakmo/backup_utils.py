@@ -84,24 +84,33 @@ def perform_backup(db_uri_str, upload_folder_path, output_dir_temp):
 
         # Let's assume parsed_uri.path gives us a usable path. For 'sqlite:///mydb.db', path is 'mydb.db'.
         # This requires careful handling by the caller if it's relative.
-        # For now, let's assume the path extracted from the URI is directly usable or made absolute by caller.
+        # The URI from config.py for SQLite is 'sqlite:///' + absolute_path_to_db_file.
+        # urlparse().path extracts this as /absolute_path_to_db_file (on Unix)
+        # or C:/absolute_path_to_db_file (on Windows, if URI was sqlite:///C:/...).
+        # This extracted path is what we should use directly.
         db_file_path_on_disk = parsed_uri.path
-        if db_uri_str.startswith('sqlite:///./'): # common relative marker from some configs
-             db_file_path_on_disk = db_file_path_on_disk.lstrip('/') # remove leading / if any for relative
-             # This still assumes CWD is project root or instance_path is known.
-             # This is an area of fragility if not called with proper context/config.
-             # The CLI command resolves this using current_app.instance_path.
-             # For a utility, it's better if an absolute path is derived before calling this.
-             # Let's assume the caller of perform_backup provides a resolved, absolute path for SQLite.
-        elif db_uri_str.startswith('sqlite:///'): # typically means relative to server root if not //
-             db_file_path_on_disk = db_file_path_on_disk.lstrip('/')
 
-
-        if not os.path.isabs(db_file_path_on_disk) and current_app: # Try to resolve if in app context
-             db_file_path_on_disk = os.path.join(current_app.instance_path, db_file_path_on_disk)
+        # On Windows, if parsed_uri.path starts with '/' before a drive letter (e.g. /C:/path),
+        # which can happen if the URI was like sqlite:////C:/path/to/db, strip the leading slash.
+        if os.name == 'nt' and db_file_path_on_disk.startswith('/') and len(db_file_path_on_disk) > 2 and db_file_path_on_disk[2] == ':':
+            db_file_path_on_disk = db_file_path_on_disk[1:]
 
         if not os.path.exists(db_file_path_on_disk):
-            raise Exception(f"SQLite database file not found at '{db_file_path_on_disk}'. Ensure the path in URI is correct or absolute.")
+            # This error means the URI itself is pointing to a non-existent file.
+            # Attempt a fallback for truly relative URIs like 'sqlite:///mydb.db' if current_app is available
+            # This should ideally not be the case if config.py is generating an absolute path in the URI.
+            if current_app and not os.path.isabs(parsed_uri.path.lstrip('/')):
+                path_component = parsed_uri.path
+                if path_component.startswith('/'):
+                    path_component = path_component.lstrip('/')
+                resolved_with_instance = os.path.join(current_app.instance_path, path_component)
+
+                if os.path.exists(resolved_with_instance):
+                    db_file_path_on_disk = resolved_with_instance
+
+            # Final check after potential fallback
+            if not os.path.exists(db_file_path_on_disk):
+                 raise Exception(f"SQLite database file not found. Path from URI: '{parsed_uri.path}'. Attempted resolution: '{db_file_path_on_disk}'. Ensure the path in URI is correct or absolute.")
 
         db_backup_filename = os.path.basename(db_file_path_on_disk)
         db_backup_path_in_temp = os.path.join(output_dir_temp, db_backup_filename)
@@ -211,14 +220,22 @@ def perform_restore(backup_filepath_param, db_uri_str, upload_folder_path):
             # print(f"DEBUG: PostgreSQL restore successful.") # Debugging
 
         elif db_type == 'sqlite':
-            # Similar path resolution logic as in perform_backup for SQLite.
-            # The caller (CLI or admin route) should ensure a resolvable/absolute path.
-            db_file_path_on_disk = parsed_uri.path.lstrip('/')
-            if not os.path.isabs(db_file_path_on_disk) and current_app:
-                 db_file_path_on_disk = os.path.join(current_app.instance_path, db_file_path_on_disk)
+            db_file_path_from_uri = parsed_uri.path
+            db_file_path_on_disk = db_file_path_from_uri
+            if os.name == 'nt' and db_file_path_from_uri.startswith('/') and len(db_file_path_from_uri) > 2 and db_file_path_from_uri[2] == ':':
+                db_file_path_on_disk = db_file_path_from_uri[1:]
 
-            if not db_file_path_on_disk: # Should not happen if URI is valid
-                raise Exception("Could not determine target SQLite file path from URI.")
+            if not os.path.exists(db_file_path_on_disk):
+                if current_app and not os.path.isabs(parsed_uri.path.lstrip('/')):
+                    path_component = parsed_uri.path
+                    if path_component.startswith('/'):
+                        path_component = path_component.lstrip('/')
+                    resolved_with_instance = os.path.join(current_app.instance_path, path_component)
+                    if os.path.exists(resolved_with_instance):
+                        db_file_path_on_disk = resolved_with_instance
+
+                if not os.path.exists(db_file_path_on_disk):
+                    raise Exception(f"SQLite database file (target for restore) not found. Path from URI: '{db_file_path_from_uri}'. Attempted resolution: '{db_file_path_on_disk}'. Cannot determine where to restore the SQLite DB.")
 
             # Ensure directory for SQLite file exists
             db_dir = os.path.dirname(db_file_path_on_disk)
