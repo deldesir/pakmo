@@ -1,40 +1,64 @@
 import subprocess
 import os
-import logging # Use standard logging for initial check if app.logger fails
+import logging
+import sys # To get current Python interpreter
 
-# Get a basic logger for task execution issues before app context is available
 task_exec_logger = logging.getLogger(__name__ + '.task_executor')
 
-def execute_flask_command(command_args):
+def execute_flask_command(command_args_without_flask_prefix):
     """Helper to run a flask command and log its output."""
+    # Construct the command to use the same Python interpreter that's running APScheduler
+    # This assumes APScheduler is running within the project's venv.
+    python_executable = sys.executable # Path to current python interpreter
+    # command = [python_executable, '-m', 'flask'] + command_args_without_flask_prefix
+    # More robustly, find the flask script in venv's bin if sys.executable is not in venv/bin
+    # For now, let's assume sys.executable is the venv python
+    # And that `flask` is available as a module `-m flask`
+
+    # Determine project root to set CWD correctly
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    # Construct path to the flask executable within the venv
+    flask_script_path = os.path.join(os.path.dirname(python_executable), "flask")
+
+    # Use the direct flask script path if it exists, otherwise try `python -m flask`
+    # This is to be more robust if `flask` isn't directly on PATH for the subprocess env
+    # but is in the venv's bin directory.
+
+    # Revised command construction:
+    # We need the flask script itself, not python -m flask, to ensure env vars like FLASK_APP are picked up by it.
+    # The `flask` script in venv/bin usually sets up the environment correctly.
+    command_to_run = [flask_script_path] + command_args_without_flask_prefix
+
+    task_exec_logger.info(f"Attempting to execute: {' '.join(command_to_run)} in CWD: {project_root}")
+    task_exec_logger.info(f"Using Python executable for context: {python_executable}")
+    task_exec_logger.info(f"Using Flask script: {flask_script_path}")
+    task_exec_logger.info(f"Subprocess environment will be a copy of os.environ.")
+
     try:
-        task_exec_logger.info(f"Executing Flask command: {' '.join(command_args)}")
         process = subprocess.run(
-            command_args,
+            command_to_run,
             capture_output=True, text=True, check=False,
-            env=os.environ.copy(), # Important: ensure flask can be found in PATH
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))) # Run from project root
+            env=os.environ.copy(),
+            cwd=project_root
         )
         if process.returncode == 0:
             task_exec_logger.info(f"Flask command successful. Output: {process.stdout.strip()}")
             return True, process.stdout.strip()
         else:
-            task_exec_logger.error(f"Flask command failed. Stderr: {process.stderr.strip()}, Stdout: {process.stdout.strip()}")
+            task_exec_logger.error(f"Flask command failed. RC: {process.returncode} Stderr: {process.stderr.strip()}, Stdout: {process.stdout.strip()}")
             return False, (process.stderr or process.stdout).strip()
     except FileNotFoundError as e:
-        task_exec_logger.error(f"Flask command not found. Ensure Flask is in PATH for the scheduler's environment. Error: {e}")
-        return False, f"Flask command not found: {e}"
+        # This would happen if flask_script_path is wrong or not executable
+        task_exec_logger.error(f"Flask script not found or not executable at '{flask_script_path}'. Error: {e}")
+        task_exec_logger.error("Ensure your virtual environment is set up correctly and accessible.")
+        return False, f"Flask script not found: {e}"
     except Exception as e:
         task_exec_logger.error(f"Exception executing Flask command: {e}", exc_info=True)
         return False, f"Exception: {e}"
 
 def run_backup_task():
     task_exec_logger.info("APScheduler: run_backup_task triggered.")
-    # The issue might be that 'flask' isn't found or the working directory is wrong
-    # when subprocess is called from APScheduler's thread.
-    # Explicitly provide the path to flask if needed, or ensure PATH is correct.
-    # For simplicity, assuming 'flask' is in PATH. Setting CWD to project root.
-    success, message = execute_flask_command(['flask', 'backup-restore', 'backup'])
+    success, message = execute_flask_command(['backup-restore', 'backup'])
     if success:
         task_exec_logger.info("run_backup_task: Backup process reported success.")
     else:
@@ -42,32 +66,23 @@ def run_backup_task():
 
 def run_restore_task(backup_filepath):
     task_exec_logger.info(f"APScheduler: run_restore_task triggered for {backup_filepath}.")
-    success, message = execute_flask_command(['flask', 'backup-restore', 'restore', backup_filepath, '--yes'])
+    success, message = execute_flask_command(['backup-restore', 'restore', backup_filepath, '--yes'])
     if success:
         task_exec_logger.info(f"run_restore_task: Restore process for {backup_filepath} reported success.")
     else:
         task_exec_logger.error(f"run_restore_task: Restore process for {backup_filepath} reported failure: {message}")
 
-# cleanup_old_backups_task needs similar review if it uses app.logger directly
-# For now, focusing on backup/restore tasks.
-# The cleanup_old_backups_task uses create_app() and app.app_context(),
-# which is generally correct but could be failing if create_app() has issues when called from APScheduler.
-# Let's simplify logging there too for a moment for consistency if this works.
-
+# ... (cleanup_old_backups_task remains the same for now)
+# Note: cleanup_old_backups_task needs to be imported in __init__.py if it's not already.
+# Also, ensure its logging uses task_exec_logger or app.logger within app_context consistently.
 import glob
 from datetime import datetime, timedelta
-# Ensure current_app is not used directly at module level or without context in cleanup_old_backups_task
-# It was already correctly structured to use `with app.app_context():`
 
 def cleanup_old_backups_task():
     task_exec_logger.info("APScheduler: cleanup_old_backups_task triggered.")
     from pakmo import create_app
     app = create_app()
     with app.app_context():
-        # ... (rest of the logic is likely fine if app context is established)
-        # For now, I'll keep the existing logic inside cleanup_old_backups_task
-        # as it was more robustly trying to use app.logger.
-        # The primary suspect for failure was the subprocess environment for backup/restore.
         enabled = current_app.config.get('BACKUP_RETENTION_POLICY_ENABLED', False)
         if not enabled:
             current_app.logger.info("APScheduler: Backup retention policy is disabled. Skipping cleanup.")
@@ -80,7 +95,6 @@ def cleanup_old_backups_task():
         if not backup_folder or not os.path.exists(backup_folder):
             app.logger.error(f"APScheduler: Backup folder '{backup_folder}' not found. Skipping cleanup.")
             return
-        # ... (rest of the function as it was)
         current_app.logger.info(f"APScheduler: Starting backup cleanup task. Policy: max_count={max_count}, max_age_days={max_age_days}")
 
         backup_files = []
