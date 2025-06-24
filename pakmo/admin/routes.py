@@ -212,26 +212,35 @@ def edit_user(user_id):
 def inline_edit_user():
     data = request.get_json()
     if not data:
-        return jsonify({'status': 'error', 'message': 'Invalid request. No JSON data received.'}), 400
+        return jsonify({'status': 'error', 'message': _('Invalid request. No JSON data received.')}), 400
 
     user_id = data.get('user_id')
     field_name = data.get('field_name')
     new_value = data.get('new_value', '').strip() # Default to empty string and strip
 
     if not all([user_id, field_name]):
-        return jsonify({'status': 'error', 'message': 'Missing user_id or field_name.'}), 400
+        return jsonify({'status': 'error', 'message': _('Missing user_id or field_name.')}), 400
 
     user = User.query.get(user_id)
     if not user:
-        return jsonify({'status': 'error', 'message': 'User not found.'}), 404
+        return jsonify({'status': 'error', 'message': _('User not found.')}), 404
 
     allowed_fields = ['first_name', 'last_name', 'role', 'phone_number', 'professional_phone_number']
     if field_name not in allowed_fields:
-        return jsonify({'status': 'error', 'message': f'Field {field_name} is not allowed for inline editing.'}), 400
+        return jsonify({'status': 'error', 'message': _('Field %(field_name)s is not allowed for inline editing.') % {'field_name': field_name}}), 400
 
     # Basic validation for required fields
     if field_name in ['first_name', 'role'] and not new_value:
-        return jsonify({'status': 'error', 'message': f'{field_name.replace("_", " ").capitalize()} cannot be empty.'}), 400
+        # For dynamic field names in messages, it's better to have specific messages if possible,
+        # or a generic one like _("Field cannot be empty.") if field names aren't predefined for translation.
+        # Here, since 'first_name' and 'role' are known, we can be specific.
+        if field_name == 'first_name':
+            return jsonify({'status': 'error', 'message': _('First name cannot be empty.')}), 400
+        elif field_name == 'role':
+            return jsonify({'status': 'error', 'message': _('Role cannot be empty.')}), 400
+        # Fallback for any other unexpected case, though logic implies only these two
+        return jsonify({'status': 'error', 'message': _('%(field_name)s cannot be empty.') % {'field_name': field_name.replace("_", " ").capitalize()}}), 400
+
 
     # For nullable fields, allow empty string to set them to None
     if field_name in ['last_name', 'phone_number', 'professional_phone_number'] and not new_value:
@@ -243,11 +252,11 @@ def inline_edit_user():
         # Return the processed new value (e.g. None if it was an empty string for a nullable field)
         # For display consistency, it might be better to return the actual attribute value after commit
         processed_value = getattr(user, field_name)
-        return jsonify({'status': 'success', 'message': 'User updated successfully.', 'newValue': processed_value if processed_value is not None else ''})
+        return jsonify({'status': 'success', 'message': _('User updated successfully.'), 'newValue': processed_value if processed_value is not None else ''})
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"Error during inline edit for user {user_id}, field {field_name}: {e}")
-        return jsonify({'status': 'error', 'message': f'An error occurred: {str(e)}'}), 500
+        return jsonify({'status': 'error', 'message': _('An error occurred: %(error_message)s') % {'error_message': str(e)}}), 500
 
 @bp.route('/users/<int:user_id>/delete', methods=['POST'])
 @login_required

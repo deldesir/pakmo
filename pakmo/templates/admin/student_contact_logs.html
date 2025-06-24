@@ -43,7 +43,7 @@
                 <tbody>
                     {% for log in logs %}
                     <tr>
-                        <td>{{ log.contact_date.strftime('%Y-%m-%d %H:%M') if log.contact_date else 'N/A' }}</td>
+                        <td>{{ log.contact_date.strftime('%Y-%m-%d %H:%M') if log.contact_date else _('N/A') }}</td>
                         <td>{{ log.contacted_by.first_name }} {{ log.contacted_by.last_name or '' }}</td>
                         <td>{{ log.method or '-' }}</td>
                         <td>{{ log.reason or '-' }}</td>
