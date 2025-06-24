@@ -383,7 +383,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (targetButton.classList.contains('log-contact-btn')) {
             const studentId = targetButton.dataset.studentId;
-            const studentId = targetButton.dataset.studentId;
             const studentName = targetButton.dataset.studentName;
             const courseId = targetButton.dataset.courseId;
             let reason = targetButton.dataset.reason; // Default reason
