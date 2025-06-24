@@ -1,6 +1,8 @@
 from docx import Document
 from docx.shared import Inches, Pt
 from io import BytesIO
+from flask_babel import gettext as _ # Moved import to the top
+from datetime import datetime # For report generation date
 
 from .base_report import ReportGeneratorBase
 # No specific styles from base_report are directly used here yet, but could be.
@@ -27,9 +29,8 @@ class CoursePerformanceDOCXReport(ReportGeneratorBase):
         return buffer
 
 # Dummy placeholder functions for direct use by API routes
-from flask_babel import gettext as _
-# (Will be replaced or updated with actual implementations)
-from datetime import datetime # For report generation date
+# flask_babel import moved to top
+# datetime import moved to top
 
 def generate_contact_log_docx(contact_logs_queryset, report_config=None):
     report_config = report_config or {}
