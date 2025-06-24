@@ -427,8 +427,32 @@ Administrators can also manage backups and restores through the web interface:
     *   **Restore from Backup:** For each backup in the list, there is a "Restore" button.
         *   Clicking "Restore" will prompt for confirmation due to the destructive nature of the operation.
         *   If confirmed, the system will restore data from the selected backup file. Status messages will indicate progress and completion.
+    *   **Download Backup:** Each backup in the list has a "Download" button to download the archive directly.
+    *   **Delete Backup:** Each backup has a "Delete" button. A confirmation prompt will appear before deletion. The backup list will update dynamically upon successful deletion.
 
-**Note on UI Operations:** Backup and restore operations triggered via the UI are currently synchronous. For very large datasets, this might lead to browser timeouts. If this occurs, using the CLI commands is recommended.
+**Note on UI Operations:** Backup and restore operations triggered via the UI are now **asynchronous**. This means the UI will respond quickly, indicating that the task has started in the background. You can continue using the application. The list of backups will refresh when you revisit or refresh the page (for new backups), or you should check the application state after a restore. Deleting a backup provides immediate dynamic feedback in the list.
+
+### Automated Backup Retention Policy
+
+The application can be configured to automatically delete old backups to save disk space. This feature uses APScheduler to run a daily cleanup task.
+
+**Configuration (in `.env` file or directly in `config.py`):**
+
+*   `BACKUP_RETENTION_POLICY_ENABLED`: Set to `True` to enable the policy. Defaults to `False`.
+    *   Example: `BACKUP_RETENTION_POLICY_ENABLED=True`
+*   `BACKUP_RETENTION_MAX_COUNT`: The maximum number of recent backups to keep. If set to `0`, this limit is not applied. Defaults to `0`.
+    *   Example: `BACKUP_RETENTION_MAX_COUNT=7` (keeps the 7 newest backups)
+*   `BACKUP_RETENTION_MAX_AGE_DAYS`: The maximum age (in days) for backups. Backups older than this will be deleted. If set to `0`, this limit is not applied. Defaults to `0`.
+    *   Example: `BACKUP_RETENTION_MAX_AGE_DAYS=30` (deletes backups older than 30 days)
+
+**How it Works:**
+*   If enabled, a scheduled job runs daily (around 2 AM UTC by default).
+*   The job checks for backups in the `instance/backups/` directory.
+*   It applies the `BACKUP_RETENTION_MAX_COUNT` and `BACKUP_RETENTION_MAX_AGE_DAYS` policies. If both are set, a backup will be deleted if it violates *either* policy (i.e., it's too old OR it exceeds the count of newest backups to keep).
+*   Actions are logged to the Flask application logs.
+
+**Prerequisites for Retention Policy:**
+*   `APScheduler` must be installed (`pip install APScheduler`). This is included in `requirements.txt`.
 
 ## License
 

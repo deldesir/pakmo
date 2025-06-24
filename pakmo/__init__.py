@@ -131,6 +131,55 @@ def create_app(config_class=Config):
     # For example:
     # app.register_blueprint(main_blueprint)
 
+    # Initialize APScheduler
+    import os # For WERKZEUG_RUN_MAIN check
+    from apscheduler.schedulers.background import BackgroundScheduler
+    from apscheduler.jobstores.memory import MemoryJobStore
+    from apscheduler.executors.pool import ThreadPoolExecutor
+
+    jobstores = {
+        'default': MemoryJobStore()
+    }
+    executors = {
+        'default': ThreadPoolExecutor(10) # Max 10 concurrent threads for jobs
+    }
+    job_defaults = {
+        'coalesce': False,
+        'max_instances': 3 # Max 3 instances of the same job running concurrently
+    }
+    scheduler = BackgroundScheduler(jobstores=jobstores, executors=executors, job_defaults=job_defaults, timezone='UTC')
+
+    # It's important to start the scheduler only if the app is the main process
+    # and not a sub-process created by Flask's reloader in development.
+    # However, for simplicity in many setups, starting it directly is common.
+    # If issues with duplicate jobs arise in dev, more sophisticated checks are needed.
+    if not app.debug or os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+        if not scheduler.running:
+             scheduler.start()
+             app.logger.info("APScheduler started.")
+        else:
+            app.logger.info("APScheduler already running.")
+
+        # Schedule the backup cleanup job if enabled in config
+        if app.config.get('BACKUP_RETENTION_POLICY_ENABLED'):
+            scheduler.add_job(
+                func='pakmo.tasks_apscheduler:cleanup_old_backups_task',
+                trigger='cron',  # Example: run daily at 2 AM
+                hour=2,
+                minute=0,
+                id='cleanup_old_backups_job',
+                replace_existing=True,
+                misfire_grace_time=3600 # Allow to run up to 1 hour late if scheduler was down
+            )
+            app.logger.info("Scheduled job 'cleanup_old_backups_job' for daily execution.")
+        else:
+            app.logger.info("Backup retention policy is disabled. Cleanup job not scheduled.")
+
+
+    # Make scheduler available in app context if needed, or just import it where used.
+    app.scheduler = scheduler
+
+
     # Register CLI commands
     from . import cli
     cli.register_cli_commands(app)
