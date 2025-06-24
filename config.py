@@ -60,11 +60,18 @@ class Config:
     if not os.path.exists(BACKUP_FOLDER):
         try:
             os.makedirs(BACKUP_FOLDER)
-            print(f"INFO: Backup folder created at {BACKUP_FOLDER}") # For logging/verification
+            # print(f"INFO: Backup folder created at {BACKUP_FOLDER}") # For logging/verification - can be noisy
         except OSError as e:
             # Handle potential race condition if another process creates it
             if not os.path.isdir(BACKUP_FOLDER):
                 raise # Raise error if it's not a directory after attempting to create
+
+    # Backup Retention Policy Configuration
+    # These can be overridden by environment variables for more flexibility.
+    # Example: os.environ.get('BACKUP_RETENTION_POLICY_ENABLED', 'False').lower() in ('true', '1', 't')
+    BACKUP_RETENTION_POLICY_ENABLED = os.environ.get('BACKUP_RETENTION_POLICY_ENABLED', 'False').lower() in ('true', '1', 't')
+    BACKUP_RETENTION_MAX_COUNT = int(os.environ.get('BACKUP_RETENTION_MAX_COUNT', 0)) # 0 means no limit by count
+    BACKUP_RETENTION_MAX_AGE_DAYS = int(os.environ.get('BACKUP_RETENTION_MAX_AGE_DAYS', 0)) # 0 means no limit by age
 
     # Add other configurations as needed, e.g., for mail
 
