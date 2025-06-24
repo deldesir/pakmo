@@ -18,8 +18,18 @@ document.addEventListener('DOMContentLoaded', function() {
         const studentId = contactLogStudentId ? contactLogStudentId.value : null;
         const contactedById = contactLogAdminId ? contactLogAdminId.value : null; // API expects contacted_by_id
         const courseId = contactLogCourseId ? contactLogCourseId.value : null;
-        const startDate = contactLogStartDate ? contactLogStartDate.value : null;
-        const endDate = contactLogEndDate ? contactLogEndDate.value : null;
+        const startDateStr = contactLogStartDate ? contactLogStartDate.value : null;
+        const endDateStr = contactLogEndDate ? contactLogEndDate.value : null;
+
+        // Client-side date validation
+        if (startDateStr && endDateStr) {
+            const startDateObj = new Date(startDateStr);
+            const endDateObj = new Date(endDateStr);
+            if (startDateObj > endDateObj) {
+                contactLogReportStatus.innerHTML = `<div class="alert alert-warning">Start Date cannot be after End Date.</div>`;
+                return;
+            }
+        }
 
         const payload = {
             report_format: reportFormat
@@ -27,10 +37,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (studentId) payload.student_id = parseInt(studentId);
         if (contactedById) payload.contacted_by_id = parseInt(contactedById);
         if (courseId) payload.course_id = parseInt(courseId);
-        if (startDate) payload.start_date = startDate; // API expects YYYY-MM-DD
-        if (endDate) payload.end_date = endDate;     // API expects YYYY-MM-DD
+        if (startDateStr) payload.start_date = startDateStr; // API expects YYYY-MM-DD
+        if (endDateStr) payload.end_date = endDateStr;     // API expects YYYY-MM-DD
 
         contactLogReportStatus.innerHTML = '<em>Generating report, please wait...</em> <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div>';
+        contactLogReportStatus.className = 'alert alert-info mt-3'; // Ensure consistent styling for status
 
         fetch('/api/v1/reports/contact_log', {
             method: 'POST',
