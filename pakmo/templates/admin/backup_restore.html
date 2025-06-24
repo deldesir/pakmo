@@ -141,7 +141,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.restoreBackupBtn').forEach(button => {
         button.addEventListener('click', function () {
             const filename = this.dataset.filename;
-            const userConfirmation = confirm(`{{ _("Are you sure you want to restore from '%(filename)s'? This will overwrite existing data and cannot be undone.")|format(filename="' + filename + '") }}`);
+            // Corrected way to handle translatable string with JS variable
+            const baseRestoreConfirmMsg = "{{ _('Are you sure you want to restore from \\'%(filename)s\\'? This will overwrite existing data and cannot be undone.') }}";
+            const userConfirmation = confirm(baseRestoreConfirmMsg.replace('%(filename)s', filename));
 
             if (userConfirmation) {
                 button.disabled = true;
@@ -183,7 +185,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.deleteBackupBtn').forEach(button => {
         button.addEventListener('click', function () {
             const filename = this.dataset.filename;
-            const userConfirmation = confirm(`{{ _("Are you sure you want to delete the backup file '%(filename)s'? This action cannot be undone.")|format(filename="' + filename + '") }}`);
+            // Corrected way to handle translatable string with JS variable
+            const baseDeleteConfirmMsg = "{{ _('Are you sure you want to delete the backup file \\'%(filename)s\\'? This action cannot be undone.') }}";
+            const userConfirmation = confirm(baseDeleteConfirmMsg.replace('%(filename)s', filename));
 
             if (userConfirmation) {
                 button.disabled = true;
