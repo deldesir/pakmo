@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Store fetched templates to avoid re-fetching
     const fetchedTemplatesCache = {};
     let currentModalStudentData = null; // To store student data for the currently open modal
+    const lastWhatsAppReasonForStudent = {}; // To store the last selected WhatsApp reason for a student
 
 
     // --- Helper Functions ---
@@ -382,14 +383,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (targetButton.classList.contains('log-contact-btn')) {
             const studentId = targetButton.dataset.studentId;
+            const studentId = targetButton.dataset.studentId;
             const studentName = targetButton.dataset.studentName;
             const courseId = targetButton.dataset.courseId;
-            const reason = targetButton.dataset.reason;
+            let reason = targetButton.dataset.reason; // Default reason
+
+            // Check if there's a more specific reason from a recent WhatsApp interaction
+            if (lastWhatsAppReasonForStudent[studentId]) {
+                reason = lastWhatsAppReasonForStudent[studentId];
+            }
 
             document.getElementById('logStudentId').value = studentId;
             document.getElementById('contactLogStudentName').textContent = studentName;
             document.getElementById('logCourseId').value = courseId;
-            document.getElementById('logReason').value = reason;
+            document.getElementById('logReason').value = reason; // Populate with potentially updated reason
             document.getElementById('logNotes').value = '';
             document.getElementById('contactLogError').style.display = 'none';
 
@@ -646,6 +653,7 @@ document.addEventListener('DOMContentLoaded', function() {
         sendWhatsAppModalBtn.addEventListener('click', function() {
             const selectedPhoneNumber = whatsappPhoneNumberSelect.value;
             const messageText = whatsappMessagePreview.textContent;
+            const studentId = whatsappModalStudentIdInput.value; // Get student ID from the modal
 
             if (!selectedPhoneNumber) {
                 whatsappModalError.textContent = "No phone number selected or available.";
@@ -658,6 +666,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             whatsappModalError.style.display = 'none'; // Clear error
+
+            // Store the selected reason's display text for this student
+            if (studentId && whatsappReasonSelect.options[whatsappReasonSelect.selectedIndex]) {
+                lastWhatsAppReasonForStudent[studentId] = whatsappReasonSelect.options[whatsappReasonSelect.selectedIndex].text;
+            }
 
             const whatsAppUrl = `https://wa.me/${String(selectedPhoneNumber).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(messageText)}`;
 
