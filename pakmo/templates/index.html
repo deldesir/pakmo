@@ -1,32 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}{{ _('Welcome to Pakmo') }}{% endblock %}
+{% block title %}{{ _('Welcome') }}{% endblock %}
 
 {% block content %}
 <div class="container text-center py-5 mt-5">
     <div class="row justify-content-center">
         <div class="col-lg-8 col-md-10">
-            <h1 class="display-4 fw-bold mb-4">{{ _('Pakmo Learning Platform') }}</h1>
+            <h1 class="display-4 fw-bold mb-4">{{ _('Course Analysis Platform') }}</h1>
             <p class="lead mb-4">
-                {{ _('This platform is designed to support volunteer learning and development. Please log in to access your courses and resources, or register if you are a new user.') }}
-            </p>
-            <p class="mb-4">
-                <em>{{ _('Note: This platform is for private educational use by authorized volunteers.') }}</em>
+                {{ _('This platform is intended for use by the Quality Assurance team. Please log in to access dashboards and reports.') }}
             </p>
             <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
                 <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg px-4 gap-3">{{ _('Login') }}</a>
-                <a href="{{ url_for('auth.register') }}" class="btn btn-outline-secondary btn-lg px-4">{{ _('Register') }}</a>
-            </div>
-
-            <hr class="my-5">
-
-            <div>
-                <h2 class="h4 mb-3">{{ _('Quick Reminders') }}</h2>
-                <ul class="list-unstyled text-muted">
-                    <li>{{ _('Use the navigation bar to access your Dashboard and Reports once logged in.') }}</li>
-                    <li>{{ _('Ensure your profile information is up to date for effective communication.') }}</li>
-                    <li>{{ _('For any assistance, please contact the program coordinator.') }}</li>
-                </ul>
+                {# Registration might not be needed for a small internal QA team, but keeping it for now unless specified #}
+                {# <a href="{{ url_for('auth.register') }}" class="btn btn-outline-secondary btn-lg px-4">{{ _('Register') }}</a> #}
             </div>
         </div>
     </div>
