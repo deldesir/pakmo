@@ -141,9 +141,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.restoreBackupBtn').forEach(button => {
         button.addEventListener('click', function () {
             const filename = this.dataset.filename;
-            // Corrected way to handle translatable string with JS variable using |tojson
-            const baseRestoreConfirmMsg = {{ _('Are you sure you want to restore from %(filename)s? This will overwrite existing data and cannot be undone.')|tojson }};
-            const userConfirmation = confirm(baseRestoreConfirmMsg.replace('%(filename)s', filename));
+            // Revised corrected way: use a unique placeholder for JS replacement, and |tojson for safe embedding
+            const baseRestoreConfirmMsg = {{ _('Are you sure you want to restore from __FILENAME_PLACEHOLDER__? This will overwrite existing data and cannot be undone.')|tojson }};
+            const userConfirmation = confirm(baseRestoreConfirmMsg.replace('__FILENAME_PLACEHOLDER__', filename));
 
             if (userConfirmation) {
                 button.disabled = true;
@@ -185,9 +185,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.deleteBackupBtn').forEach(button => {
         button.addEventListener('click', function () {
             const filename = this.dataset.filename;
-            // Corrected way to handle translatable string with JS variable using |tojson
-            const baseDeleteConfirmMsg = {{ _('Are you sure you want to delete the backup file %(filename)s? This action cannot be undone.')|tojson }};
-            const userConfirmation = confirm(baseDeleteConfirmMsg.replace('%(filename)s', filename));
+            // Revised corrected way: use a unique placeholder for JS replacement, and |tojson for safe embedding
+            const baseDeleteConfirmMsg = {{ _('Are you sure you want to delete the backup file __FILENAME_PLACEHOLDER__? This action cannot be undone.')|tojson }};
+            const userConfirmation = confirm(baseDeleteConfirmMsg.replace('__FILENAME_PLACEHOLDER__', filename));
 
             if (userConfirmation) {
                 button.disabled = true;
