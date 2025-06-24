@@ -63,210 +63,52 @@
 {{ super() }}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const createBackupBtn = document.getElementById('createBackupBtn');
-    const createBackupStatus = document.getElementById('createBackupStatus');
-    const restoreBackupStatus = document.getElementById('restoreBackupStatus');
-    const backupFilesList = document.getElementById('backupFilesList');
-    const actionFeedback = document.getElementById('action-feedback');
+    const createDownloadBackupBtn = document.getElementById('createDownloadBackupBtn');
+    const createBackupSpinner = document.getElementById('createBackupSpinner');
+    const restoreUploadForm = document.getElementById('restoreUploadForm');
+    const restoreUploadSpinner = document.getElementById('restoreUploadSpinner');
 
-    function displayMessage(element, message, type = 'info') {
-        let alertClass = 'alert-info';
-        if (type === 'success') alertClass = 'alert-success';
-        if (type === 'error') alertClass = 'alert-danger';
-        if (type === 'warning') alertClass = 'alert-warning';
-
-        element.innerHTML = `<div class="alert ${alertClass} alert-dismissible fade show" role="alert">
-                                ${message}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                             </div>`;
-    }
-
-    function clearMessage(element) {
-        element.innerHTML = '';
-    }
-
-    if (createBackupBtn) {
-        createBackupBtn.addEventListener('click', function () {
-            createBackupBtn.disabled = true;
-            displayMessage(createBackupStatus, '{{ _("Backup process started...") }}', 'info');
-            clearMessage(actionFeedback); // Clear general feedback
-
-            fetch("{{ url_for('admin.create_backup_ui') }}", {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': '{{ csrf_token() }}', // Make sure CSRF token is available and correct
-                    'Content-Type': 'application/json' // Though no body sent, good practice
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                    if (data.status === 'pending') {
-                        displayMessage(createBackupStatus, data.message, 'info'); // Show pending message
-                        // Optionally, could start a poller or just let user refresh later
-                        // For now, no automatic refresh after async start to keep it simple.
-                        // User will see new backup when they refresh the page or it's listed.
-                        // The fetchBackupListAndUpdateTable() call is removed for 'pending'.
-                    } else if (data.status === 'success') { // Should not happen if backend is async now
-                    displayMessage(createBackupStatus, data.message, 'success');
-                        fetchBackupListAndUpdateTable();
-                    } else { // Error from backend
-                    displayMessage(createBackupStatus, data.message || '{{ _("An unknown error occurred.") }}', 'error');
-                }
-            })
-            .catch(error => {
-                console.error('Error creating backup:', error);
-                displayMessage(createBackupStatus, '{{ _("Client-side error creating backup. Check console.") }}', 'error');
-            })
-            .finally(() => {
-                createBackupBtn.disabled = false;
-            });
+    if (createDownloadBackupBtn) {
+        createDownloadBackupBtn.addEventListener('click', function(event) {
+            // No AJAX here, it's a direct link for download.
+            // Show spinner as visual feedback that something is happening.
+            // The browser will handle the download. If there's a server error before download starts,
+            // Flask will redirect and show a flash message.
+            createDownloadBackupBtn.classList.add('disabled');
+            if(createBackupSpinner) createBackupSpinner.style.display = 'inline-block';
+            // The link will proceed as normal. Re-enabling button if navigation is cancelled is complex.
+            // For simplicity, user might need to refresh if they cancel download prompt & button stays disabled.
+            // Or, we can remove the spinner after a short timeout, assuming download prompt appeared.
+            setTimeout(() => {
+                if(createBackupSpinner) createBackupSpinner.style.display = 'none';
+                createDownloadBackupBtn.classList.remove('disabled');
+            }, 10000); // Hide spinner after 10s, assuming prompt by then
         });
     }
 
-    document.querySelectorAll('.restoreBackupBtn').forEach(button => {
-        button.addEventListener('click', function () {
-            const filename = this.dataset.filename;
-            // Revised corrected way: use a unique placeholder for JS replacement, and |tojson for safe embedding
-            const baseRestoreConfirmMsg = {{ _('Are you sure you want to restore from __FILENAME_PLACEHOLDER__? This will overwrite existing data and cannot be undone.')|tojson }};
+    if (restoreUploadForm) {
+        restoreUploadForm.addEventListener('submit', function (event) {
+            const fileInput = document.getElementById('backup_file_upload');
+            if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                alert("{{ _('Please select a backup file to upload.') }}");
+                event.preventDefault(); // Stop form submission
+                return;
+            }
+
+            const filename = fileInput.files[0].name;
+            const baseRestoreConfirmMsg = {{ _('Are you sure you want to restore from __FILENAME_PLACEHOLDER__? This will overwrite ALL current application data and cannot be undone.')|tojson }};
             const userConfirmation = confirm(baseRestoreConfirmMsg.replace('__FILENAME_PLACEHOLDER__', filename));
 
-            if (userConfirmation) {
-                button.disabled = true;
-                const restoreInProgressMsgBase = {{ _("Restore process started for __FILENAME_PLACEHOLDER__...")|tojson }};
-                displayMessage(restoreBackupStatus, restoreInProgressMsgBase.replace('__FILENAME_PLACEHOLDER__', filename), 'info');
-                clearMessage(actionFeedback); // Clear general feedback
-
-                fetch("{{ url_for('admin.restore_backup_ui') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({ filename: filename })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'pending') {
-                        displayMessage(restoreBackupStatus, data.message, 'info');
-                        // No automatic reload for async. User needs to check status later.
-                    } else if (data.status === 'success') { // Should not happen
-                        displayMessage(restoreBackupStatus, data.message + ' {{ _("Page will reload shortly.") }}', 'success');
-                         setTimeout(() => window.location.reload(), 3000);
-                    } else { // Error
-                        displayMessage(restoreBackupStatus, data.message || '{{ _("An unknown error occurred during restore.") }}', 'error');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error restoring backup:', error);
-                    displayMessage(restoreBackupStatus, '{{ _("Client-side error restoring backup. Check console.") }}', 'error');
-                })
-                .finally(() => {
-                    // Re-enable all restore buttons as operation is complete for this one
-                    document.querySelectorAll('.restoreBackupBtn').forEach(btn => btn.disabled = false);
-                });
+            if (!userConfirmation) {
+                event.preventDefault(); // Stop form submission
+            } else {
+                // Show spinner on submit
+                const submitButton = restoreUploadForm.querySelector('button[type="submit"]');
+                if(submitButton) submitButton.classList.add('disabled');
+                if(restoreUploadSpinner) restoreUploadSpinner.style.display = 'inline-block';
+                // Form will submit and page will reload, flash messages will show status.
             }
         });
-    });
-
-    document.querySelectorAll('.deleteBackupBtn').forEach(button => {
-        button.addEventListener('click', function () {
-            const filename = this.dataset.filename;
-            // Revised corrected way: use a unique placeholder for JS replacement, and |tojson for safe embedding
-            const baseDeleteConfirmMsg = {{ _('Are you sure you want to delete the backup file __FILENAME_PLACEHOLDER__? This action cannot be undone.')|tojson }};
-            const userConfirmation = confirm(baseDeleteConfirmMsg.replace('__FILENAME_PLACEHOLDER__', filename));
-
-            if (userConfirmation) {
-                button.disabled = true;
-                // Using restoreBackupStatus for delete feedback for now, or create a dedicated one.
-                const deleteInProgressMsgBase = {{ _("Deleting backup __FILENAME_PLACEHOLDER__...")|tojson }};
-                displayMessage(restoreBackupStatus, deleteInProgressMsgBase.replace('__FILENAME_PLACEHOLDER__', filename), 'info');
-                clearMessage(actionFeedback);
-
-                fetch(`{{ url_for('admin.delete_backup_ui', filename='__FILENAME__') }}`.replace('__FILENAME__', filename), { // Construct URL safely
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': '{{ csrf_token() }}'
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        displayMessage(restoreBackupStatus, data.message, 'success');
-                        // Dynamically remove the row from the table
-                        const rowToRemove = button.closest('tr');
-                        if (rowToRemove) {
-                            rowToRemove.remove();
-                        }
-                        // Check if table is empty and show "No backups" message
-                        if (backupFilesList.getElementsByTagName('tr').length === 0) {
-                            const tableContainer = backupFilesList.closest('.table-responsive');
-                            if (tableContainer.nextElementSibling && tableContainer.nextElementSibling.tagName === 'P') {
-                                // Remove existing "No backups" message if any (e.g. from server render)
-                                // This is a bit fragile, assumes structure.
-                            }
-                            // Add "No backups" message if not already there by a more robust check
-                            const noBackupMsgExists = Array.from(backupFilesList.parentElement.children).some(el => el.id === 'noBackupsMessage');
-                            if (!noBackupMsgExists && backupFilesList.getElementsByTagName('tr').length === 0) {
-                                backupFilesList.innerHTML = `<tr id="noBackupsMessagePlaceholderRow"><td colspan="4">${'{{ _("No backups available.") }}'}</td></tr>`;
-                            }
-                        }
-                    } else {
-                        displayMessage(restoreBackupStatus, data.message || '{{ _("An unknown error occurred during delete.") }}', 'error');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error deleting backup:', error);
-                    displayMessage(restoreBackupStatus, '{{ _("Client-side error deleting backup. Check console.") }}', 'error');
-                })
-                .finally(() => {
-                     document.querySelectorAll('.deleteBackupBtn').forEach(btn => btn.disabled = false);
-                });
-            }
-        });
-    });
-
-    function fetchBackupListAndUpdateTable() {
-        // This function will fetch the HTML for the backup list part of the page
-        // and replace the current table content.
-        // Alternatively, it could fetch JSON data and rebuild the table, which is cleaner
-        // but requires a new endpoint that returns JSON list of backups.
-        // For simplicity now, let's assume we might reload a partial, or just reload the page
-        // if creating a dedicated JSON endpoint is too much for this step.
-
-        // Simplest dynamic update for now: reload the whole page.
-        // This ensures flash messages from backend are also shown.
-        // A true dynamic update would require a JSON endpoint for backups.
-        // displayMessage(createBackupStatus, '{{ _("Refreshing backup list...") }}', 'info');
-        // setTimeout(() => window.location.reload(), 1000); // Keep reload for now
-
-        // To make it truly dynamic without full reload, we need a new endpoint:
-        // GET /admin/backup-restore/list (returns JSON for backup_files)
-        // Then, rebuild the table here.
-        // For this iteration, let's stick to the page reload for list refresh after create,
-        // as it's simpler than adding a new JSON endpoint immediately.
-        // The delete operation already removes the row dynamically.
-        // So, the create operation is the one that would benefit most from dynamic list refresh.
-        // We will improve create's refresh if time permits or in a future step.
-        // For now, create will still use a reload to refresh the list.
-
-        // If we were to implement full dynamic update for create:
-        // 1. Add a new route GET /admin/api/backups that returns JSON list of backups.
-        // 2. Call that route here.
-        // 3. Clear backupFilesList.innerHTML.
-        // 4. Loop through JSON response and build new <tr> elements.
-        // 5. Re-attach event listeners to new buttons (or use event delegation).
-
-        // Reverting create to reload for now to keep scope manageable for this step,
-        // focusing on dynamic delete.
-        // The previous change for createBackup success was:
-        // displayMessage(createBackupStatus, data.message, 'success');
-        // fetchBackupListAndUpdateTable(); // This was the call
-        // Let's make fetchBackupListAndUpdateTable just reload for now.
-        setTimeout(() => {
-            displayMessage(createBackupStatus, '{{ _("Backup successful. Refreshing list...") }}', 'success');
-            window.location.reload();
-        }, 1500);
-
     }
 });
 </script>
