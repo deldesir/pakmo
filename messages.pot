@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-06-24 00:51+0000\n"
+"POT-Creation-Date: 2025-06-24 01:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -279,83 +279,83 @@ msgstr ""
 msgid "Language set to %(language)s for this session."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:10 pakmo/reporting/pdf_generators.py:22
+#: pakmo/reporting/docx_generators.py:12 pakmo/reporting/pdf_generators.py:22
 #, python-format
 msgid "Course Performance Report: %(course_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:19
+#: pakmo/reporting/docx_generators.py:21
 msgid "Further detailed sections and tables would be added here."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:36 pakmo/reporting/pdf_generators.py:54
+#: pakmo/reporting/docx_generators.py:37 pakmo/reporting/pdf_generators.py:54
 #: pakmo/templates/dashboard/reports_dashboard.html:15
 msgid "Contact Log Report"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:40 pakmo/reporting/pdf_generators.py:65
+#: pakmo/reporting/docx_generators.py:41 pakmo/reporting/pdf_generators.py:65
 #, python-format
 msgid "Report generated on: %(datetime)s UTC"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:45 pakmo/reporting/pdf_generators.py:70
+#: pakmo/reporting/docx_generators.py:46 pakmo/reporting/pdf_generators.py:70
 msgid "No contact logs found for the selected criteria."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
 msgid "Date"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
 #: pakmo/templates/dashboard/reports_dashboard.html:29
 msgid "Student"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
 #: pakmo/templates/dashboard/action_needed_dashboard.html:14
 msgid "Course"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
 #: pakmo/templates/admin/student_contact_logs.html:36
 #: pakmo/templates/dashboard/reports_dashboard.html:38
 msgid "Contacted By"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
 #: pakmo/templates/admin/student_contact_logs.html:37
 #: pakmo/templates/dashboard/action_needed_dashboard.html:139
 msgid "Method"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
 #: pakmo/templates/admin/student_contact_logs.html:38
 #: pakmo/templates/dashboard/action_needed_dashboard.html:149
 msgid "Reason"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47
+#: pakmo/reporting/docx_generators.py:48
 #: pakmo/templates/admin/student_contact_logs.html:39
 msgid "Notes"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:57 pakmo/reporting/docx_generators.py:58
-#: pakmo/reporting/docx_generators.py:59 pakmo/reporting/docx_generators.py:60
-#: pakmo/reporting/docx_generators.py:62 pakmo/reporting/docx_generators.py:66
-#: pakmo/reporting/docx_generators.py:67 pakmo/reporting/docx_generators.py:88
-#: pakmo/reporting/docx_generators.py:104
-#: pakmo/reporting/docx_generators.py:107
-#: pakmo/reporting/docx_generators.py:126
-#: pakmo/reporting/docx_generators.py:152
-#: pakmo/reporting/docx_generators.py:179
+#: pakmo/reporting/docx_generators.py:58 pakmo/reporting/docx_generators.py:59
+#: pakmo/reporting/docx_generators.py:60 pakmo/reporting/docx_generators.py:61
+#: pakmo/reporting/docx_generators.py:63 pakmo/reporting/docx_generators.py:67
+#: pakmo/reporting/docx_generators.py:68 pakmo/reporting/docx_generators.py:89
+#: pakmo/reporting/docx_generators.py:105
+#: pakmo/reporting/docx_generators.py:108
+#: pakmo/reporting/docx_generators.py:127
+#: pakmo/reporting/docx_generators.py:153
 #: pakmo/reporting/docx_generators.py:180
-#: pakmo/reporting/docx_generators.py:193
-#: pakmo/reporting/docx_generators.py:204
+#: pakmo/reporting/docx_generators.py:181
+#: pakmo/reporting/docx_generators.py:194
 #: pakmo/reporting/docx_generators.py:205
 #: pakmo/reporting/docx_generators.py:206
-#: pakmo/reporting/docx_generators.py:225
+#: pakmo/reporting/docx_generators.py:207
 #: pakmo/reporting/docx_generators.py:226
-#: pakmo/reporting/docx_generators.py:227 pakmo/reporting/pdf_generators.py:76
+#: pakmo/reporting/docx_generators.py:227
+#: pakmo/reporting/docx_generators.py:228 pakmo/reporting/pdf_generators.py:76
 #: pakmo/reporting/pdf_generators.py:77 pakmo/reporting/pdf_generators.py:78
 #: pakmo/reporting/pdf_generators.py:79 pakmo/reporting/pdf_generators.py:82
 #: pakmo/reporting/pdf_generators.py:86 pakmo/reporting/pdf_generators.py:87
@@ -370,189 +370,189 @@ msgstr ""
 msgid "N/A"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:82 pakmo/reporting/pdf_generators.py:138
+#: pakmo/reporting/docx_generators.py:83 pakmo/reporting/pdf_generators.py:138
 #, python-format
 msgid "Student Progress Report: %(student_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:86 pakmo/reporting/pdf_generators.py:148
+#: pakmo/reporting/docx_generators.py:87 pakmo/reporting/pdf_generators.py:148
 #, python-format
 msgid "Student: %(student_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:87 pakmo/reporting/pdf_generators.py:149
+#: pakmo/reporting/docx_generators.py:88 pakmo/reporting/pdf_generators.py:149
 #, python-format
 msgid "Email: %(email)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:88 pakmo/reporting/docx_generators.py:198
+#: pakmo/reporting/docx_generators.py:89 pakmo/reporting/docx_generators.py:199
 #: pakmo/reporting/pdf_generators.py:150 pakmo/reporting/pdf_generators.py:297
 #, python-format
 msgid "Department: %(department_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:89 pakmo/reporting/docx_generators.py:153
-#: pakmo/reporting/docx_generators.py:199 pakmo/reporting/pdf_generators.py:151
+#: pakmo/reporting/docx_generators.py:90 pakmo/reporting/docx_generators.py:154
+#: pakmo/reporting/docx_generators.py:200 pakmo/reporting/pdf_generators.py:151
 #: pakmo/reporting/pdf_generators.py:231 pakmo/reporting/pdf_generators.py:298
 #, python-format
 msgid "Report Generated: %(datetime)s UTC"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:94 pakmo/reporting/pdf_generators.py:156
+#: pakmo/reporting/docx_generators.py:95 pakmo/reporting/pdf_generators.py:156
 msgid "No enrollments found for this student."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:100
+#: pakmo/reporting/docx_generators.py:101
 msgid "Error: Enrollment record missing course data."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:103
-#: pakmo/reporting/docx_generators.py:151 pakmo/reporting/pdf_generators.py:165
+#: pakmo/reporting/docx_generators.py:104
+#: pakmo/reporting/docx_generators.py:152 pakmo/reporting/pdf_generators.py:165
 #: pakmo/reporting/pdf_generators.py:229
 #, python-format
 msgid "Course: %(course_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:104 pakmo/reporting/pdf_generators.py:166
+#: pakmo/reporting/docx_generators.py:105 pakmo/reporting/pdf_generators.py:166
 #, python-format
 msgid "Enrollment Date: %(date)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:105 pakmo/reporting/pdf_generators.py:167
+#: pakmo/reporting/docx_generators.py:106 pakmo/reporting/pdf_generators.py:167
 #, python-format
 msgid "Overall Progress: %(progress).2f%%"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:106 pakmo/reporting/pdf_generators.py:168
+#: pakmo/reporting/docx_generators.py:107 pakmo/reporting/pdf_generators.py:168
 #, python-format
 msgid "Status: %(status)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:107 pakmo/reporting/pdf_generators.py:169
+#: pakmo/reporting/docx_generators.py:108 pakmo/reporting/pdf_generators.py:169
 #, python-format
 msgid "Last Activity: %(date)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:109
+#: pakmo/reporting/docx_generators.py:110
 msgid "Activities:"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:117 pakmo/reporting/pdf_generators.py:177
+#: pakmo/reporting/docx_generators.py:118 pakmo/reporting/pdf_generators.py:177
 msgid "Activity Name"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:118 pakmo/reporting/pdf_generators.py:177
+#: pakmo/reporting/docx_generators.py:119 pakmo/reporting/pdf_generators.py:177
 #: pakmo/templates/dashboard/action_needed_dashboard.html:60
 msgid "Order"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:119 pakmo/reporting/pdf_generators.py:177
+#: pakmo/reporting/docx_generators.py:120 pakmo/reporting/pdf_generators.py:177
 msgid "Status"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:120
-#: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:177
+#: pakmo/reporting/docx_generators.py:121
+#: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:177
 #: pakmo/reporting/pdf_generators.py:244
 msgid "Completion Date"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:124 pakmo/reporting/pdf_generators.py:180
+#: pakmo/reporting/docx_generators.py:125 pakmo/reporting/pdf_generators.py:180
 #: pakmo/templates/dashboard/action_needed_dashboard.html:34
 msgid "Completed"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:124 pakmo/reporting/pdf_generators.py:180
+#: pakmo/reporting/docx_generators.py:125 pakmo/reporting/pdf_generators.py:180
 msgid "Not Completed"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:133 pakmo/reporting/pdf_generators.py:204
+#: pakmo/reporting/docx_generators.py:134 pakmo/reporting/pdf_generators.py:204
 msgid "No activities defined for this course."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:147 pakmo/reporting/pdf_generators.py:219
+#: pakmo/reporting/docx_generators.py:148 pakmo/reporting/pdf_generators.py:219
 #, python-format
 msgid "Course Completion Report: %(course_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:152 pakmo/reporting/pdf_generators.py:230
+#: pakmo/reporting/docx_generators.py:153 pakmo/reporting/pdf_generators.py:230
 #, python-format
 msgid "Category: %(category)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:158 pakmo/reporting/pdf_generators.py:236
+#: pakmo/reporting/docx_generators.py:159 pakmo/reporting/pdf_generators.py:236
 msgid "No students have completed this course yet."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:244
+#: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:244
 msgid "Student Name"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:244
+#: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:244
 #: pakmo/templates/admin/users.html:22
 #: pakmo/templates/dashboard/action_needed_dashboard.html:142
 #: pakmo/templates/dashboard/student_detail_dashboard.html:19
 msgid "Email"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:244
+#: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:244
 #: pakmo/templates/admin/users.html:24
 #: pakmo/templates/dashboard/action_needed_dashboard.html:21
 #: pakmo/templates/dashboard/student_detail_dashboard.html:20
 msgid "Department"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:194 pakmo/reporting/pdf_generators.py:287
+#: pakmo/reporting/docx_generators.py:195 pakmo/reporting/pdf_generators.py:287
 #, python-format
 msgid "Department Summary: %(department_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:203
-msgid "Overall Statistics"
-msgstr ""
-
 #: pakmo/reporting/docx_generators.py:204
-#, python-format
-msgid "Total Students (in dept): %(count)s"
+msgid "Overall Statistics"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:205
 #, python-format
-msgid "Total Enrollments (by these students): %(count)s"
+msgid "Total Students (in dept): %(count)s"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:206
 #, python-format
-msgid "Completed Enrollments: %(count)s"
+msgid "Total Enrollments (by these students): %(count)s"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:207
 #, python-format
-msgid "Overall Completion Rate: %(rate).2f%%"
+msgid "Completed Enrollments: %(count)s"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:208
 #, python-format
+msgid "Overall Completion Rate: %(rate).2f%%"
+msgstr ""
+
+#: pakmo/reporting/docx_generators.py:209
+#, python-format
 msgid "Average Progress (Active Enrollments): %(progress).2f%%"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:211
+#: pakmo/reporting/docx_generators.py:212
 msgid "Courses Engaged With (by students in this department)"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:214 pakmo/reporting/pdf_generators.py:324
+#: pakmo/reporting/docx_generators.py:215 pakmo/reporting/pdf_generators.py:324
 msgid "No course engagement data available for students in this department."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:216 pakmo/reporting/pdf_generators.py:327
+#: pakmo/reporting/docx_generators.py:217 pakmo/reporting/pdf_generators.py:327
 #: pakmo/templates/admin/message_template_form.html:45
 msgid "Course Name"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:216 pakmo/reporting/pdf_generators.py:327
+#: pakmo/reporting/docx_generators.py:217 pakmo/reporting/pdf_generators.py:327
 msgid "Students Enrolled (from Dept)"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:216 pakmo/reporting/pdf_generators.py:327
+#: pakmo/reporting/docx_generators.py:217 pakmo/reporting/pdf_generators.py:327
 msgid "Students Completed (from Dept)"
 msgstr ""
 
