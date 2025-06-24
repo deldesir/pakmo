@@ -6,9 +6,8 @@
 <div class="container-fluid">
     <h1 class="mb-4">{{ title }}</h1>
 
-    {# Action Feedback Area #}
+    {# Action Feedback Area for Flashed Messages #}
     <div id="action-feedback" class="mb-3">
-        {# Flash messages will appear here if not handled by JS #}
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
@@ -21,56 +20,42 @@
         {% endwith %}
     </div>
 
-    {# Section 1: Create Backup #}
+    {# Section 1: Create & Download Backup #}
     <div class="card mb-4">
         <div class="card-header">
-            {{ _('Create New Backup') }}
+            {{ _('Create & Download Backup') }}
         </div>
         <div class="card-body">
-            <button id="createBackupBtn" class="btn btn-primary">{{ _('Create New Backup') }}</button>
-            <div id="createBackupStatus" class="mt-2"></div>
+            <p>{{ _('Click the button below to generate a new backup of the application data (database and uploads). The backup file will be prepared and then downloaded by your browser.') }}</p>
+            <a href="{{ url_for('admin.create_backup_ui') }}" class="btn btn-primary" id="createDownloadBackupBtn">{{ _('Create & Download Backup') }}</a>
+            <div id="createBackupSpinner" class="spinner-border text-primary ms-2" role="status" style="display: none;">
+                <span class="visually-hidden">{{ _('Loading...') }}</span>
+            </div>
+            <p class="form-text mt-2">{{ _('This process might take a few moments depending on the size of your data.') }}</p>
         </div>
     </div>
 
-    {# Section 2: Available Backups #}
+    {# Section 2: Restore from Backup #}
     <div class="card">
         <div class="card-header">
-            {{ _('Available Backups') }}
+            {{ _('Restore from Backup') }}
         </div>
         <div class="card-body">
-            {% if backup_files %}
-                <div class="table-responsive">
-                    <table class="table table-striped table-hover">
-                        <thead>
-                            <tr>
-                                <th>{{ _('Filename') }}</th>
-                                <th>{{ _('Date Created') }}</th>
-                                <th>{{ _('Size') }}</th>
-                                <th>{{ _('Actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody id="backupFilesList">
-                            {% for file in backup_files %}
-                            <tr>
-                                <td>{{ file.filename }}</td>
-                                <td>{{ file.date }}</td>
-                                <td>{{ file.size }}</td>
-                                <td class="text-nowrap">
-                                    <button class="btn btn-sm btn-warning restoreBackupBtn me-1" data-filename="{{ file.filename }}">{{ _('Restore') }}</button>
-                                    <a href="{{ url_for('admin.download_backup_ui', filename=file.filename) }}" class="btn btn-sm btn-info me-1" download>{{ _('Download') }}</a>
-                                    <button class="btn btn-sm btn-danger deleteBackupBtn" data-filename="{{ file.filename }}">{{ _('Delete') }}</button>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+            <p>{{ _('Upload a previously downloaded backup file (.tar.gz format) to restore the application data. WARNING: This will overwrite existing data.') }}</p>
+            <form id="restoreUploadForm" method="POST" action="{{ url_for('admin.restore_backup_ui') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="mb-3">
+                    <label for="backup_file_upload" class="form-label">{{ _('Select Backup File (.tar.gz):') }}</label>
+                    <input type="file" class="form-control" id="backup_file_upload" name="backup_file" accept=".tar.gz" required>
                 </div>
-            {% else %}
-                <p>{{ _('No backups available.') }}</p>
-            {% endif %}
-            <div id="restoreBackupStatus" class="mt-2"></div>
+                <button type="submit" class="btn btn-warning">{{ _('Upload and Restore') }}</button>
+                <div id="restoreUploadSpinner" class="spinner-border text-warning ms-2" role="status" style="display: none;">
+                    <span class="visually-hidden">{{ _('Loading...') }}</span>
+                </div>
+            </form>
         </div>
     </div>
+    {# The table listing server-side backups is removed from this UI #}
 </div>
 {% endblock %}
 

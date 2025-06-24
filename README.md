@@ -424,13 +424,14 @@ Administrators can also manage backups and restores through the web interface:
 3.  **Functionality:**
     *   **Create Backup:** Click the "Create New Backup" button. The system will generate a new backup. Upon completion, a message will be displayed, and the list of available backups will refresh.
     *   **List Available Backups:** The page displays a table of all backups found in the `instance/backups/` directory, showing filename, creation date, and size.
-    *   **Restore from Backup:** For each backup in the list, there is a "Restore" button.
-        *   Clicking "Restore" will prompt for confirmation due to the destructive nature of the operation.
-        *   If confirmed, the system will restore data from the selected backup file. Status messages will indicate progress and completion.
-    *   **Download Backup:** Each backup in the list has a "Download" button to download the archive directly.
-    *   **Delete Backup:** Each backup has a "Delete" button. A confirmation prompt will appear before deletion. The backup list will update dynamically upon successful deletion.
+    *   **Create & Download Backup:** Click the "Create & Download Backup" button. The system will generate a new backup archive containing the current database and uploads, and your browser will prompt you to save this file to your local computer. This operation is synchronous and may take a few moments.
+    *   **Restore from Backup:** Use the "Restore from Backup" section to upload a previously downloaded backup file (in `.tar.gz` format).
+        *   Select the backup file from your computer.
+        *   Click "Upload and Restore". You will be prompted for confirmation.
+        *   If confirmed, the uploaded backup will be used to overwrite the current application data. This operation is synchronous.
+    *   **Server-Side Backups:** This UI does not list or directly manage backups stored on the server (e.g., in `instance/backups/`). Server-side backups are created using the CLI commands (see below) and are subject to the Automated Backup Retention Policy if enabled.
 
-**Note on UI Operations:** Backup and restore operations triggered via the UI are now **asynchronous**. This means the UI will respond quickly, indicating that the task has started in the background. You can continue using the application. The list of backups will refresh when you revisit or refresh the page (for new backups), or you should check the application state after a restore. Deleting a backup provides immediate dynamic feedback in the list.
+**Note on UI Operations:** Both "Create & Download Backup" and "Restore from Backup" via the UI are **synchronous** operations. Your browser will wait for the process to complete. For very large datasets, these operations might take a significant amount of time.
 
 ### Automated Backup Retention Policy
 
