@@ -7,20 +7,21 @@ from werkzeug.security import generate_password_hash
 # and db, User, Department are available in pakmo/__init__.py or pakmo/models.py
 from . import db
 from .models import User, Department, MessageTemplate # Added MessageTemplate
+from flask_babel import gettext as _ # For CLI messages
 
 @click.command('create-admin')
 @click.argument('email')
 @click.argument('first_name')
 @click.argument('last_name')
 @click.argument('password')
-@click.option('--department_name', default='Administration', show_default=True, help='Name of the department for the admin. It will be created if it doesn''t exist.')
+@click.option('--department_name', default='Administration', show_default=True, help=_('Name of the department for the admin. It will be created if it doesn''t exist.'))
 @with_appcontext # Ensures app context is active, so db operations work
 def create_admin_command(email, first_name, last_name, password, department_name):
     """Creates a new admin user and their department if it doesn't exist."""
 
     normalized_email = email.lower().strip()
     if User.query.filter_by(email=normalized_email).first():
-        click.echo(click.style(f"Error: User with email {normalized_email} already exists.", fg='red'))
+        click.echo(click.style(_("Error: User with email %(email)s already exists.") % {'email': normalized_email}, fg='red'))
         return
 
     department = Department.query.filter_by(name=department_name).first()
@@ -33,7 +34,7 @@ def create_admin_command(email, first_name, last_name, password, department_name
         # However, assigning the object 'department' to 'admin_user.department'
         # should handle the relationship correctly even if department is transient,
         # and it will be committed along with the user.
-        click.echo(click.style(f"Department '{department_name}' will be created.", fg='yellow'))
+        click.echo(click.style(_("Department '%(name)s' will be created.") % {'name': department_name}, fg='yellow'))
 
     hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
 
@@ -42,7 +43,7 @@ def create_admin_command(email, first_name, last_name, password, department_name
     normalized_last_name = last_name.strip() if last_name else None
 
     if not normalized_first_name:
-        click.echo(click.style(f"Error: First name cannot be empty.", fg='red'))
+        click.echo(click.style(_("Error: First name cannot be empty."), fg='red'))
         return
 
     admin_user = User(
@@ -59,10 +60,14 @@ def create_admin_command(email, first_name, last_name, password, department_name
         db.session.commit()
         # If department was new, it gets committed here along with the user.
         # Accessing department.name after commit is safe.
-        click.echo(click.style(f"Admin user {admin_user.first_name} {admin_user.last_name or ''} ({admin_user.email}) created successfully in department '{department.name}'.", fg='green'))
+        click.echo(click.style(_("Admin user %(full_name)s (%(email)s) created successfully in department '%(dept_name)s'.") % {
+            'full_name': f"{admin_user.first_name} {admin_user.last_name or ''}".strip(),
+            'email': admin_user.email,
+            'dept_name': department.name
+        }, fg='green'))
     except Exception as e:
         db.session.rollback()
-        click.echo(click.style(f"Error creating admin user: {e}", fg='red'))
+        click.echo(click.style(_("Error creating admin user: %(error)s") % {'error': str(e)}, fg='red'))
         # If the error was due to department creation (e.g. unique constraint if fetched then created by race condition)
         # this rollback handles it.
 

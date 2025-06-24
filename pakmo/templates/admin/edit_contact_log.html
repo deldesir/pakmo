@@ -8,7 +8,7 @@
     <h1>{{ title }}</h1>
     <p>
         {{ _('Student:') }} <strong>{{ student.first_name }} {{ student.last_name or '' }}</strong> ({{ student.email }})<br>
-        {{ _('Log Date:') }} {{ log_entry.contact_date.strftime('%Y-%m-%d %H:%M') if log_entry.contact_date else 'N/A' }}<br>
+        {{ _('Log Date:') }} {{ log_entry.contact_date.strftime('%Y-%m-%d %H:%M') if log_entry.contact_date else _('N/A') }}<br>
         {{ _('Contacted By:') }} {{ log_entry.contacted_by.first_name }} {{ log_entry.contacted_by.last_name or '' }}
     </p>
     <hr>

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-06-24 01:01+0000\n"
+"POT-Creation-Date: 2025-06-24 01:10+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,38 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.17.0\n"
+
+#: pakmo/cli.py:17
+msgid ""
+"Name of the department for the admin. It will be created if it doesnt "
+"exist."
+msgstr ""
+
+#: pakmo/cli.py:24
+#, python-format
+msgid "Error: User with email %(email)s already exists."
+msgstr ""
+
+#: pakmo/cli.py:37
+#, python-format
+msgid "Department '%(name)s' will be created."
+msgstr ""
+
+#: pakmo/cli.py:46
+msgid "Error: First name cannot be empty."
+msgstr ""
+
+#: pakmo/cli.py:63
+#, python-format
+msgid ""
+"Admin user %(full_name)s (%(email)s) created successfully in department "
+"'%(dept_name)s'."
+msgstr ""
+
+#: pakmo/cli.py:70
+#, python-format
+msgid "Error creating admin user: %(error)s"
+msgstr ""
 
 #: pakmo/admin/routes.py:31
 msgid "Admin Dashboard"
@@ -70,7 +102,7 @@ msgstr ""
 msgid "Add New User"
 msgstr ""
 
-#: pakmo/admin/routes.py:144 pakmo/templates/admin/users.html:42
+#: pakmo/admin/routes.py:144 pakmo/templates/admin/users.html:46
 msgid "Edit User"
 msgstr ""
 
@@ -97,119 +129,158 @@ msgstr ""
 msgid "Error processing user: %(error)s"
 msgstr ""
 
+#: pakmo/admin/routes.py:215
+msgid "Invalid request. No JSON data received."
+msgstr ""
+
+#: pakmo/admin/routes.py:222
+msgid "Missing user_id or field_name."
+msgstr ""
+
+#: pakmo/admin/routes.py:226
+msgid "User not found."
+msgstr ""
+
+#: pakmo/admin/routes.py:230
+#, python-format
+msgid "Field %(field_name)s is not allowed for inline editing."
+msgstr ""
+
+#: pakmo/admin/routes.py:238
+msgid "First name cannot be empty."
+msgstr ""
+
+#: pakmo/admin/routes.py:240
+msgid "Role cannot be empty."
+msgstr ""
+
+#: pakmo/admin/routes.py:242
+#, python-format
+msgid "%(field_name)s cannot be empty."
+msgstr ""
+
+#: pakmo/admin/routes.py:255
+msgid "User updated successfully."
+msgstr ""
+
 #: pakmo/admin/routes.py:259
+#, python-format
+msgid "An error occurred: %(error_message)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:268
 msgid "You cannot delete your own account."
 msgstr ""
 
-#: pakmo/admin/routes.py:275
+#: pakmo/admin/routes.py:284
 #, python-format
 msgid "User \"%(email)s\" has been deleted successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:279
+#: pakmo/admin/routes.py:288
 #, python-format
 msgid ""
 "Error deleting user \"%(email)s\": %(error)s. Check for related data "
 "(enrollments, contact logs) that might prevent deletion."
 msgstr ""
 
-#: pakmo/admin/routes.py:291
+#: pakmo/admin/routes.py:300
 msgid "--- None (Use Convention/Fallback) ---"
 msgstr ""
 
-#: pakmo/admin/routes.py:327
+#: pakmo/admin/routes.py:336
 msgid "Site settings updated successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:332
+#: pakmo/admin/routes.py:341
 #, python-format
 msgid "Error updating site settings: %(error)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:349 pakmo/templates/admin/admin_dashboard.html:70
+#: pakmo/admin/routes.py:358 pakmo/templates/admin/admin_dashboard.html:70
 msgid "Site Settings"
 msgstr ""
 
-#: pakmo/admin/routes.py:360
+#: pakmo/admin/routes.py:369
 msgid "Contact logs are typically for students."
 msgstr ""
 
-#: pakmo/admin/routes.py:367
+#: pakmo/admin/routes.py:376
 #, python-format
 msgid "Contact Logs for %(student_name)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:388
+#: pakmo/admin/routes.py:397
 msgid "Contact log entry updated successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:393
+#: pakmo/admin/routes.py:402
 #, python-format
 msgid "Error updating contact log: %(error)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:396
+#: pakmo/admin/routes.py:405
 #, python-format
 msgid "Edit Contact Log for %(student_name)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:411
+#: pakmo/admin/routes.py:420
 msgid "Contact log entry has been deleted successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:415
+#: pakmo/admin/routes.py:424
 #, python-format
 msgid "Error deleting contact log: %(error)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:425
+#: pakmo/admin/routes.py:434
 msgid "Manage Message Templates"
 msgstr ""
 
-#: pakmo/admin/routes.py:438
+#: pakmo/admin/routes.py:447
 msgid "A template with this name already exists. Please choose a different name."
 msgstr ""
 
-#: pakmo/admin/routes.py:448
+#: pakmo/admin/routes.py:457
 #, python-format
 msgid "Message template \"%(name)s\" has been added successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:453
+#: pakmo/admin/routes.py:462
 #, python-format
 msgid "Error adding message template: %(error)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:455
+#: pakmo/admin/routes.py:464
 msgid "Add New Message Template"
 msgstr ""
 
-#: pakmo/admin/routes.py:473
+#: pakmo/admin/routes.py:482
 msgid ""
 "Another template with this name already exists. Please choose a different"
 " name."
 msgstr ""
 
-#: pakmo/admin/routes.py:475 pakmo/admin/routes.py:493
+#: pakmo/admin/routes.py:484 pakmo/admin/routes.py:502
 msgid "Edit Message Template"
 msgstr ""
 
-#: pakmo/admin/routes.py:485
+#: pakmo/admin/routes.py:494
 #, python-format
 msgid "Message template \"%(name)s\" has been updated successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:490
+#: pakmo/admin/routes.py:499
 #, python-format
 msgid "Error updating message template: %(error)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:506
+#: pakmo/admin/routes.py:515
 #, python-format
 msgid "Message template \"%(name)s\" has been deleted successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:510
+#: pakmo/admin/routes.py:519
 #, python-format
 msgid "Error deleting message template: %(error)s"
 msgstr ""
@@ -366,7 +437,10 @@ msgstr ""
 #: pakmo/reporting/pdf_generators.py:305 pakmo/reporting/pdf_generators.py:306
 #: pakmo/reporting/pdf_generators.py:307 pakmo/reporting/pdf_generators.py:331
 #: pakmo/reporting/pdf_generators.py:332 pakmo/reporting/pdf_generators.py:333
-#: pakmo/templates/admin/users.html:38
+#: pakmo/templates/admin/edit_contact_log.html:11
+#: pakmo/templates/admin/message_templates.html:48
+#: pakmo/templates/admin/student_contact_logs.html:46
+#: pakmo/templates/admin/users.html:42
 msgid "N/A"
 msgstr ""
 
@@ -488,14 +562,14 @@ msgid "Student Name"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:244
-#: pakmo/templates/admin/users.html:22
+#: pakmo/templates/admin/users.html:26
 #: pakmo/templates/dashboard/action_needed_dashboard.html:142
 #: pakmo/templates/dashboard/student_detail_dashboard.html:19
 msgid "Email"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:244
-#: pakmo/templates/admin/users.html:24
+#: pakmo/templates/admin/users.html:28
 #: pakmo/templates/dashboard/action_needed_dashboard.html:21
 #: pakmo/templates/dashboard/student_detail_dashboard.html:20
 msgid "Department"
@@ -646,6 +720,21 @@ msgstr ""
 
 #: pakmo/templates/base.html:73
 msgid "Language"
+msgstr ""
+
+#: pakmo/templates/admin/courses.html:13
+#: pakmo/templates/admin/edit_contact_log.html:21
+#: pakmo/templates/admin/edit_user.html:21
+#: pakmo/templates/admin/import_course_progress.html:14
+#: pakmo/templates/admin/message_template_form.html:16
+#: pakmo/templates/admin/message_templates.html:20
+#: pakmo/templates/admin/site_settings.html:16
+#: pakmo/templates/admin/student_contact_logs.html:20
+#: pakmo/templates/base.html:93
+#: pakmo/templates/dashboard/action_needed_dashboard.html:90
+#: pakmo/templates/dashboard/action_needed_dashboard.html:130
+#: pakmo/templates/dashboard/action_needed_dashboard.html:160
+msgid "Close"
 msgstr ""
 
 #: pakmo/templates/base.html:104
@@ -820,21 +909,7 @@ msgstr ""
 msgid "Back to Course List"
 msgstr ""
 
-#: pakmo/templates/admin/courses.html:13
-#: pakmo/templates/admin/edit_contact_log.html:21
-#: pakmo/templates/admin/edit_user.html:21
-#: pakmo/templates/admin/import_course_progress.html:14
-#: pakmo/templates/admin/message_template_form.html:16
-#: pakmo/templates/admin/message_templates.html:20
-#: pakmo/templates/admin/site_settings.html:16
-#: pakmo/templates/admin/student_contact_logs.html:20
-#: pakmo/templates/dashboard/action_needed_dashboard.html:90
-#: pakmo/templates/dashboard/action_needed_dashboard.html:130
-#: pakmo/templates/dashboard/action_needed_dashboard.html:160
-msgid "Close"
-msgstr ""
-
-#: pakmo/templates/admin/courses.html:26 pakmo/templates/admin/users.html:19
+#: pakmo/templates/admin/courses.html:26 pakmo/templates/admin/users.html:23
 msgid "ID"
 msgstr ""
 
@@ -851,11 +926,11 @@ msgstr ""
 #: pakmo/templates/admin/courses.html:29
 #: pakmo/templates/admin/message_templates.html:39
 #: pakmo/templates/admin/student_contact_logs.html:40
-#: pakmo/templates/admin/users.html:27
+#: pakmo/templates/admin/users.html:31
 msgid "Actions"
 msgstr ""
 
-#: pakmo/templates/admin/courses.html:39 pakmo/templates/admin/users.html:42
+#: pakmo/templates/admin/courses.html:39 pakmo/templates/admin/users.html:46
 msgid "Edit"
 msgstr ""
 
@@ -1001,13 +1076,13 @@ msgid "Student ID"
 msgstr ""
 
 #: pakmo/templates/admin/message_template_form.html:34
-#: pakmo/templates/admin/users.html:20
+#: pakmo/templates/admin/users.html:24
 #: pakmo/templates/dashboard/action_needed_dashboard.html:53
 msgid "First Name"
 msgstr ""
 
 #: pakmo/templates/admin/message_template_form.html:35
-#: pakmo/templates/admin/users.html:21
+#: pakmo/templates/admin/users.html:25
 #: pakmo/templates/dashboard/action_needed_dashboard.html:52
 msgid "Last Name"
 msgstr ""
@@ -1157,53 +1232,70 @@ msgstr ""
 msgid "No contact logs found for this student."
 msgstr ""
 
-#: pakmo/templates/admin/users.html:23
+#: pakmo/templates/admin/users.html:17
+#, python-brace-format
+msgid "{field} cannot be empty."
+msgstr ""
+
+#: pakmo/templates/admin/users.html:18
+msgid "Error updating: "
+msgstr ""
+
+#: pakmo/templates/admin/users.html:19
+msgid "An error occurred while saving."
+msgstr ""
+
+#: pakmo/templates/admin/users.html:27
 msgid "Role"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:25
+#: pakmo/templates/admin/users.html:29
 #: pakmo/templates/dashboard/student_detail_dashboard.html:21
 msgid "Phone"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:26
+#: pakmo/templates/admin/users.html:30
 msgid "Prof. Phone"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:46
+#: pakmo/templates/admin/users.html:50
 msgid "Delete User"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:47
+#: pakmo/templates/admin/users.html:51
 msgid "Delete"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:54
+#: pakmo/templates/admin/users.html:58
 msgid "No users found."
 msgstr ""
 
-#: pakmo/templates/admin/users.html:65
+#: pakmo/templates/admin/users.html:69
 #, python-format
 msgid "Showing %(start_item)s to %(end_item)s of %(total_items)s users."
 msgstr ""
 
-#: pakmo/templates/admin/users.html:75 pakmo/templates/admin/users.html:77
+#: pakmo/templates/admin/users.html:75
+msgid "User pagination"
+msgstr ""
+
+#: pakmo/templates/admin/users.html:79 pakmo/templates/admin/users.html:81
 msgid "Previous"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:95 pakmo/templates/admin/users.html:97
+#: pakmo/templates/admin/users.html:99 pakmo/templates/admin/users.html:101
 msgid "Next"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:104
+#: pakmo/templates/admin/users.html:108
 msgid "Items per page:"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:107
+#: pakmo/templates/admin/users.html:111
 msgid "per page"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:240
+#: pakmo/templates/admin/users.html:249
 msgid "Are you sure you want to delete this user? This action cannot be undone."
 msgstr ""
 

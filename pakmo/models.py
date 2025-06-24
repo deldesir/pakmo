@@ -3,6 +3,7 @@ from flask_login import UserMixin
 from sqlalchemy import Column, Integer, String, ForeignKey, Date, DateTime
 from sqlalchemy.orm import relationship
 from datetime import datetime, date # Added datetime and date imports
+from flask_babel import lazy_gettext as _l # For model-level translatable strings
 
 class Department(db.Model):
     __tablename__ = 'department'
@@ -120,7 +121,7 @@ class Enrollment(db.Model):
     @property
     def status(self):
         if self.progress_percentage == 100:
-            return "Completed"
+            return _l("Completed")
 
         current_gap = self.activity_gap
         # Consider 'Inactive' if no activity for a long time, regardless of progress,
@@ -129,14 +130,14 @@ class Enrollment(db.Model):
              # If 0% progress and old enrollment, it's inactive.
              # If some progress but old, also inactive.
             if self.progress_percentage == 0 and self.enrollment_date and (date.today() - self.enrollment_date).days > 7:
-                 return "Inactive" # Explicitly inactive if old and no progress
+                 return _l("Inactive") # Explicitly inactive if old and no progress
             elif self.progress_percentage > 0: # If there's some progress, but last activity was long ago
-                 return "Inactive"
+                 return _l("Inactive")
 
         if self.progress_percentage == 0:
             # This condition is now for "Just Started" or potentially "Not Started" (if not inactive)
             if self.enrollment_date and (date.today() - self.enrollment_date).days <= 7:
-                 return "Just Started"
+                 return _l("Just Started")
             # If older than 7 days and 0% progress, and not caught by the main 'Inactive' rule above (e.g. gap is None or <=30)
             # it might be "Not Started". For simplicity, the above "Inactive" for old 0% is clearer.
             # If it's not "Just Started" and not "Inactive" (e.g. recent enrollment, 0 progress, no activity yet)
@@ -144,7 +145,7 @@ class Enrollment(db.Model):
             # Given the current logic, "In Progress" for 0% recent (but >7 days old) enrollment is fine.
             # Or, if the gap from enrollment is also >30 and 0 progress, it's "Inactive".
 
-        return "In Progress" # Default for anything else
+        return _l("In Progress") # Default for anything else
 
 class ActivityCompletion(db.Model):
     __tablename__ = 'activity_completion'

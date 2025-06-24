@@ -13,7 +13,11 @@
         </a>
     </div>
     <div class="table-responsive"> {# Added for better responsiveness on small screens #}
-        <table id="usersTable" class="table table-striped table-hover table-bordered"> {# Added table-hover, table-bordered and wrapped in table-responsive #}
+        <table id="usersTable" class="table table-striped table-hover table-bordered"
+               data-field-empty-msg-pattern="{{ _('{field} cannot be empty.') }}"
+               data-error-updating-prefix="{{ _('Error updating: ') }}"
+               data-generic-save-error-msg="{{ _('An error occurred while saving.') }}"
+        > {# Added table-hover, table-bordered and wrapped in table-responsive #}
             <thead class="table-dark"> {# Correct class for BS5 thead styling is table-dark #}
                 <tr>
                     <th>{{ _('ID') }}</th>
@@ -68,7 +72,7 @@
                 total_items=pagination.total) }}
         </small>
     </div>
-    <nav aria-label="User pagination">
+    <nav aria-label="{{ _('User pagination') }}">
         <ul class="pagination justify-content-center">
             {# Previous Page Link #}
             {% if pagination.has_prev %}
@@ -141,9 +145,12 @@ $(document).ready(function() {
 
     // Function to save changes via AJAX
     function saveChange(tdElement, userId, fieldName, newValue, originalText) {
+        const $td = $(tdElement);
         // Basic client-side validation (mirroring some backend logic)
         if ((fieldName === 'first_name' || fieldName === 'role') && newValue.trim() === '') {
-            alert(fieldName.replace('_', ' ') + ' cannot be empty.');
+            let errorMsg = $td.closest('table').data('field-empty-msg-pattern') || '{field} cannot be empty.';
+            errorMsg = errorMsg.replace('{field}', fieldName.replace('_', ' '));
+            alert(errorMsg);
             revertToText(tdElement, originalText); // Revert on validation failure
             return;
         }
@@ -172,13 +179,15 @@ $(document).ready(function() {
                 // Re-draw the row in DataTable to update its internal search/sort indexes
                 table.row($(tdElement).closest('tr')).invalidate().draw(false);
             } else {
-                alert('Error updating: ' + data.message);
+                const errorPrefix = $td.closest('table').data('error-updating-prefix') || 'Error updating: ';
+                alert(errorPrefix + (data.message || 'Unknown error'));
                 $(tdElement).empty().text(originalText); // Revert on error
             }
         })
         .catch(error => {
             console.error('AJAX error:', error);
-            alert('An error occurred while saving.');
+            const genericError = $td.closest('table').data('generic-save-error-msg') || 'An error occurred while saving.';
+            alert(genericError);
             $(tdElement).empty().text(originalText); // Revert on error
         })
         .finally(() => {

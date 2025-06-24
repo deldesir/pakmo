@@ -45,7 +45,7 @@
                         <td><strong>{{ tpl.name }}</strong></td>
                         <td>{{ tpl.description or '-' }}</td>
                         <td><pre style="white-space: pre-wrap; word-break: break-all; max-height: 100px; overflow-y: auto; background-color: #f8f9fa; padding: 5px; border-radius: 4px;">{{ tpl.template_text[:200] }}{% if tpl.template_text|length > 200 %}...{% endif %}</pre></td>
-                        <td>{{ tpl.updated_at.strftime('%Y-%m-%d %H:%M') if tpl.updated_at else 'N/A' }}</td>
+                        <td>{{ tpl.updated_at.strftime('%Y-%m-%d %H:%M') if tpl.updated_at else _('N/A') }}</td>
                         <td class="action-buttons">
                             <a href="{{ url_for('admin.edit_message_template', template_id=tpl.id) }}" class="btn btn-sm btn-outline-primary me-1" title="{{_('Edit Template')}}"><i class="fas fa-pencil-alt"></i></a>
                             <form method="POST" action="{{ url_for('admin.delete_message_template', template_id=tpl.id) }}" style="display:inline;" onsubmit="return confirm('{{ _('Are you sure you want to delete the template \"%(name)s\"?', name=tpl.name) }}');">
