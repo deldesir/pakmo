@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-06-22 12:38+0000\n"
+"POT-Creation-Date: 2025-06-23 23:19-0400\n"
 "PO-Revision-Date: 2025-06-22 01:29+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -18,58 +18,287 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.17.0\n"
 
-#: pakmo/admin/routes.py:19 pakmo/templates/admin/admin_dashboard.html:7
+#: pakmo/cli.py:17
+msgid ""
+"Name of the department for the admin. It will be created if it doesnt "
+"exist."
+msgstr ""
+
+#: pakmo/cli.py:24
+#, python-format
+msgid "Error: User with email %(email)s already exists."
+msgstr ""
+
+#: pakmo/cli.py:37
+#, python-format
+msgid "Department '%(name)s' will be created."
+msgstr ""
+
+#: pakmo/cli.py:46
+msgid "Error: First name cannot be empty."
+msgstr ""
+
+#: pakmo/cli.py:63
+#, python-format
+msgid ""
+"Admin user %(full_name)s (%(email)s) created successfully in department "
+"'%(dept_name)s'."
+msgstr ""
+
+#: pakmo/cli.py:70
+#, python-format
+msgid "Error creating admin user: %(error)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:31
 msgid "Admin Dashboard"
 msgstr ""
 
-#: pakmo/admin/routes.py:26 pakmo/templates/admin/admin_dashboard.html:11
-#: pakmo/templates/admin/users.html:7
+#: pakmo/admin/routes.py:54 pakmo/templates/admin/admin_dashboard.html:45
+#: pakmo/templates/admin/users.html:8
 msgid "Manage Users"
 msgstr ""
 
-#: pakmo/admin/routes.py:33 pakmo/templates/admin/admin_dashboard.html:13
+#: pakmo/admin/routes.py:64 pakmo/templates/admin/admin_dashboard.html:54
 msgid "Manage Courses"
 msgstr ""
 
-#: pakmo/admin/routes.py:44
+#: pakmo/admin/routes.py:75
 #, python-format
 msgid "Course \"%(course_name)s\" has been added successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:46 pakmo/templates/admin/courses.html:21
+#: pakmo/admin/routes.py:77 pakmo/templates/admin/courses.html:21
 msgid "Add New Course"
 msgstr ""
 
-#: pakmo/admin/routes.py:58
+#: pakmo/admin/routes.py:89
 #, python-format
 msgid "Course \"%(course_name)s\" has been updated successfully."
 msgstr ""
 
-#: pakmo/admin/routes.py:60
+#: pakmo/admin/routes.py:91
 msgid "Edit Course"
 msgstr ""
 
-#: pakmo/admin/routes.py:81
-msgid ""
-"User import task started. You will be notified upon completion "
-"(notification feature pending)."
+#: pakmo/admin/routes.py:119
+#, python-format
+msgid "Course progress import completed: %(message)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:84 pakmo/templates/admin/admin_dashboard.html:12
-#: pakmo/templates/admin/import_users.html:4
-#: pakmo/templates/admin/import_users.html:8
-msgid "Import Users from CSV"
+#: pakmo/admin/routes.py:121
+#, python-format
+msgid "Course progress import failed: %(message)s Details: %(details)s"
 msgstr ""
 
-#: pakmo/admin/routes.py:108
-msgid ""
-"Course progress import task started. This will delete existing progress "
-"and reload from the file. You will be notified upon completion "
-"(notification feature pending)."
+#: pakmo/admin/routes.py:123
+msgid "Course progress import finished with an unknown status."
 msgstr ""
 
-#: pakmo/admin/routes.py:111
+#: pakmo/admin/routes.py:127 pakmo/templates/admin/admin_dashboard.html:61
 msgid "Import Course Progress"
+msgstr ""
+
+#: pakmo/admin/routes.py:138 pakmo/templates/admin/users.html:12
+msgid "Add New User"
+msgstr ""
+
+#: pakmo/admin/routes.py:144 pakmo/templates/admin/users.html:46
+msgid "Edit User"
+msgstr ""
+
+#: pakmo/admin/routes.py:150
+#, fuzzy
+msgid "No Department"
+msgstr "Tous les Départements"
+
+#: pakmo/admin/routes.py:172
+msgid "Password is required for a new user."
+msgstr ""
+
+#: pakmo/admin/routes.py:183
+#, python-format
+msgid "User \"%(user_email)s\" has been added successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:185
+#, python-format
+msgid "User \"%(user_email)s\" has been updated successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:193
+#, python-format
+msgid "Error processing user: %(error)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:215
+msgid "Invalid request. No JSON data received."
+msgstr ""
+
+#: pakmo/admin/routes.py:222
+msgid "Missing user_id or field_name."
+msgstr ""
+
+#: pakmo/admin/routes.py:226
+msgid "User not found."
+msgstr ""
+
+#: pakmo/admin/routes.py:230
+#, python-format
+msgid "Field %(field_name)s is not allowed for inline editing."
+msgstr ""
+
+#: pakmo/admin/routes.py:238
+msgid "First name cannot be empty."
+msgstr ""
+
+#: pakmo/admin/routes.py:240
+msgid "Role cannot be empty."
+msgstr ""
+
+#: pakmo/admin/routes.py:242
+#, python-format
+msgid "%(field_name)s cannot be empty."
+msgstr ""
+
+#: pakmo/admin/routes.py:255
+msgid "User updated successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:259
+#, python-format
+msgid "An error occurred: %(error_message)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:268
+msgid "You cannot delete your own account."
+msgstr ""
+
+#: pakmo/admin/routes.py:284
+#, python-format
+msgid "User \"%(email)s\" has been deleted successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:288
+#, python-format
+msgid ""
+"Error deleting user \"%(email)s\": %(error)s. Check for related data "
+"(enrollments, contact logs) that might prevent deletion."
+msgstr ""
+
+#: pakmo/admin/routes.py:300
+msgid "--- None (Use Convention/Fallback) ---"
+msgstr ""
+
+#: pakmo/admin/routes.py:336
+msgid "Site settings updated successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:341
+#, python-format
+msgid "Error updating site settings: %(error)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:358 pakmo/templates/admin/admin_dashboard.html:70
+#, fuzzy
+msgid "Site Settings"
+msgstr "Réunion"
+
+#: pakmo/admin/routes.py:369
+msgid "Contact logs are typically for students."
+msgstr ""
+
+#: pakmo/admin/routes.py:376
+#, python-format
+msgid "Contact Logs for %(student_name)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:397
+msgid "Contact log entry updated successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:402
+#, python-format
+msgid "Error updating contact log: %(error)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:405
+#, python-format
+msgid "Edit Contact Log for %(student_name)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:420
+msgid "Contact log entry has been deleted successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:424
+#, python-format
+msgid "Error deleting contact log: %(error)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:434
+msgid "Manage Message Templates"
+msgstr ""
+
+#: pakmo/admin/routes.py:447
+msgid "A template with this name already exists. Please choose a different name."
+msgstr ""
+
+#: pakmo/admin/routes.py:457
+#, python-format
+msgid "Message template \"%(name)s\" has been added successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:462
+#, python-format
+msgid "Error adding message template: %(error)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:464
+msgid "Add New Message Template"
+msgstr ""
+
+#: pakmo/admin/routes.py:482
+msgid ""
+"Another template with this name already exists. Please choose a different"
+" name."
+msgstr ""
+
+#: pakmo/admin/routes.py:484 pakmo/admin/routes.py:502
+msgid "Edit Message Template"
+msgstr ""
+
+#: pakmo/admin/routes.py:494
+#, python-format
+msgid "Message template \"%(name)s\" has been updated successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:499
+#, python-format
+msgid "Error updating message template: %(error)s"
+msgstr ""
+
+#: pakmo/admin/routes.py:515
+#, python-format
+msgid "Message template \"%(name)s\" has been deleted successfully."
+msgstr ""
+
+#: pakmo/admin/routes.py:519
+#, python-format
+msgid "Error deleting message template: %(error)s"
+msgstr ""
+
+#: pakmo/api/reports_routes.py:59
+msgid "Invalid start_date format. Use YYYY-MM-DD."
+msgstr ""
+
+#: pakmo/api/reports_routes.py:66
+msgid "Invalid end_date format. Use YYYY-MM-DD."
+msgstr ""
+
+#: pakmo/api/reports_routes.py:77 pakmo/api/reports_routes.py:100
+#: pakmo/api/reports_routes.py:121 pakmo/api/reports_routes.py:198
+msgid "Unsupported report format. Use 'pdf' or 'docx'."
 msgstr ""
 
 #: pakmo/auth/decorators.py:10
@@ -80,8 +309,8 @@ msgstr ""
 msgid "Your account has been created! You are now able to log in"
 msgstr ""
 
-#: pakmo/auth/routes.py:34 pakmo/templates/auth/register.html:4
-#: pakmo/templates/auth/register.html:8 pakmo/templates/base.html:55
+#: pakmo/auth/routes.py:34 pakmo/templates/base.html:68
+#: pakmo/templates/index.html:18
 msgid "Register"
 msgstr "S'inscrire"
 
@@ -94,7 +323,7 @@ msgid "Login Unsuccessful. Please check email and password"
 msgstr ""
 
 #: pakmo/auth/routes.py:50 pakmo/templates/auth/login.html:4
-#: pakmo/templates/auth/login.html:8 pakmo/templates/base.html:52
+#: pakmo/templates/base.html:65 pakmo/templates/index.html:17
 msgid "Login"
 msgstr "Connexion"
 
@@ -102,279 +331,304 @@ msgstr "Connexion"
 msgid "You have been logged out."
 msgstr ""
 
-#: pakmo/main/routes.py:11 pakmo/templates/base.html:23
-#: pakmo/templates/index.html:3
-msgid "Home"
+#: pakmo/main/routes.py:12 pakmo/templates/index.html:3
+msgid "Welcome to Pakmo"
 msgstr ""
 
-#: pakmo/main/routes.py:19
+#: pakmo/main/routes.py:20
 msgid "You do not have permission to access the requested page."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:10 pakmo/reporting/pdf_generators.py:22
+#: pakmo/main/routes.py:43
+msgid "Invalid language selected."
+msgstr ""
+
+#: pakmo/main/routes.py:50
+#, python-format
+msgid "Language updated to %(language)s."
+msgstr ""
+
+#: pakmo/main/routes.py:52
+#, python-format
+msgid "Language set to %(language)s for this session."
+msgstr ""
+
+#: pakmo/reporting/docx_generators.py:12 pakmo/reporting/pdf_generators.py:22
 #, python-format
 msgid "Course Performance Report: %(course_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:19
+#: pakmo/reporting/docx_generators.py:21
 msgid "Further detailed sections and tables would be added here."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:36 pakmo/reporting/pdf_generators.py:54
-#: pakmo/templates/dashboard/reports_dashboard.html:12
+#: pakmo/reporting/docx_generators.py:37 pakmo/reporting/pdf_generators.py:54
+#: pakmo/templates/dashboard/reports_dashboard.html:15
 msgid "Contact Log Report"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:40 pakmo/reporting/pdf_generators.py:65
+#: pakmo/reporting/docx_generators.py:41 pakmo/reporting/pdf_generators.py:65
 #, python-format
 msgid "Report generated on: %(datetime)s UTC"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:45 pakmo/reporting/pdf_generators.py:70
+#: pakmo/reporting/docx_generators.py:46 pakmo/reporting/pdf_generators.py:70
 msgid "No contact logs found for the selected criteria."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
 msgid "Date"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
-#: pakmo/templates/dashboard/reports_dashboard.html:26
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
+#: pakmo/templates/dashboard/reports_dashboard.html:29
 msgid "Student"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
+#: pakmo/templates/dashboard/action_needed_dashboard.html:14
 msgid "Course"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
-#: pakmo/templates/dashboard/reports_dashboard.html:35
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
+#: pakmo/templates/admin/student_contact_logs.html:36
+#: pakmo/templates/dashboard/reports_dashboard.html:38
 msgid "Contacted By"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
-#: pakmo/templates/dashboard/action_needed_dashboard.html:50
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
+#: pakmo/templates/admin/student_contact_logs.html:37
+#: pakmo/templates/dashboard/action_needed_dashboard.html:139
 msgid "Method"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47 pakmo/reporting/pdf_generators.py:73
-#: pakmo/templates/dashboard/action_needed_dashboard.html:60
+#: pakmo/reporting/docx_generators.py:48 pakmo/reporting/pdf_generators.py:73
+#: pakmo/templates/admin/student_contact_logs.html:38
 msgid "Reason"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:47
+#: pakmo/reporting/docx_generators.py:48
+#: pakmo/templates/admin/student_contact_logs.html:39
 msgid "Notes"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:57 pakmo/reporting/docx_generators.py:58
-#: pakmo/reporting/docx_generators.py:59 pakmo/reporting/docx_generators.py:60
-#: pakmo/reporting/docx_generators.py:66 pakmo/reporting/docx_generators.py:67
-#: pakmo/reporting/docx_generators.py:88 pakmo/reporting/docx_generators.py:104
-#: pakmo/reporting/docx_generators.py:107
-#: pakmo/reporting/docx_generators.py:126
-#: pakmo/reporting/docx_generators.py:152
-#: pakmo/reporting/docx_generators.py:179
+#: pakmo/reporting/docx_generators.py:58 pakmo/reporting/docx_generators.py:59
+#: pakmo/reporting/docx_generators.py:60 pakmo/reporting/docx_generators.py:61
+#: pakmo/reporting/docx_generators.py:63 pakmo/reporting/docx_generators.py:67
+#: pakmo/reporting/docx_generators.py:68 pakmo/reporting/docx_generators.py:89
+#: pakmo/reporting/docx_generators.py:105
+#: pakmo/reporting/docx_generators.py:108
+#: pakmo/reporting/docx_generators.py:127
+#: pakmo/reporting/docx_generators.py:153
 #: pakmo/reporting/docx_generators.py:180
-#: pakmo/reporting/docx_generators.py:193
-#: pakmo/reporting/docx_generators.py:204
+#: pakmo/reporting/docx_generators.py:181
+#: pakmo/reporting/docx_generators.py:194
 #: pakmo/reporting/docx_generators.py:205
 #: pakmo/reporting/docx_generators.py:206
-#: pakmo/reporting/docx_generators.py:225
+#: pakmo/reporting/docx_generators.py:207
 #: pakmo/reporting/docx_generators.py:226
-#: pakmo/reporting/docx_generators.py:227 pakmo/reporting/pdf_generators.py:76
+#: pakmo/reporting/docx_generators.py:227
+#: pakmo/reporting/docx_generators.py:228 pakmo/reporting/pdf_generators.py:76
 #: pakmo/reporting/pdf_generators.py:77 pakmo/reporting/pdf_generators.py:78
-#: pakmo/reporting/pdf_generators.py:79 pakmo/reporting/pdf_generators.py:86
-#: pakmo/reporting/pdf_generators.py:87 pakmo/reporting/pdf_generators.py:150
-#: pakmo/reporting/pdf_generators.py:166 pakmo/reporting/pdf_generators.py:169
-#: pakmo/reporting/pdf_generators.py:182 pakmo/reporting/pdf_generators.py:230
-#: pakmo/reporting/pdf_generators.py:252 pakmo/reporting/pdf_generators.py:253
-#: pakmo/reporting/pdf_generators.py:286 pakmo/reporting/pdf_generators.py:305
-#: pakmo/reporting/pdf_generators.py:306 pakmo/reporting/pdf_generators.py:307
-#: pakmo/reporting/pdf_generators.py:331 pakmo/reporting/pdf_generators.py:332
-#: pakmo/reporting/pdf_generators.py:333 pakmo/templates/admin/users.html:28
+#: pakmo/reporting/pdf_generators.py:79 pakmo/reporting/pdf_generators.py:82
+#: pakmo/reporting/pdf_generators.py:86 pakmo/reporting/pdf_generators.py:87
+#: pakmo/reporting/pdf_generators.py:150 pakmo/reporting/pdf_generators.py:166
+#: pakmo/reporting/pdf_generators.py:169 pakmo/reporting/pdf_generators.py:182
+#: pakmo/reporting/pdf_generators.py:230 pakmo/reporting/pdf_generators.py:252
+#: pakmo/reporting/pdf_generators.py:253 pakmo/reporting/pdf_generators.py:286
+#: pakmo/reporting/pdf_generators.py:305 pakmo/reporting/pdf_generators.py:306
+#: pakmo/reporting/pdf_generators.py:307 pakmo/reporting/pdf_generators.py:331
+#: pakmo/reporting/pdf_generators.py:332 pakmo/reporting/pdf_generators.py:333
+#: pakmo/templates/admin/edit_contact_log.html:11
+#: pakmo/templates/admin/message_templates.html:48
+#: pakmo/templates/admin/student_contact_logs.html:46
+#: pakmo/templates/admin/users.html:42
 msgid "N/A"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:82 pakmo/reporting/pdf_generators.py:138
+#: pakmo/reporting/docx_generators.py:83 pakmo/reporting/pdf_generators.py:138
 #, python-format
 msgid "Student Progress Report: %(student_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:86 pakmo/reporting/pdf_generators.py:148
+#: pakmo/reporting/docx_generators.py:87 pakmo/reporting/pdf_generators.py:148
 #, python-format
 msgid "Student: %(student_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:87 pakmo/reporting/pdf_generators.py:149
+#: pakmo/reporting/docx_generators.py:88 pakmo/reporting/pdf_generators.py:149
 #, python-format
 msgid "Email: %(email)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:88 pakmo/reporting/docx_generators.py:198
+#: pakmo/reporting/docx_generators.py:89 pakmo/reporting/docx_generators.py:199
 #: pakmo/reporting/pdf_generators.py:150 pakmo/reporting/pdf_generators.py:297
 #, python-format
 msgid "Department: %(department_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:89 pakmo/reporting/docx_generators.py:153
-#: pakmo/reporting/docx_generators.py:199 pakmo/reporting/pdf_generators.py:151
+#: pakmo/reporting/docx_generators.py:90 pakmo/reporting/docx_generators.py:154
+#: pakmo/reporting/docx_generators.py:200 pakmo/reporting/pdf_generators.py:151
 #: pakmo/reporting/pdf_generators.py:231 pakmo/reporting/pdf_generators.py:298
 #, python-format
 msgid "Report Generated: %(datetime)s UTC"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:94 pakmo/reporting/pdf_generators.py:156
+#: pakmo/reporting/docx_generators.py:95 pakmo/reporting/pdf_generators.py:156
 msgid "No enrollments found for this student."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:100
+#: pakmo/reporting/docx_generators.py:101
 msgid "Error: Enrollment record missing course data."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:103
-#: pakmo/reporting/docx_generators.py:151 pakmo/reporting/pdf_generators.py:165
+#: pakmo/reporting/docx_generators.py:104
+#: pakmo/reporting/docx_generators.py:152 pakmo/reporting/pdf_generators.py:165
 #: pakmo/reporting/pdf_generators.py:229
 #, python-format
 msgid "Course: %(course_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:104 pakmo/reporting/pdf_generators.py:166
+#: pakmo/reporting/docx_generators.py:105 pakmo/reporting/pdf_generators.py:166
 #, python-format
 msgid "Enrollment Date: %(date)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:105 pakmo/reporting/pdf_generators.py:167
+#: pakmo/reporting/docx_generators.py:106 pakmo/reporting/pdf_generators.py:167
 #, python-format
 msgid "Overall Progress: %(progress).2f%%"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:106 pakmo/reporting/pdf_generators.py:168
+#: pakmo/reporting/docx_generators.py:107 pakmo/reporting/pdf_generators.py:168
 #, python-format
 msgid "Status: %(status)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:107 pakmo/reporting/pdf_generators.py:169
+#: pakmo/reporting/docx_generators.py:108 pakmo/reporting/pdf_generators.py:169
 #, python-format
 msgid "Last Activity: %(date)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:109
+#: pakmo/reporting/docx_generators.py:110
 msgid "Activities:"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:117 pakmo/reporting/pdf_generators.py:177
+#: pakmo/reporting/docx_generators.py:118 pakmo/reporting/pdf_generators.py:177
 msgid "Activity Name"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:118 pakmo/reporting/pdf_generators.py:177
+#: pakmo/reporting/docx_generators.py:119 pakmo/reporting/pdf_generators.py:177
+#: pakmo/templates/dashboard/action_needed_dashboard.html:60
 msgid "Order"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:119 pakmo/reporting/pdf_generators.py:177
+#: pakmo/reporting/docx_generators.py:120 pakmo/reporting/pdf_generators.py:177
 msgid "Status"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:120
-#: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:177
+#: pakmo/reporting/docx_generators.py:121
+#: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:177
 #: pakmo/reporting/pdf_generators.py:244
 msgid "Completion Date"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:124 pakmo/reporting/pdf_generators.py:180
+#: pakmo/reporting/docx_generators.py:125 pakmo/reporting/pdf_generators.py:180
+#: pakmo/templates/dashboard/action_needed_dashboard.html:34
 msgid "Completed"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:124 pakmo/reporting/pdf_generators.py:180
+#: pakmo/reporting/docx_generators.py:125 pakmo/reporting/pdf_generators.py:180
 msgid "Not Completed"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:133 pakmo/reporting/pdf_generators.py:204
+#: pakmo/reporting/docx_generators.py:134 pakmo/reporting/pdf_generators.py:204
 msgid "No activities defined for this course."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:147 pakmo/reporting/pdf_generators.py:219
+#: pakmo/reporting/docx_generators.py:148 pakmo/reporting/pdf_generators.py:219
 #, python-format
 msgid "Course Completion Report: %(course_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:152 pakmo/reporting/pdf_generators.py:230
+#: pakmo/reporting/docx_generators.py:153 pakmo/reporting/pdf_generators.py:230
 #, python-format
 msgid "Category: %(category)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:158 pakmo/reporting/pdf_generators.py:236
+#: pakmo/reporting/docx_generators.py:159 pakmo/reporting/pdf_generators.py:236
 msgid "No students have completed this course yet."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:244
+#: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:244
 msgid "Student Name"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:244
-#: pakmo/templates/admin/import_users.html:28
-#: pakmo/templates/admin/users.html:14
-#: pakmo/templates/dashboard/action_needed_dashboard.html:53
-#: pakmo/templates/dashboard/student_detail_dashboard.html:12
+#: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:244
+#: pakmo/templates/admin/users.html:26
+#: pakmo/templates/dashboard/action_needed_dashboard.html:142
+#: pakmo/templates/dashboard/student_detail_dashboard.html:19
 msgid "Email"
 msgstr "Courriel"
 
-#: pakmo/reporting/docx_generators.py:165 pakmo/reporting/pdf_generators.py:244
-#: pakmo/templates/admin/users.html:16
-#: pakmo/templates/dashboard/student_detail_dashboard.html:13
+#: pakmo/reporting/docx_generators.py:166 pakmo/reporting/pdf_generators.py:244
+#: pakmo/templates/admin/users.html:28
+#: pakmo/templates/dashboard/action_needed_dashboard.html:21
+#: pakmo/templates/dashboard/student_detail_dashboard.html:20
 msgid "Department"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:194 pakmo/reporting/pdf_generators.py:287
+#: pakmo/reporting/docx_generators.py:195 pakmo/reporting/pdf_generators.py:287
 #, python-format
 msgid "Department Summary: %(department_name)s"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:203
-msgid "Overall Statistics"
-msgstr ""
-
 #: pakmo/reporting/docx_generators.py:204
-#, python-format
-msgid "Total Students (in dept): %(count)s"
+msgid "Overall Statistics"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:205
 #, python-format
-msgid "Total Enrollments (by these students): %(count)s"
+msgid "Total Students (in dept): %(count)s"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:206
 #, python-format
-msgid "Completed Enrollments: %(count)s"
+msgid "Total Enrollments (by these students): %(count)s"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:207
 #, python-format
-msgid "Overall Completion Rate: %(rate).2f%%"
+msgid "Completed Enrollments: %(count)s"
 msgstr ""
 
 #: pakmo/reporting/docx_generators.py:208
 #, python-format
+msgid "Overall Completion Rate: %(rate).2f%%"
+msgstr ""
+
+#: pakmo/reporting/docx_generators.py:209
+#, python-format
 msgid "Average Progress (Active Enrollments): %(progress).2f%%"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:211
+#: pakmo/reporting/docx_generators.py:212
 msgid "Courses Engaged With (by students in this department)"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:214 pakmo/reporting/pdf_generators.py:324
+#: pakmo/reporting/docx_generators.py:215 pakmo/reporting/pdf_generators.py:324
 msgid "No course engagement data available for students in this department."
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:216 pakmo/reporting/pdf_generators.py:327
+#: pakmo/reporting/docx_generators.py:217 pakmo/reporting/pdf_generators.py:327
+#: pakmo/templates/admin/message_template_form.html:45
 msgid "Course Name"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:216 pakmo/reporting/pdf_generators.py:327
+#: pakmo/reporting/docx_generators.py:217 pakmo/reporting/pdf_generators.py:327
 msgid "Students Enrolled (from Dept)"
 msgstr ""
 
-#: pakmo/reporting/docx_generators.py:216 pakmo/reporting/pdf_generators.py:327
+#: pakmo/reporting/docx_generators.py:217 pakmo/reporting/pdf_generators.py:327
 msgid "Students Completed (from Dept)"
 msgstr ""
 
@@ -415,6 +669,7 @@ msgid "Completed Enrollments"
 msgstr ""
 
 #: pakmo/reporting/pdf_generators.py:308
+#: pakmo/templates/dashboard/dashboard_index.html:22
 msgid "Overall Completion Rate"
 msgstr ""
 
@@ -436,86 +691,171 @@ msgstr ""
 msgid "Courses Engaged With (by students in this department):"
 msgstr ""
 
-#: pakmo/templates/base.html:15
+#: pakmo/templates/base.html:22 pakmo/templates/base.html:104
 msgid "Pakmo"
 msgstr ""
 
-#: pakmo/templates/base.html:16
+#: pakmo/templates/base.html:23
 msgid "Toggle navigation"
 msgstr ""
 
-#: pakmo/templates/base.html:26
-msgid "Logout"
-msgstr ""
-
 #: pakmo/templates/base.html:30
+msgid "Dashboard"
+msgstr "Tableau de Bord"
+
+#: pakmo/templates/base.html:33
+#: pakmo/templates/dashboard/dashboard_index.html:44
+#, fuzzy
+msgid "Reports"
+msgstr "Générer des Rapports"
+
+#: pakmo/templates/base.html:37
 msgid "Admin"
 msgstr ""
 
-#: pakmo/templates/base.html:33
-msgid "Dashboards"
+#: pakmo/templates/base.html:51
+msgid "Profile"
 msgstr ""
 
-#: pakmo/templates/base.html:38
-msgid "Action Needed"
+#: pakmo/templates/base.html:58
+msgid "Logout"
 msgstr ""
 
-#: pakmo/templates/base.html:41
-#: pakmo/templates/dashboard/department_list.html:3
-#: pakmo/templates/dashboard/department_list.html:8
-msgid "Departments Overview"
-msgstr ""
-
-#: pakmo/templates/base.html:44
-#: pakmo/templates/dashboard/trends_dashboard.html:3
-#: pakmo/templates/dashboard/trends_dashboard.html:7
-msgid "Platform Trends"
-msgstr ""
-
-#: pakmo/templates/base.html:47
-msgid "Reporting"
-msgstr ""
-
-#: pakmo/templates/index.html:7
-msgid "Welcome!"
-msgstr ""
-
-#: pakmo/templates/index.html:8
-msgid "This is the main dashboard or home page."
-msgstr ""
-
-#: pakmo/templates/admin/admin_dashboard.html:8
-msgid "Welcome to the admin area."
-msgstr ""
-
-#: pakmo/templates/admin/admin_dashboard.html:9
-msgid "From here you can manage various aspects of the application."
-msgstr ""
-
-#: pakmo/templates/admin/admin_dashboard.html:14
-#: pakmo/templates/admin/import_course_progress.html:4
-#: pakmo/templates/admin/import_course_progress.html:8
-msgid "Import Course Progress from CSV"
-msgstr ""
-
-#: pakmo/templates/admin/course_form.html:28
-msgid "Back to Course List"
+#: pakmo/templates/base.html:73
+msgid "Language"
 msgstr ""
 
 #: pakmo/templates/admin/courses.html:13
+#: pakmo/templates/admin/edit_contact_log.html:21
+#: pakmo/templates/admin/edit_user.html:21
 #: pakmo/templates/admin/import_course_progress.html:14
-#: pakmo/templates/admin/import_users.html:14
-#: pakmo/templates/dashboard/action_needed_dashboard.html:42
-#: pakmo/templates/dashboard/action_needed_dashboard.html:71
+#: pakmo/templates/admin/message_template_form.html:16
+#: pakmo/templates/admin/message_templates.html:20
+#: pakmo/templates/admin/site_settings.html:16
+#: pakmo/templates/admin/student_contact_logs.html:20
+#: pakmo/templates/base.html:93
+#: pakmo/templates/dashboard/action_needed_dashboard.html:90
+#: pakmo/templates/dashboard/action_needed_dashboard.html:130
+#: pakmo/templates/dashboard/action_needed_dashboard.html:166
 msgid "Close"
 msgstr ""
 
-#: pakmo/templates/admin/courses.html:26 pakmo/templates/admin/users.html:11
+#: pakmo/templates/base.html:104
+msgid "All rights reserved."
+msgstr ""
+
+#: pakmo/templates/index.html:9
+msgid "Pakmo Learning Platform"
+msgstr ""
+
+#: pakmo/templates/index.html:11
+msgid ""
+"This platform is designed to support volunteer learning and development. "
+"Please log in to access your courses and resources, or register if you "
+"are a new user."
+msgstr ""
+
+#: pakmo/templates/index.html:14
+msgid ""
+"Note: This platform is for private educational use by authorized "
+"volunteers."
+msgstr ""
+
+#: pakmo/templates/index.html:24
+msgid "Quick Reminders"
+msgstr ""
+
+#: pakmo/templates/index.html:26
+msgid ""
+"Use the navigation bar to access your Dashboard and Reports once logged "
+"in."
+msgstr ""
+
+#: pakmo/templates/index.html:27
+msgid "Ensure your profile information is up to date for effective communication."
+msgstr ""
+
+#: pakmo/templates/index.html:28
+msgid "For any assistance, please contact the program coordinator."
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:3
+#: pakmo/templates/admin/admin_dashboard.html:7
+msgid "Admin Panel"
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:14
+#, fuzzy
+msgid "Total Users"
+msgstr "Total des Inscriptions"
+
+#: pakmo/templates/admin/admin_dashboard.html:22
+#, fuzzy
+msgid "Total Courses"
+msgstr "Tous les Cours"
+
+#: pakmo/templates/admin/admin_dashboard.html:30
+msgid "Recent System Events"
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:38
+msgid "Management Sections"
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:43
+msgid "User Management"
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:44
+msgid "View, edit, and manage user accounts."
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:52
+msgid "Course Management"
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:53
+msgid "Add, edit, and manage courses and their content."
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:62
+msgid "Bulk import student progress from a CSV file."
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:63
+msgid "Import Data"
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:71
+msgid "Configure global application settings."
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:72
+msgid "Configure Settings"
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:79
+msgid "Message Templates"
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:80
+msgid "Manage templates for communications (e.g., WhatsApp)."
+msgstr ""
+
+#: pakmo/templates/admin/admin_dashboard.html:81
+msgid "Manage Templates"
+msgstr ""
+
+#: pakmo/templates/admin/course_form.html:29
+msgid "Back to Course List"
+msgstr ""
+
+#: pakmo/templates/admin/courses.html:26 pakmo/templates/admin/users.html:23
 msgid "ID"
 msgstr ""
 
 #: pakmo/templates/admin/courses.html:27
-#: pakmo/templates/admin/import_users.html:27
+#: pakmo/templates/admin/message_templates.html:35
 msgid "Name"
 msgstr ""
 
@@ -525,10 +865,13 @@ msgid "Category"
 msgstr ""
 
 #: pakmo/templates/admin/courses.html:29
+#: pakmo/templates/admin/message_templates.html:39
+#: pakmo/templates/admin/student_contact_logs.html:40
+#: pakmo/templates/admin/users.html:31
 msgid "Actions"
 msgstr ""
 
-#: pakmo/templates/admin/courses.html:39
+#: pakmo/templates/admin/courses.html:39 pakmo/templates/admin/users.html:46
 msgid "Edit"
 msgstr ""
 
@@ -540,8 +883,44 @@ msgstr ""
 msgid "No courses found."
 msgstr ""
 
+#: pakmo/templates/admin/edit_contact_log.html:10
+#, fuzzy
+msgid "Student:"
+msgstr "Tous les Étudiants"
+
+#: pakmo/templates/admin/edit_contact_log.html:11
+msgid "Log Date:"
+msgstr ""
+
+#: pakmo/templates/admin/edit_contact_log.html:12
+msgid "Contacted By:"
+msgstr ""
+
+#: pakmo/templates/admin/edit_contact_log.html:34
+msgid "Cancel and Back to Log List"
+msgstr ""
+
+#: pakmo/templates/admin/edit_user.html:10
+#, fuzzy
+msgid "Editing User:"
+msgstr "Chargement des utilisateurs..."
+
+#: pakmo/templates/admin/edit_user.html:12
+msgid ""
+"Creating a new user. All fields marked with * are required, including "
+"password."
+msgstr ""
+
+#: pakmo/templates/admin/edit_user.html:35
+msgid "Cancel and Back to User List"
+msgstr ""
+
+#: pakmo/templates/admin/import_course_progress.html:4
+#: pakmo/templates/admin/import_course_progress.html:8
+msgid "Import Course Progress from CSV"
+msgstr ""
+
 #: pakmo/templates/admin/import_course_progress.html:23
-#: pakmo/templates/admin/import_users.html:23
 msgid "CSV File Format Instructions"
 msgstr ""
 
@@ -619,44 +998,321 @@ msgid ""
 "MM/DD/YYYY, with optional time)."
 msgstr ""
 
-#: pakmo/templates/admin/import_users.html:25
-msgid "Please ensure your CSV file has the following columns in order:"
+#: pakmo/templates/admin/message_template_form.html:29
+msgid "Placeholder Guide"
 msgstr ""
 
-#: pakmo/templates/admin/import_users.html:29
-msgid "Phone Number"
-msgstr ""
-
-#: pakmo/templates/admin/import_users.html:30
-msgid "Professional Phone Number"
-msgstr ""
-
-#: pakmo/templates/admin/import_users.html:31
-msgid "Department Name"
-msgstr ""
-
-#: pakmo/templates/admin/import_users.html:32
-#: pakmo/templates/admin/users.html:15
-msgid "Role"
-msgstr ""
-
-#: pakmo/templates/admin/import_users.html:34
+#: pakmo/templates/admin/message_template_form.html:30
 msgid ""
-"The first row should be headers matching these names (or similar, but "
-"order is important)."
+"You can use the following placeholders in your template text. They will "
+"be replaced with actual student data. For data related to a specific "
+"course enrollment (relevant to the \"Action Needed\" dashboard), use the "
+"`relevant_enrollment.` prefix."
 msgstr ""
 
-#: pakmo/templates/admin/users.html:12
+#: pakmo/templates/admin/message_template_form.html:31
+#, fuzzy
+msgid "Student Details:"
+msgstr "Tableau de Bord Étudiant"
+
+#: pakmo/templates/admin/message_template_form.html:33
+#, fuzzy
+msgid "Student ID"
+msgstr "Tableau de Bord Étudiant"
+
+#: pakmo/templates/admin/message_template_form.html:34
+#: pakmo/templates/admin/users.html:24
+#: pakmo/templates/dashboard/action_needed_dashboard.html:53
 msgid "First Name"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:13
+#: pakmo/templates/admin/message_template_form.html:35
+#: pakmo/templates/admin/users.html:25
+#: pakmo/templates/dashboard/action_needed_dashboard.html:52
 msgid "Last Name"
 msgstr ""
 
-#: pakmo/templates/admin/users.html:33
+#: pakmo/templates/admin/message_template_form.html:36
+msgid "Full Name"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:37
+msgid "Email Address"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:38
+msgid "Personal Phone"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:39
+msgid "Professional Phone"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:40
+msgid "Department Name"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:42
+msgid "Relevant Enrollment Details (use `relevant_enrollment.` prefix):"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:44
+#, fuzzy
+msgid "Course ID"
+msgstr "Tableau de Bord du Cours"
+
+#: pakmo/templates/admin/message_template_form.html:46
+#, fuzzy
+msgid "Course Category"
+msgstr "Tableau de Bord du Cours"
+
+#: pakmo/templates/admin/message_template_form.html:47
+msgid "Enrollment Status (e.g., In Progress, Not Started)"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:48
+msgid "Progress Percentage (e.g., 75)"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:49
+#, fuzzy
+msgid "Activity Gap in days (e.g., 10)"
+msgstr "Écart d'Activité Min (jours)"
+
+#: pakmo/templates/admin/message_template_form.html:50
+msgid "Last Activity Date (YYYY-MM-DD)"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:51
+msgid "Enrollment Date (YYYY-MM-DD)"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:52
+msgid "Total Activities in Course"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:53
+msgid "Completed Activities in Course"
+msgstr ""
+
+#: pakmo/templates/admin/message_template_form.html:60
+#, fuzzy
+msgid "Cancel and Back to Template List"
+msgstr "Retour à la Liste des Départements"
+
+#: pakmo/templates/admin/message_templates.html:10
+msgid "Add New Template"
+msgstr ""
+
+#: pakmo/templates/admin/message_templates.html:29
+msgid "Existing Message Templates"
+msgstr ""
+
+#: pakmo/templates/admin/message_templates.html:36
+msgid "Description"
+msgstr ""
+
+#: pakmo/templates/admin/message_templates.html:37
+msgid "Template Preview"
+msgstr ""
+
+#: pakmo/templates/admin/message_templates.html:38
+#, fuzzy
+msgid "Last Updated"
+msgstr "Date de Début"
+
+#: pakmo/templates/admin/message_templates.html:50
+msgid "Edit Template"
+msgstr ""
+
+#: pakmo/templates/admin/message_templates.html:51
+#, python-format
+msgid "Are you sure you want to delete the template \"%(name)s\"?"
+msgstr ""
+
+#: pakmo/templates/admin/message_templates.html:53
+msgid "Delete Template"
+msgstr ""
+
+#: pakmo/templates/admin/message_templates.html:64
+msgid "No message templates found. You can add one using the button above."
+msgstr ""
+
+#: pakmo/templates/admin/message_templates.html:68
+#: pakmo/templates/admin/site_settings.html:38
+#, fuzzy
+msgid "Back to Admin Dashboard"
+msgstr "Retour au Tableau de Bord Principal du Cours"
+
+#: pakmo/templates/admin/site_settings.html:24
+msgid "Configure Default Message Templates"
+msgstr ""
+
+#: pakmo/templates/admin/site_settings.html:28
+msgid ""
+"Select which message templates should be used by default in different "
+"parts of the application. If 'None' is selected, the system will use a "
+"hardcoded default message."
+msgstr ""
+
+#: pakmo/templates/admin/student_contact_logs.html:10
+#, fuzzy
+msgid "Back to User List"
+msgstr "Retour à la Liste des Départements"
+
+#: pakmo/templates/admin/student_contact_logs.html:29
+msgid "Contact Log History"
+msgstr ""
+
+#: pakmo/templates/admin/student_contact_logs.html:35
+#, fuzzy
+msgid "Contact Date"
+msgstr "Date de Début"
+
+#: pakmo/templates/admin/student_contact_logs.html:52
+#, fuzzy
+msgid "Edit Log"
+msgstr "Enregistrer le Journal"
+
+#: pakmo/templates/admin/student_contact_logs.html:53
+msgid "Are you sure you want to delete this contact log entry?"
+msgstr ""
+
+#: pakmo/templates/admin/student_contact_logs.html:55
+msgid "Delete Log"
+msgstr ""
+
+#: pakmo/templates/admin/student_contact_logs.html:66
+msgid "No contact logs found for this student."
+msgstr ""
+
+#: pakmo/templates/admin/users.html:17
+#, python-brace-format
+msgid "{field} cannot be empty."
+msgstr ""
+
+#: pakmo/templates/admin/users.html:18
+msgid "Error updating: "
+msgstr ""
+
+#: pakmo/templates/admin/users.html:19
+msgid "An error occurred while saving."
+msgstr ""
+
+#: pakmo/templates/admin/users.html:27
+msgid "Role"
+msgstr ""
+
+#: pakmo/templates/admin/users.html:29
+#: pakmo/templates/dashboard/student_detail_dashboard.html:21
+msgid "Phone"
+msgstr "Téléphone"
+
+#: pakmo/templates/admin/users.html:30
+#, fuzzy
+msgid "Prof. Phone"
+msgstr "Téléphone"
+
+#: pakmo/templates/admin/users.html:50
+#, fuzzy
+msgid "Delete User"
+msgstr "Sélectionner Cours"
+
+#: pakmo/templates/admin/users.html:51
+msgid "Delete"
+msgstr ""
+
+#: pakmo/templates/admin/users.html:58
 msgid "No users found."
 msgstr ""
+
+#: pakmo/templates/admin/users.html:69
+#, python-format
+msgid "Showing %(start_item)s to %(end_item)s of %(total_items)s users."
+msgstr ""
+
+#: pakmo/templates/admin/users.html:75
+msgid "User pagination"
+msgstr ""
+
+#: pakmo/templates/admin/users.html:79 pakmo/templates/admin/users.html:81
+msgid "Previous"
+msgstr ""
+
+#: pakmo/templates/admin/users.html:99 pakmo/templates/admin/users.html:101
+msgid "Next"
+msgstr ""
+
+#: pakmo/templates/admin/users.html:108
+msgid "Items per page:"
+msgstr ""
+
+#: pakmo/templates/admin/users.html:111
+msgid "per page"
+msgstr ""
+
+#: pakmo/templates/admin/users.html:249
+msgid "Are you sure you want to delete this user? This action cannot be undone."
+msgstr ""
+
+#: pakmo/templates/auth/login.html:11
+msgid "Login to Pakmo"
+msgstr ""
+
+#: pakmo/templates/auth/login.html:24
+msgid "Enter your email"
+msgstr ""
+
+#: pakmo/templates/auth/login.html:27
+msgid "Enter your password"
+msgstr ""
+
+#: pakmo/templates/auth/login.html:42
+msgid "Don't have an account?"
+msgstr ""
+
+#: pakmo/templates/auth/login.html:42
+msgid "Sign up here"
+msgstr ""
+
+#: pakmo/templates/auth/register.html:4
+msgid "Create Account"
+msgstr ""
+
+#: pakmo/templates/auth/register.html:11
+msgid "Create Your Pakmo Account"
+msgstr ""
+
+#: pakmo/templates/auth/register.html:21
+msgid "Enter your first name"
+msgstr ""
+
+#: pakmo/templates/auth/register.html:24
+#, fuzzy
+msgid "Enter your last name (Optional)"
+msgstr "Notes (Optionnel)"
+
+#: pakmo/templates/auth/register.html:29
+msgid "Enter your email address"
+msgstr ""
+
+#: pakmo/templates/auth/register.html:32
+#, fuzzy
+msgid "Choose a password"
+msgstr "Choisir un cours..."
+
+#: pakmo/templates/auth/register.html:35
+msgid "Confirm your password"
+msgstr ""
+
+#: pakmo/templates/auth/register.html:50
+msgid "Already have an account?"
+msgstr ""
+
+#: pakmo/templates/auth/register.html:50
+#, fuzzy
+msgid "Login here"
+msgstr "Connexion"
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:3
 #: pakmo/templates/dashboard/action_needed_dashboard.html:7
@@ -667,125 +1323,153 @@ msgstr "Tableau de Bord Actions Requises"
 msgid ""
 "This dashboard highlights students who may require attention, e.g., due "
 "to inactivity, specific progress, status, etc."
-msgstr "Ce tableau de bord met en évidence les étudiants qui pourraient nécessiter une attention, par ex. en raison d'inactivité, de progrès spécifiques, de statut, etc."
+msgstr ""
+"Ce tableau de bord met en évidence les étudiants qui pourraient "
+"nécessiter une attention, par ex. en raison d'inactivité, de progrès "
+"spécifiques, de statut, etc."
 
 #: pakmo/templates/dashboard/action_needed_dashboard.html:12
 msgid "Filters & Sorting"
 msgstr "Filtres et Tri"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:15
+#: pakmo/templates/dashboard/action_needed_dashboard.html:16
 msgid "All Courses"
 msgstr "Tous les Cours"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:20
+#: pakmo/templates/dashboard/action_needed_dashboard.html:23
 msgid "All Departments"
 msgstr "Tous les Départements"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:25
+#: pakmo/templates/dashboard/action_needed_dashboard.html:28
 msgid "Enrollment Status"
 msgstr "Statut d'Inscription"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:27
+#: pakmo/templates/dashboard/action_needed_dashboard.html:30
 msgid "All Statuses"
 msgstr "Tous les Statuts"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:28
+#: pakmo/templates/dashboard/action_needed_dashboard.html:31
 msgid "Just Started"
 msgstr "Vient de Commencer"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:29
+#: pakmo/templates/dashboard/action_needed_dashboard.html:32
 msgid "In Progress"
 msgstr "En Cours"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:30
+#: pakmo/templates/dashboard/action_needed_dashboard.html:33
 msgid "Inactive"
 msgstr "Inactif"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:31
-msgid "Completed"
-msgstr "Terminé"
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:36
+#: pakmo/templates/dashboard/action_needed_dashboard.html:38
 msgid "Min Activity Gap (days)"
 msgstr "Écart d'Activité Min (jours)"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:37
+#: pakmo/templates/dashboard/action_needed_dashboard.html:39
 msgid "e.g., 30"
 msgstr "ex: 30"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:41
+#: pakmo/templates/dashboard/action_needed_dashboard.html:42
+#, python-format
 msgid "Progress Min %%"
 msgstr "Progression Min %%"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:45
+#: pakmo/templates/dashboard/action_needed_dashboard.html:46
+#, python-format
 msgid "Progress Max %%"
 msgstr "Progression Max %%"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:49
+#: pakmo/templates/dashboard/action_needed_dashboard.html:50
 msgid "Sort By"
 msgstr "Trier Par"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:51
-msgid "Last Name"
-msgstr "Nom de Famille"
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:52
-msgid "First Name"
-msgstr "Prénom"
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:53
+#: pakmo/templates/dashboard/action_needed_dashboard.html:54
 msgid "Activity Gap"
 msgstr "Écart d'Activité"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:54
+#: pakmo/templates/dashboard/action_needed_dashboard.html:55
+#, python-format
 msgid "Progress %%"
 msgstr "Progression %%"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:55
+#: pakmo/templates/dashboard/action_needed_dashboard.html:56
 msgid "Last Activity"
 msgstr "Dernière Activité"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:59
-msgid "Order"
-msgstr "Ordre"
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:61
+#: pakmo/templates/dashboard/action_needed_dashboard.html:62
 msgid "Ascending"
 msgstr "Ascendant"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:62
+#: pakmo/templates/dashboard/action_needed_dashboard.html:63
 msgid "Descending"
 msgstr "Descendant"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:65
+#: pakmo/templates/dashboard/action_needed_dashboard.html:67
 msgid "Apply Filters & Sort"
 msgstr "Appliquer Filtres et Tri"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:69
+#: pakmo/templates/dashboard/action_needed_dashboard.html:72
 msgid "Loading students needing action..."
 msgstr "Chargement des étudiants nécessitant une action..."
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:80
+#: pakmo/templates/dashboard/action_needed_dashboard.html:89
+msgid "Send WhatsApp to"
+msgstr ""
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:95
+msgid "Reason for Contact:"
+msgstr ""
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:101
+msgid "Send to Phone Number:"
+msgstr ""
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:108
+msgid "Message Preview:"
+msgstr ""
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:110
+msgid "Select a reason to see the message preview."
+msgstr ""
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:116
+#, fuzzy
+msgid "Cancel"
+msgstr "Appel"
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:117
+#, fuzzy
+msgid "Open WhatsApp"
+msgstr "Contacter via WhatsApp"
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:128
 msgid "Log Contact for"
 msgstr "Enregistrer un Contact pour"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:94
+#: pakmo/templates/dashboard/action_needed_dashboard.html:143
 msgid "Call"
 msgstr "Appel"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:95
+#: pakmo/templates/dashboard/action_needed_dashboard.html:144
 msgid "Meeting"
 msgstr "Réunion"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:96
+#: pakmo/templates/dashboard/action_needed_dashboard.html:145
 msgid "Other"
 msgstr "Autre"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:104
+#: pakmo/templates/dashboard/action_needed_dashboard.html:149
+msgid "Reason (General/WhatsApp)"
+msgstr ""
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:153
+msgid "Reason for Contact (Manual)"
+msgstr ""
+
+#: pakmo/templates/dashboard/action_needed_dashboard.html:159
 msgid "Notes (Optional)"
 msgstr "Notes (Optionnel)"
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:112
+#: pakmo/templates/dashboard/action_needed_dashboard.html:167
 msgid "Save Log"
 msgstr "Enregistrer le Journal"
 
@@ -793,17 +1477,38 @@ msgstr "Enregistrer le Journal"
 msgid "Course Health Dashboard"
 msgstr "Tableau de Bord Santé du Cours"
 
-#: pakmo/templates/dashboard/course_health_dashboard.html:7
+#: pakmo/templates/dashboard/course_health_dashboard.html:8
 msgid "Health Dashboard:"
 msgstr "Tableau de Bord Santé :"
 
-#: pakmo/templates/dashboard/course_health_dashboard.html:8
-msgid "Back to Main Course Dashboard"
-msgstr "Retour au Tableau de Bord Principal du Cours"
+#: pakmo/templates/dashboard/course_health_dashboard.html:10
+#: pakmo/templates/dashboard/leaderboard_course.html:10
+#, fuzzy
+msgid "Back to Course Performance"
+msgstr "Retour au Tableau de Bord Performance du Cours"
 
-#: pakmo/templates/dashboard/course_health_dashboard.html:15
+#: pakmo/templates/dashboard/course_health_dashboard.html:19
 msgid "Average Time Between Activity Completions"
 msgstr "Temps Moyen Entre Achèvements d'Activité"
+
+#: pakmo/templates/dashboard/course_health_overview.html:16
+msgid "View detailed health metrics for this course."
+msgstr ""
+
+#: pakmo/templates/dashboard/course_health_overview.html:17
+msgid "View Health"
+msgstr ""
+
+#: pakmo/templates/dashboard/course_health_overview.html:24
+#: pakmo/templates/dashboard/leaderboard_overview.html:24
+msgid "No courses available to display."
+msgstr ""
+
+#: pakmo/templates/dashboard/course_health_overview.html:29
+#: pakmo/templates/dashboard/leaderboard_overview.html:29
+#, fuzzy
+msgid "Back to Main Dashboard"
+msgstr "Retour au Tableau de Bord Principal du Cours"
 
 #: pakmo/templates/dashboard/course_performance_dashboard.html:3
 msgid "Course Dashboard"
@@ -814,6 +1519,7 @@ msgid "Health Stats"
 msgstr "Statistiques de Santé"
 
 #: pakmo/templates/dashboard/course_performance_dashboard.html:11
+#: pakmo/templates/dashboard/leaderboard_overview.html:17
 msgid "View Leaderboard"
 msgstr "Voir le Classement"
 
@@ -823,9 +1529,9 @@ msgstr "Voir le Classement"
 #: pakmo/templates/dashboard/course_performance_dashboard.html:45
 #: pakmo/templates/dashboard/department_performance_dashboard.html:15
 #: pakmo/templates/dashboard/department_performance_dashboard.html:16
-#: pakmo/templates/dashboard/student_detail_dashboard.html:12
-#: pakmo/templates/dashboard/student_detail_dashboard.html:13
-#: pakmo/templates/dashboard/student_detail_dashboard.html:14
+#: pakmo/templates/dashboard/student_detail_dashboard.html:19
+#: pakmo/templates/dashboard/student_detail_dashboard.html:20
+#: pakmo/templates/dashboard/student_detail_dashboard.html:21
 msgid "Loading..."
 msgstr "Chargement..."
 
@@ -841,69 +1547,164 @@ msgstr "Étudiants Ayant Terminé"
 msgid "Avg. Progress (Active)"
 msgstr "Prog. Moyen (Actifs)"
 
-#: pakmo/templates/dashboard/course_performance_dashboard.html:53
+#: pakmo/templates/dashboard/course_performance_dashboard.html:55
 msgid "Activity Summary"
 msgstr "Résumé de l'Activité"
 
-#: pakmo/templates/dashboard/course_performance_dashboard.html:59
+#: pakmo/templates/dashboard/course_performance_dashboard.html:60
 msgid "Activity details loading..."
 msgstr "Chargement des détails de l'activité..."
 
-#: pakmo/templates/dashboard/course_performance_dashboard.html:67
+#: pakmo/templates/dashboard/course_performance_dashboard.html:69
 msgid "Enrolled Students"
 msgstr "Étudiants Inscrits"
 
-#: pakmo/templates/dashboard/course_performance_dashboard.html:69
+#: pakmo/templates/dashboard/course_performance_dashboard.html:73
 msgid "Loading student data..."
 msgstr "Chargement des données des étudiants..."
 
 #: pakmo/templates/dashboard/dashboard_index.html:3
-msgid "Dashboard"
+#, fuzzy
+msgid "Main Dashboard"
 msgstr "Tableau de Bord"
 
 #: pakmo/templates/dashboard/dashboard_index.html:7
-msgid "Dashboard Overview"
-msgstr "Aperçu du Tableau de Bord"
+#, fuzzy
+msgid "Pakmo Dashboard"
+msgstr "Tableau de Bord"
 
-#: pakmo/templates/dashboard/dashboard_index.html:8
-msgid "Welcome to your dashboard. More content and charts will be added here."
-msgstr "Bienvenue sur votre tableau de bord. Plus de contenu et de graphiques seront ajoutés ici."
+#: pakmo/templates/dashboard/dashboard_index.html:14
+#, fuzzy
+msgid "Total Active Students"
+msgstr "Tous les Étudiants"
 
-#: pakmo/templates/dashboard/dashboard_index.html:27
-msgid "Available Dashboards:"
-msgstr "Tableaux de Bord Disponibles :"
+#: pakmo/templates/dashboard/dashboard_index.html:30
+msgid "New Registrations (Month)"
+msgstr ""
 
-#: pakmo/templates/dashboard/dashboard_index.html:29
-msgid "Course Performance Dashboard"
-msgstr "Tableau de Bord Performance des Cours"
+#: pakmo/templates/dashboard/dashboard_index.html:39
+msgid "Quick Access"
+msgstr ""
+
+#: pakmo/templates/dashboard/dashboard_index.html:45
+msgid "View and generate detailed platform reports."
+msgstr ""
+
+#: pakmo/templates/dashboard/dashboard_index.html:46
+#, fuzzy
+msgid "Go to Reports"
+msgstr "Générer des Rapports"
+
+#: pakmo/templates/dashboard/dashboard_index.html:53
+msgid "Action Needed"
+msgstr ""
+
+#: pakmo/templates/dashboard/dashboard_index.html:54
+msgid "Review items requiring your attention."
+msgstr ""
+
+#: pakmo/templates/dashboard/dashboard_index.html:55
+msgid "View Actions"
+msgstr ""
+
+#: pakmo/templates/dashboard/dashboard_index.html:62
+#, fuzzy
+msgid "Departments"
+msgstr "Tous les Départements"
+
+#: pakmo/templates/dashboard/dashboard_index.html:63
+#, fuzzy
+msgid "Manage and view department performance."
+msgstr "Performance du Département"
+
+#: pakmo/templates/dashboard/dashboard_index.html:65
+#, fuzzy
+msgid "View Departments"
+msgstr "Tous les Départements"
+
+#: pakmo/templates/dashboard/dashboard_index.html:74
+#: pakmo/templates/dashboard/trends_dashboard.html:34
+msgid "Trends"
+msgstr "Tendances"
+
+#: pakmo/templates/dashboard/dashboard_index.html:75
+msgid "Analyze platform usage and learning trends."
+msgstr ""
+
+#: pakmo/templates/dashboard/dashboard_index.html:76
+#, fuzzy
+msgid "Explore Trends"
+msgstr "Tendances"
+
+#: pakmo/templates/dashboard/dashboard_index.html:83
+#, fuzzy
+msgid "Course Health"
+msgstr "Tableau de Bord Santé du Cours"
+
+#: pakmo/templates/dashboard/dashboard_index.html:84
+msgid "Monitor the health and engagement of courses."
+msgstr ""
+
+#: pakmo/templates/dashboard/dashboard_index.html:85
+#, fuzzy
+msgid "Check Course Health"
+msgstr "Tableau de Bord Santé du Cours"
+
+#: pakmo/templates/dashboard/dashboard_index.html:92
+#, fuzzy
+msgid "Leaderboards"
+msgstr "Voir le Classement"
+
+#: pakmo/templates/dashboard/dashboard_index.html:93
+#, fuzzy
+msgid "View course and platform leaderboards."
+msgstr "Classement du Cours"
+
+#: pakmo/templates/dashboard/dashboard_index.html:94
+#, fuzzy
+msgid "View Leaderboards"
+msgstr "Voir le Classement"
+
+#: pakmo/templates/dashboard/dashboard_index.html:105
+msgid "Recent Activity / Notifications"
+msgstr ""
+
+#: pakmo/templates/dashboard/dashboard_index.html:108
+msgid "No new notifications at this time."
+msgstr ""
 
 #: pakmo/templates/dashboard/department_compare_dashboard.html:3
 msgid "Department Comparison"
 msgstr "Comparaison des Départements"
 
-#: pakmo/templates/dashboard/department_compare_dashboard.html:7
+#: pakmo/templates/dashboard/department_compare_dashboard.html:8
 msgid "Departmental Performance Comparison"
 msgstr "Comparaison des Performances Départementales"
 
-#: pakmo/templates/dashboard/department_compare_dashboard.html:8
+#: pakmo/templates/dashboard/department_compare_dashboard.html:10
 msgid "Back to Departments List"
 msgstr "Retour à la Liste des Départements"
 
-#: pakmo/templates/dashboard/department_compare_dashboard.html:15
+#: pakmo/templates/dashboard/department_compare_dashboard.html:19
 msgid "Overall Completion Rate by Department"
 msgstr "Taux d'Achèvement Global par Département"
 
-#: pakmo/templates/dashboard/department_compare_dashboard.html:26
+#: pakmo/templates/dashboard/department_compare_dashboard.html:30
 msgid "Average Progress (Active Enrollments) by Department"
 msgstr "Progression Moyenne (Inscriptions Actives) par Département"
 
-#: pakmo/templates/dashboard/department_compare_dashboard.html:40
+#: pakmo/templates/dashboard/department_compare_dashboard.html:44
 msgid "Performance Summary Table"
 msgstr "Tableau Récapitulatif des Performances"
 
-#: pakmo/templates/dashboard/department_compare_dashboard.html:44
+#: pakmo/templates/dashboard/department_compare_dashboard.html:48
 msgid "Loading table data..."
 msgstr "Chargement des données du tableau..."
+
+#: pakmo/templates/dashboard/department_list.html:3
+#: pakmo/templates/dashboard/department_list.html:8
+msgid "Departments Overview"
+msgstr ""
 
 #: pakmo/templates/dashboard/department_list.html:9
 msgid "View Performance Comparison"
@@ -933,19 +1734,19 @@ msgstr "Total des Inscriptions Étudiantes"
 msgid "Total Completed Enrollments (by Students)"
 msgstr "Total des Inscriptions Terminées (par Étudiants)"
 
-#: pakmo/templates/dashboard/department_performance_dashboard.html:27
+#: pakmo/templates/dashboard/department_performance_dashboard.html:29
 msgid "Course Engagement by Students in this Department"
 msgstr "Engagement dans les Cours par les Étudiants de ce Département"
 
-#: pakmo/templates/dashboard/department_performance_dashboard.html:29
+#: pakmo/templates/dashboard/department_performance_dashboard.html:33
 msgid "Loading course engagement statistics..."
 msgstr "Chargement des statistiques d'engagement des cours..."
 
-#: pakmo/templates/dashboard/department_performance_dashboard.html:38
+#: pakmo/templates/dashboard/department_performance_dashboard.html:46
 msgid "Users in this Department"
 msgstr "Utilisateurs dans ce Département"
 
-#: pakmo/templates/dashboard/department_performance_dashboard.html:40
+#: pakmo/templates/dashboard/department_performance_dashboard.html:50
 msgid "Loading users..."
 msgstr "Chargement des utilisateurs..."
 
@@ -953,102 +1754,225 @@ msgstr "Chargement des utilisateurs..."
 msgid "Course Leaderboard"
 msgstr "Classement du Cours"
 
-#: pakmo/templates/dashboard/leaderboard_course.html:7
+#: pakmo/templates/dashboard/leaderboard_course.html:8
 msgid "Leaderboard for:"
 msgstr "Classement pour :"
 
-#: pakmo/templates/dashboard/leaderboard_course.html:8
-msgid "Back to Course Performance Dashboard"
-msgstr "Retour au Tableau de Bord Performance du Cours"
-
-#: pakmo/templates/dashboard/leaderboard_course.html:26
+#: pakmo/templates/dashboard/leaderboard_course.html:30
 msgid "Loading leaderboard..."
 msgstr "Chargement du classement..."
 
-#: pakmo/templates/dashboard/reports_dashboard.html:3
-#: pakmo/templates/dashboard/reports_dashboard.html:7
+#: pakmo/templates/dashboard/leaderboard_overview.html:16
+#, fuzzy
+msgid "View the leaderboard for this course."
+msgstr "Voir le Classement"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:6
+#: pakmo/templates/dashboard/reports_dashboard.html:10
 msgid "Generate Reports"
 msgstr "Générer des Rapports"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:18
+#: pakmo/templates/dashboard/reports_dashboard.html:21
 msgid "Start Date"
 msgstr "Date de Début"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:22
+#: pakmo/templates/dashboard/reports_dashboard.html:25
 msgid "End Date"
 msgstr "Date de Fin"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:28
+#: pakmo/templates/dashboard/reports_dashboard.html:31
 msgid "All Students"
 msgstr "Tous les Étudiants"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:37
+#: pakmo/templates/dashboard/reports_dashboard.html:40
 msgid "Anyone"
 msgstr "N'importe Qui"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:46
+#: pakmo/templates/dashboard/reports_dashboard.html:49
 msgid "Course (Context)"
 msgstr "Cours (Contexte)"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:48
+#: pakmo/templates/dashboard/reports_dashboard.html:51
 msgid "Any Course"
 msgstr "N'importe Quel Cours"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:56
-#: pakmo/templates/dashboard/reports_dashboard.html:83
-#: pakmo/templates/dashboard/reports_dashboard.html:110
+#: pakmo/templates/dashboard/reports_dashboard.html:58
+#, fuzzy
+msgid "Generate Contact Log Report"
+msgstr "Générer des Rapports"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:59
+#: pakmo/templates/dashboard/reports_dashboard.html:92
+#: pakmo/templates/dashboard/reports_dashboard.html:124
+#: pakmo/templates/dashboard/reports_dashboard.html:156
 msgid "Generate PDF"
 msgstr "Générer PDF"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:57
-#: pakmo/templates/dashboard/reports_dashboard.html:84
-#: pakmo/templates/dashboard/reports_dashboard.html:111
+#: pakmo/templates/dashboard/reports_dashboard.html:60
+#: pakmo/templates/dashboard/reports_dashboard.html:93
+#: pakmo/templates/dashboard/reports_dashboard.html:125
+#: pakmo/templates/dashboard/reports_dashboard.html:157
 msgid "Generate DOCX"
 msgstr "Générer DOCX"
 
+#: pakmo/templates/dashboard/reports_dashboard.html:64
+#, fuzzy
+msgid "Generating report, please wait..."
+msgstr "Générer des Rapports"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:65
+#, python-brace-format
+msgid "Report \"{filename}\" downloaded successfully."
+msgstr ""
+
+#: pakmo/templates/dashboard/reports_dashboard.html:66
+#, python-brace-format
+msgid "Report generation failed with status: {status}"
+msgstr ""
+
 #: pakmo/templates/dashboard/reports_dashboard.html:67
+#: venv/Lib/site-packages/click/exceptions.py:50
+#: venv/Lib/site-packages/click/exceptions.py:89
+#, python-brace-format
+msgid "Error: {message}"
+msgstr ""
+
+#: pakmo/templates/dashboard/reports_dashboard.html:68
+msgid "Start Date cannot be after End Date."
+msgstr ""
+
+#: pakmo/templates/dashboard/reports_dashboard.html:69
+#: pakmo/templates/dashboard/reports_dashboard.html:101
+#: pakmo/templates/dashboard/reports_dashboard.html:133
+#: pakmo/templates/dashboard/reports_dashboard.html:165
+msgid ""
+"An unexpected error occurred while generating the report. Please try "
+"again."
+msgstr ""
+
+#: pakmo/templates/dashboard/reports_dashboard.html:76
 msgid "Student Progress Report"
 msgstr "Rapport de Progression Étudiant"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:73
+#: pakmo/templates/dashboard/reports_dashboard.html:82
 msgid "Select Student"
 msgstr "Sélectionner Étudiant"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:75
+#: pakmo/templates/dashboard/reports_dashboard.html:84
 msgid "Choose a student..."
 msgstr "Choisir un étudiant..."
 
-#: pakmo/templates/dashboard/reports_dashboard.html:94
+#: pakmo/templates/dashboard/reports_dashboard.html:91
+#, fuzzy
+msgid "Generate Student Progress Report"
+msgstr "Rapport de Progression Étudiant"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:97
+#: pakmo/templates/dashboard/reports_dashboard.html:129
+#: pakmo/templates/dashboard/reports_dashboard.html:161
+#, fuzzy
+msgid "Generating report... Please wait."
+msgstr "Générer des Rapports"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:98
+#: pakmo/templates/dashboard/reports_dashboard.html:130
+#: pakmo/templates/dashboard/reports_dashboard.html:162
+#, python-brace-format
+msgid "Report downloaded successfully: {filename}"
+msgstr ""
+
+#: pakmo/templates/dashboard/reports_dashboard.html:99
+#: pakmo/templates/dashboard/reports_dashboard.html:131
+#: pakmo/templates/dashboard/reports_dashboard.html:163
+#, fuzzy, python-brace-format
+msgid "Error generating report: {message}"
+msgstr "Générer des Rapports"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:100
+#, fuzzy
+msgid "Please select a student."
+msgstr "Sélectionner Étudiant"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:108
 msgid "Course Completion Report"
 msgstr "Rapport d'Achèvement de Cours"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:100
+#: pakmo/templates/dashboard/reports_dashboard.html:114
 msgid "Select Course"
 msgstr "Sélectionner Cours"
 
-#: pakmo/templates/dashboard/reports_dashboard.html:102
+#: pakmo/templates/dashboard/reports_dashboard.html:116
 msgid "Choose a course..."
 msgstr "Choisir un cours..."
+
+#: pakmo/templates/dashboard/reports_dashboard.html:123
+#, fuzzy
+msgid "Generate Course Completion Report"
+msgstr "Rapport d'Achèvement de Cours"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:132
+#, fuzzy
+msgid "Please select a course."
+msgstr "Sélectionner Cours"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:140
+#, fuzzy
+msgid "Department Summary Report"
+msgstr "Comparaison des Départements"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:146
+#, fuzzy
+msgid "Select Department"
+msgstr "Tous les Départements"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:148
+#, fuzzy
+msgid "Choose a department..."
+msgstr "Choisir un étudiant..."
+
+#: pakmo/templates/dashboard/reports_dashboard.html:155
+#, fuzzy
+msgid "Generate Department Summary Report"
+msgstr "Générer des Rapports"
+
+#: pakmo/templates/dashboard/reports_dashboard.html:164
+#, fuzzy
+msgid "Please select a department."
+msgstr "Tous les Départements"
 
 #: pakmo/templates/dashboard/student_detail_dashboard.html:3
 msgid "Student Dashboard"
 msgstr "Tableau de Bord Étudiant"
 
-#: pakmo/templates/dashboard/student_detail_dashboard.html:14
-msgid "Phone"
-msgstr "Téléphone"
+#: pakmo/templates/dashboard/student_detail_dashboard.html:11
+#, fuzzy
+msgid "Edit Student Profile"
+msgstr "Total des Inscriptions Étudiantes"
 
-#: pakmo/templates/dashboard/student_detail_dashboard.html:18
-msgid "Contact via WhatsApp"
-msgstr "Contacter via WhatsApp"
+#: pakmo/templates/dashboard/student_detail_dashboard.html:25
+msgid "Personal:"
+msgstr ""
 
-#: pakmo/templates/dashboard/student_detail_dashboard.html:24
+#: pakmo/templates/dashboard/student_detail_dashboard.html:28
+msgid "Professional:"
+msgstr ""
+
+#: pakmo/templates/dashboard/student_detail_dashboard.html:37
+msgid "No phone numbers available for direct contact."
+msgstr ""
+
+#: pakmo/templates/dashboard/student_detail_dashboard.html:42
 msgid "Enrollments"
 msgstr "Inscriptions"
 
-#: pakmo/templates/dashboard/student_detail_dashboard.html:26
+#: pakmo/templates/dashboard/student_detail_dashboard.html:44
 msgid "Loading enrollments..."
 msgstr "Chargement des inscriptions..."
+
+#: pakmo/templates/dashboard/trends_dashboard.html:3
+#: pakmo/templates/dashboard/trends_dashboard.html:7
+msgid "Platform Trends"
+msgstr ""
 
 #: pakmo/templates/dashboard/trends_dashboard.html:12
 msgid "Select Metric:"
@@ -1082,22 +2006,562 @@ msgstr "24 Derniers Mois"
 msgid "Last 36 Months"
 msgstr "36 Derniers Mois"
 
-#: pakmo/templates/dashboard/trends_dashboard.html:34
-msgid "Trends"
-msgstr "Tendances"
-
-#: pakmo/templates/errors/403.html:3 pakmo/templates/errors/403.html:7
-msgid "Permission Denied"
-msgstr "Accès Refusé"
+#: pakmo/templates/errors/403.html:3
+msgid "Access Forbidden"
+msgstr ""
 
 #: pakmo/templates/errors/403.html:8
-msgid "You do not have permission to access this page."
-msgstr "Vous n'avez pas la permission d'accéder à cette page."
+msgid "403"
+msgstr ""
 
 #: pakmo/templates/errors/403.html:9
+#, fuzzy
+msgid "Access Denied. You don't have permission to view this page."
+msgstr "Vous n'avez pas la permission d'accéder à cette page."
+
+#: pakmo/templates/errors/403.html:10
+msgid ""
+"Please check your account privileges or contact an administrator if you "
+"believe this is an error."
+msgstr ""
+
+#: pakmo/templates/errors/403.html:12 pakmo/templates/errors/404.html:12
+#: pakmo/templates/errors/500.html:12
 msgid "Go to Homepage"
 msgstr "Aller à la Page d'Accueil"
 
+#: pakmo/templates/errors/403.html:16 pakmo/templates/errors/404.html:16
+#: pakmo/templates/errors/500.html:16
+#, fuzzy
+msgid "Go to Dashboard"
+msgstr "Tableau de Bord"
+
+#: pakmo/templates/errors/404.html:3
+msgid "Page Not Found"
+msgstr ""
+
+#: pakmo/templates/errors/404.html:8
+msgid "404"
+msgstr ""
+
+#: pakmo/templates/errors/404.html:9
+msgid "Oops! The page you're looking for doesn't exist."
+msgstr ""
+
+#: pakmo/templates/errors/404.html:10
+msgid "It might have been moved, deleted, or maybe you mistyped the URL."
+msgstr ""
+
+#: pakmo/templates/errors/500.html:3
+msgid "Internal Server Error"
+msgstr ""
+
+#: pakmo/templates/errors/500.html:8
+msgid "500"
+msgstr ""
+
+#: pakmo/templates/errors/500.html:9
+msgid "We're sorry, something went wrong on our end."
+msgstr ""
+
+#: pakmo/templates/errors/500.html:10
+msgid ""
+"Our team has been notified. Please try again later, or contact support if"
+" the problem persists."
+msgstr ""
+
+#: venv/Lib/site-packages/click/_termui_impl.py:600
+#, python-brace-format
+msgid "{editor}: Editing failed"
+msgstr ""
+
+#: venv/Lib/site-packages/click/_termui_impl.py:604
+#, python-brace-format
+msgid "{editor}: Editing failed: {e}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1084
+#: venv/Lib/site-packages/click/core.py:1121
+#, python-brace-format
+msgid "{text} {deprecated_message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1140
+msgid "Options"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1202
+#, python-brace-format
+msgid "Got unexpected extra argument ({args})"
+msgid_plural "Got unexpected extra arguments ({args})"
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/core.py:1221
+#, python-brace-format
+msgid "DeprecationWarning: The command {name!r} is deprecated.{extra_message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1405
+msgid "Aborted!"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1779
+msgid "Commands"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1810
+msgid "Missing command."
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:1888
+#, python-brace-format
+msgid "No such command {name!r}."
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2303
+msgid "Value must be an iterable."
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2324
+#, python-brace-format
+msgid "Takes {nargs} values but 1 was given."
+msgid_plural "Takes {nargs} values but {len} were given."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/core.py:2404
+#, python-brace-format
+msgid ""
+"DeprecationWarning: The {param_type} {name!r} is "
+"deprecated.{extra_message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2807
+#, python-brace-format
+msgid "env var: {var}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2810
+#, python-brace-format
+msgid "default: {default}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2814
+msgid "required"
+msgstr ""
+
+#: venv/Lib/site-packages/click/core.py:2870
+msgid "(dynamic)"
+msgstr ""
+
+#: venv/Lib/site-packages/click/decorators.py:465
+#, python-format
+msgid "%(prog)s, version %(version)s"
+msgstr ""
+
+#: venv/Lib/site-packages/click/decorators.py:522
+msgid "Show the version and exit."
+msgstr ""
+
+#: venv/Lib/site-packages/click/decorators.py:548
+msgid "Show this message and exit."
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:81
+#, python-brace-format
+msgid "Try '{command} {option}' for help."
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:130
+#, python-brace-format
+msgid "Invalid value: {message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:132
+#, python-brace-format
+msgid "Invalid value for {param_hint}: {message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:190
+msgid "Missing argument"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:192
+msgid "Missing option"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:194
+msgid "Missing parameter"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:196
+#, python-brace-format
+msgid "Missing {param_type}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:203
+#, python-brace-format
+msgid "Missing parameter: {param_name}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:223
+#, python-brace-format
+msgid "No such option: {name}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:235
+#, python-brace-format
+msgid "Did you mean {possibility}?"
+msgid_plural "(Possible options: {possibilities})"
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/exceptions.py:282
+msgid "unknown error"
+msgstr ""
+
+#: venv/Lib/site-packages/click/exceptions.py:289
+#, python-brace-format
+msgid "Could not open file {filename!r}: {message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/formatting.py:156
+msgid "Usage:"
+msgstr ""
+
+#: venv/Lib/site-packages/click/parser.py:200
+#, python-brace-format
+msgid "Argument {name!r} takes {nargs} values."
+msgstr ""
+
+#: venv/Lib/site-packages/click/parser.py:383
+#, python-brace-format
+msgid "Option {name!r} does not take a value."
+msgstr ""
+
+#: venv/Lib/site-packages/click/parser.py:444
+#, python-brace-format
+msgid "Option {name!r} requires an argument."
+msgid_plural "Option {name!r} requires {nargs} arguments."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/shell_completion.py:326
+msgid "Shell completion is not supported for Bash versions older than 4.4."
+msgstr ""
+
+#: venv/Lib/site-packages/click/shell_completion.py:333
+msgid "Couldn't detect Bash version, shell completion is not supported."
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:162
+msgid "Repeat for confirmation"
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:178
+msgid "Error: The value you entered was invalid."
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:180
+#, python-brace-format
+msgid "Error: {e.message}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:191
+msgid "Error: The two entered values do not match."
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:247
+msgid "Error: invalid input"
+msgstr ""
+
+#: venv/Lib/site-packages/click/termui.py:866
+msgid "Press any key to continue..."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:332
+#, python-brace-format
+msgid ""
+"Choose from:\n"
+"\t{choices}"
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:369
+#, python-brace-format
+msgid "{value!r} is not {choice}."
+msgid_plural "{value!r} is not one of {choices}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/types.py:460
+#, python-brace-format
+msgid "{value!r} does not match the format {format}."
+msgid_plural "{value!r} does not match the formats {formats}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/click/types.py:482
+#, python-brace-format
+msgid "{value!r} is not a valid {number_type}."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:538
+#, python-brace-format
+msgid "{value} is not in the range {range}."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:679
+#, python-brace-format
+msgid "{value!r} is not a valid boolean."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:703
+#, python-brace-format
+msgid "{value!r} is not a valid UUID."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:893
+msgid "file"
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:895
+msgid "directory"
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:897
+msgid "path"
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:944
+#, python-brace-format
+msgid "{name} {filename!r} does not exist."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:953
+#, python-brace-format
+msgid "{name} {filename!r} is a file."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:961
+#, python-brace-format
+msgid "{name} {filename!r} is a directory."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:970
+#, python-brace-format
+msgid "{name} {filename!r} is not readable."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:979
+#, python-brace-format
+msgid "{name} {filename!r} is not writable."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:988
+#, python-brace-format
+msgid "{name} {filename!r} is not executable."
+msgstr ""
+
+#: venv/Lib/site-packages/click/types.py:1055
+#, python-brace-format
+msgid "{len_type} values are required, but {len_value} was given."
+msgid_plural "{len_type} values are required, but {len_value} were given."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/flask_wtf/file.py:55
+#: venv/Lib/site-packages/wtforms/validators.py:293
+#: venv/Lib/site-packages/wtforms/validators.py:323
+msgid "This field is required."
+msgstr ""
+
+#: venv/Lib/site-packages/flask_wtf/file.py:94
+#, python-brace-format
+msgid "File does not have an approved extension: {extensions}"
+msgstr ""
+
+#: venv/Lib/site-packages/flask_wtf/file.py:101
+msgid "File does not have an approved extension."
+msgstr ""
+
+#: venv/Lib/site-packages/kombu/transport/qpid.py:1311
+#, python-format
+msgid "Attempting to connect to qpid with SASL mechanism %s"
+msgstr ""
+
+#: venv/Lib/site-packages/kombu/transport/qpid.py:1316
+#, python-format
+msgid "Connected to qpid with SASL mechanism %s"
+msgstr ""
+
+#: venv/Lib/site-packages/kombu/transport/qpid.py:1334
+#, python-format
+msgid "Unable to connect to qpid with SASL mechanism %s"
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:86
+#, python-format
+msgid "Invalid field name '%s'."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:99
+#, python-format
+msgid "Field must be equal to %(other_name)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:146
+#, python-format
+msgid "Field must be at least %(min)d character long."
+msgid_plural "Field must be at least %(min)d characters long."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:152
+#, python-format
+msgid "Field cannot be longer than %(max)d character."
+msgid_plural "Field cannot be longer than %(max)d characters."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:158
+#, python-format
+msgid "Field must be exactly %(max)d character long."
+msgid_plural "Field must be exactly %(max)d characters long."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:164
+#, python-format
+msgid "Field must be between %(min)d and %(max)d characters long."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:216
+#, python-format
+msgid "Number must be at least %(min)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:219
+#, python-format
+msgid "Number must be at most %(max)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:222
+#, python-format
+msgid "Number must be between %(min)s and %(max)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:358
+msgid "Invalid input."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:422
+msgid "Invalid email address."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:460
+msgid "Invalid IP address."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:503
+msgid "Invalid Mac address."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:540
+msgid "Invalid URL."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:561
+msgid "Invalid UUID."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:595
+#, python-format
+msgid "Invalid value, must be one of: %(values)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:631
+#, python-format
+msgid "Invalid value, can't be any of: %(values)s."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:700
+msgid "This field cannot be edited."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/validators.py:716
+msgid "This field is disabled and cannot have a value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/csrf/core.py:96
+msgid "Invalid CSRF Token."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/csrf/session.py:64
+msgid "CSRF token missing."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/csrf/session.py:72
+msgid "CSRF failed."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/csrf/session.py:77
+msgid "CSRF token expired."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:142
+msgid "Invalid Choice: could not coerce."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:149
+#: venv/Lib/site-packages/wtforms/fields/choices.py:203
+msgid "Choices cannot be None."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:155
+msgid "Not a valid choice."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:194
+msgid "Invalid choice(s): one or more data inputs could not be coerced."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/choices.py:212
+#, python-format
+msgid "'%(value)s' is not a valid choice for this field."
+msgid_plural "'%(value)s' are not valid choices for this field."
+msgstr[0] ""
+msgstr[1] ""
+
+#: venv/Lib/site-packages/wtforms/fields/datetime.py:52
+msgid "Not a valid datetime value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/datetime.py:78
+msgid "Not a valid date value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/datetime.py:104
+msgid "Not a valid time value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/datetime.py:149
+msgid "Not a valid week value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/numeric.py:82
+#: venv/Lib/site-packages/wtforms/fields/numeric.py:92
+msgid "Not a valid integer value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/numeric.py:168
+msgid "Not a valid decimal value."
+msgstr ""
+
+#: venv/Lib/site-packages/wtforms/fields/numeric.py:197
+msgid "Not a valid float value."
+msgstr ""
+
 #~ msgid "Password"
 #~ msgstr "Mot de passe"
 
@@ -1109,347 +2573,75 @@ msgstr "Aller à la Page d'Accueil"
 
 #~ msgid "Remember Me"
 #~ msgstr ""
-msgid "Log Contact for"
-msgid "Log Contact for"
-msgstr ""
 
-#: pakmo/templates/dashboard/action_needed_dashboard.html:54
-msgid "Call"
-msgstr ""
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:55
-msgid "Meeting"
-msgstr ""
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:56
-msgid "Other"
-msgstr ""
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:64
-msgid "Notes (Optional)"
-msgstr ""
-
-#: pakmo/templates/dashboard/action_needed_dashboard.html:72
-msgid "Save Log"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_health_dashboard.html:3
-msgid "Course Health Dashboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_health_dashboard.html:7
-msgid "Health Dashboard:"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_health_dashboard.html:8
-msgid "Back to Main Course Dashboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_health_dashboard.html:15
-msgid "Average Time Between Activity Completions"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:3
-msgid "Course Dashboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:10
-msgid "Health Stats"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:11
-msgid "View Leaderboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:21
-#: pakmo/templates/dashboard/course_performance_dashboard.html:29
-#: pakmo/templates/dashboard/course_performance_dashboard.html:37
-#: pakmo/templates/dashboard/course_performance_dashboard.html:45
-#: pakmo/templates/dashboard/department_performance_dashboard.html:15
-#: pakmo/templates/dashboard/department_performance_dashboard.html:16
-#: pakmo/templates/dashboard/student_detail_dashboard.html:12
-#: pakmo/templates/dashboard/student_detail_dashboard.html:13
-#: pakmo/templates/dashboard/student_detail_dashboard.html:14
-msgid "Loading..."
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:28
-msgid "Total Enrollments"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:36
-msgid "Students Completed"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:44
-msgid "Avg. Progress (Active)"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:53
-msgid "Activity Summary"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:59
-msgid "Activity details loading..."
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:67
-msgid "Enrolled Students"
-msgstr ""
-
-#: pakmo/templates/dashboard/course_performance_dashboard.html:69
-msgid "Loading student data..."
-msgstr ""
-
-#: pakmo/templates/dashboard/dashboard_index.html:3
-msgid "Dashboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/dashboard_index.html:7
-msgid "Dashboard Overview"
-msgstr ""
-
-#: pakmo/templates/dashboard/dashboard_index.html:8
-msgid "Welcome to your dashboard. More content and charts will be added here."
-msgstr ""
-
-#: pakmo/templates/dashboard/dashboard_index.html:27
-msgid "Available Dashboards:"
-msgstr ""
-
-#: pakmo/templates/dashboard/dashboard_index.html:29
-msgid "Course Performance Dashboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_compare_dashboard.html:3
-msgid "Department Comparison"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_compare_dashboard.html:7
-msgid "Departmental Performance Comparison"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_compare_dashboard.html:8
-msgid "Back to Departments List"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_compare_dashboard.html:15
-msgid "Overall Completion Rate by Department"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_compare_dashboard.html:26
-msgid "Average Progress (Active Enrollments) by Department"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_compare_dashboard.html:40
-msgid "Performance Summary Table"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_compare_dashboard.html:44
-msgid "Loading table data..."
-msgstr ""
-
-#: pakmo/templates/dashboard/department_list.html:9
-msgid "View Performance Comparison"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_list.html:14
-msgid "Loading departments..."
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:3
-msgid "Department Dashboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:7
-msgid "Department Performance"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:13
-msgid "Overall Student Stats"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:15
-msgid "Total Student Enrollments"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:16
-msgid "Total Completed Enrollments (by Students)"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:27
-msgid "Course Engagement by Students in this Department"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:29
-msgid "Loading course engagement statistics..."
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:38
-msgid "Users in this Department"
-msgstr ""
-
-#: pakmo/templates/dashboard/department_performance_dashboard.html:40
-msgid "Loading users..."
-msgstr ""
-
-#: pakmo/templates/dashboard/leaderboard_course.html:3
-msgid "Course Leaderboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/leaderboard_course.html:7
-msgid "Leaderboard for:"
-msgstr ""
-
-#: pakmo/templates/dashboard/leaderboard_course.html:8
-msgid "Back to Course Performance Dashboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/leaderboard_course.html:26
-msgid "Loading leaderboard..."
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:3
-#: pakmo/templates/dashboard/reports_dashboard.html:7
-msgid "Generate Reports"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:18
-msgid "Start Date"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:22
-msgid "End Date"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:28
-msgid "All Students"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:37
-msgid "Anyone"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:46
-msgid "Course (Context)"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:48
-msgid "Any Course"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:56
-#: pakmo/templates/dashboard/reports_dashboard.html:83
-#: pakmo/templates/dashboard/reports_dashboard.html:110
-msgid "Generate PDF"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:57
-#: pakmo/templates/dashboard/reports_dashboard.html:84
-#: pakmo/templates/dashboard/reports_dashboard.html:111
-msgid "Generate DOCX"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:67
-msgid "Student Progress Report"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:73
-msgid "Select Student"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:75
-msgid "Choose a student..."
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:94
-msgid "Course Completion Report"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:100
-msgid "Select Course"
-msgstr ""
-
-#: pakmo/templates/dashboard/reports_dashboard.html:102
-msgid "Choose a course..."
-msgstr ""
-
-#: pakmo/templates/dashboard/student_detail_dashboard.html:3
-msgid "Student Dashboard"
-msgstr ""
-
-#: pakmo/templates/dashboard/student_detail_dashboard.html:14
-msgid "Phone"
-msgstr ""
-
-#: pakmo/templates/dashboard/student_detail_dashboard.html:18
-msgid "Contact via WhatsApp"
-msgstr ""
-
-#: pakmo/templates/dashboard/student_detail_dashboard.html:24
-msgid "Enrollments"
-msgstr ""
-
-#: pakmo/templates/dashboard/student_detail_dashboard.html:26
-msgid "Loading enrollments..."
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:12
-msgid "Select Metric:"
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:14
-msgid "New Enrollments"
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:15
-msgid "Course Completions"
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:19
-msgid "Select Date Range:"
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:21
-msgid "Last 6 Months"
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:22
-msgid "Last 12 Months"
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:23
-msgid "Last 24 Months"
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:24
-msgid "Last 36 Months"
-msgstr ""
-
-#: pakmo/templates/dashboard/trends_dashboard.html:34
-msgid "Trends"
-msgstr ""
-
-#: pakmo/templates/errors/403.html:3 pakmo/templates/errors/403.html:7
-msgid "Permission Denied"
-msgstr ""
-
-#: pakmo/templates/errors/403.html:8
-msgid "You do not have permission to access this page."
-msgstr ""
-
-#: pakmo/templates/errors/403.html:9
-msgid "Go to Homepage"
-msgstr ""
-
-#~ msgid "Password"
-#~ msgstr "Mot de passe"
-
-#~ msgid "Confirm Password"
+#~ msgid ""
+#~ "User import task started. You will "
+#~ "be notified upon completion (notification "
+#~ "feature pending)."
 #~ msgstr ""
 
-#~ msgid "Passwords must match"
+#~ msgid "Import Users from CSV"
 #~ msgstr ""
 
-#~ msgid "Remember Me"
+#~ msgid ""
+#~ "Course progress import task started. "
+#~ "This will delete existing progress and"
+#~ " reload from the file. You will "
+#~ "be notified upon completion (notification "
+#~ "feature pending)."
 #~ msgstr ""
+
+#~ msgid "Home"
+#~ msgstr ""
+
+#~ msgid "Dashboards"
+#~ msgstr ""
+
+#~ msgid "Reporting"
+#~ msgstr ""
+
+#~ msgid "Welcome!"
+#~ msgstr ""
+
+#~ msgid "This is the main dashboard or home page."
+#~ msgstr ""
+
+#~ msgid "Welcome to the admin area."
+#~ msgstr ""
+
+#~ msgid "From here you can manage various aspects of the application."
+#~ msgstr ""
+
+#~ msgid "Please ensure your CSV file has the following columns in order:"
+#~ msgstr ""
+
+#~ msgid "Phone Number"
+#~ msgstr ""
+
+#~ msgid "Professional Phone Number"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "The first row should be headers "
+#~ "matching these names (or similar, but"
+#~ " order is important)."
+#~ msgstr ""
+
+#~ msgid "Dashboard Overview"
+#~ msgstr "Aperçu du Tableau de Bord"
+
+#~ msgid "Welcome to your dashboard. More content and charts will be added here."
+#~ msgstr ""
+#~ "Bienvenue sur votre tableau de bord. "
+#~ "Plus de contenu et de graphiques "
+#~ "seront ajoutés ici."
+
+#~ msgid "Available Dashboards:"
+#~ msgstr "Tableaux de Bord Disponibles :"
+
+#~ msgid "Course Performance Dashboard"
+#~ msgstr "Tableau de Bord Performance des Cours"
+
+#~ msgid "Permission Denied"
+#~ msgstr "Accès Refusé"
+
