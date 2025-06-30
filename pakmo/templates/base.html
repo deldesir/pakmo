@@ -16,8 +16,8 @@
     <!-- Add any other common CSS links here -->
 </head>
 <body class="d-flex flex-column min-vh-100">
-    <header class="mb-4">
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <header class="sticky-top"> {# Moved sticky-top here, removed mb-4 #}
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
             <div class="container-fluid">
                 {% if current_app.config.get('SHOW_NAVBAR_BRAND', False) %}
                 <a class="navbar-brand" href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('main.index') }}">{{ _('Pakmo') }}</a>
