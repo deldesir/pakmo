@@ -9,6 +9,7 @@ body {
     min-height: 100%; /* Fallback for browsers that don't support vh well with flex */
     display: flex;
     flex-direction: column;
+    padding-top: 70px; /* Adjust this value based on the actual height of your sticky navbar */
 }
 
 .navbar-brand {

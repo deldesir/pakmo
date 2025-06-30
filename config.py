@@ -54,6 +54,16 @@ class Config:
     # For simplicity, an absolute path or a path resolvable from where reports are generated is best.
     # Setting to None if not provided in ENV. Report generators should handle None.
 
+    # Internationalization
+    BABEL_DEFAULT_LOCALE = 'fr_CA'  # Default language (Haitian Creole mapped to fr_CA)
+    LANGUAGES = {
+        'en': 'English',
+        'fr': 'Français',
+        'es': 'Español',
+        'ht': 'Kreyòl Ayisyen'  # 'ht' is the code used in URLs, maps to 'fr_CA' in get_locale
+    }
+    BABEL_TRANSLATION_DIRECTORIES = 'translations' # Relative to application root (pakmo folder)
+
     # UI Configuration
     # Controls whether the brand name (e.g., "Pakmo") is shown in the navbar.
     # Set to 'False' for a white-label experience.
