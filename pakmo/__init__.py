@@ -76,17 +76,9 @@ def create_app(config_class=Config):
     bootstrap.init_app(app) # Initialize Bootstrap with the app
     csrf.init_app(app) # Initialize CSRFProtect with the app
 
-    # Updated LANGUAGES to be a dictionary for display names, and ensure 'ht' is present.
-    # The get_locale function will use the keys of this dictionary.
-    app.config.setdefault('LANGUAGES', {
-        'en': 'English',
-        'fr': 'Français',
-        'es': 'Español',
-        'ht': 'Kreyòl Ayisyen'
-    })
-    app.config.setdefault('BABEL_DEFAULT_LOCALE', 'en')
-    # 'translations' directory is inside the 'pakmo' package (app root)
-    app.config.setdefault('BABEL_TRANSLATION_DIRECTORIES', 'translations')
+    # BABEL_DEFAULT_LOCALE, LANGUAGES, and BABEL_TRANSLATION_DIRECTORIES are now set in config.py
+    # Ensure they are loaded correctly from there by app.config.from_object(config_class)
+    # No need for setdefault here for those specific keys if they are in Config class.
 
     from . import models
     from .auth import bp as auth_bp
