@@ -86,7 +86,7 @@
         </nav>
     </header>
 
-    <main class="container mt-4 flex-shrink-0"> {# Changed mt-3 to mt-4 and added flex-shrink-0 for sticky footer #}
+    <main class="container flex-shrink-0"> {# Removed mt-4, padding-top handled by custom.css #}
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}

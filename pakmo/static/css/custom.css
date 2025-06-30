@@ -9,7 +9,7 @@ body {
     min-height: 100%; /* Fallback for browsers that don't support vh well with flex */
     display: flex;
     flex-direction: column;
-    padding-top: 70px; /* Adjust this value based on the actual height of your sticky navbar */
+    /* padding-top removed from body */
 }
 
 .navbar-brand {
@@ -45,3 +45,8 @@ body {
 }
 
 /* Add more global styles or component-specific overrides here */
+
+/* Add padding to the main content area to prevent overlap with the sticky header */
+main.container {
+    padding-top: 70px; /* Adjust this based on the actual height of the navbar */
+}
