@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>{{ title }}</h1>
+        <a href="{{ url_for('admin.add_new_course') }}" class="btn btn-success">
+            <i class="fas fa-plus me-1"></i> {{ _('Add New Course') }}
+        </a>
+    </div>
+
+    {% include "_flash_messages.html" %}
+
+    {% if courses %}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>{{ _('ID') }}</th>
+                    <th>{{ _('Name') }}</th>
+                    <th>{{ _('School') }}</th>
+                    <th>{{ _('Academic Period') }}</th>
+                    <th>{{ _('Subject') }}</th>
+                    <th>{{ _('Education Level') }}</th>
+                    <th>{{ _('Teacher') }}</th>
+                    <th>{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for course in courses %}
+                <tr>
+                    <td>{{ course.id }}</td>
+                    <td>{{ course.name }}</td>
+                    <td>{{ course.school.name if course.school else _('N/A') }}</td>
+                    <td>{{ course.academic_period.name if course.academic_period else _('N/A') }}</td>
+                    <td>{{ course.subject.name if course.subject else _('N/A') }}</td>
+                    <td>{{ course.education_level.name if course.education_level else _('N/A') }}</td>
+                    <td>{{ (course.teacher.first_name + ' ' + course.teacher.last_name) if course.teacher and course.teacher.last_name else (course.teacher.first_name if course.teacher else _('N/A')) }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.edit_new_course', course_id=course.id) }}" class="btn btn-primary btn-sm" title="{{ _('Edit') }}"><i class="fas fa-edit"></i></a>
+                        <form method="POST" action="{{ url_for('admin.delete_new_course', course_id=course.id) }}" style="display:inline;" onsubmit="return confirm('{{ _('Are you sure you want to delete this course?') }}');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger btn-sm" title="{{ _('Delete') }}"><i class="fas fa-trash-alt"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">{{ _('No courses found.') }}</div>
+    {% endif %}
+</div>
+{% endblock %}

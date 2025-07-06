@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "bootstrap5/table.html" import render_table %}
+{% from "bootstrap5/pagination.html" import render_pagination %} {# Assuming pagination might be added later #}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>{{ title }}</h1>
+        <a href="{{ url_for('admin.add_academic_period') }}" class="btn btn-success">
+            <i class="fas fa-plus me-1"></i> {{ _('Add New Academic Period') }}
+        </a>
+    </div>
+
+    {% include "_flash_messages.html" %} {# Include flash messages partial if you have one #}
+
+    {% if periods %}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>{{ _('ID') }}</th>
+                    <th>{{ _('Name') }}</th>
+                    <th>{{ _('School') }}</th>
+                    <th>{{ _('Start Date') }}</th>
+                    <th>{{ _('End Date') }}</th>
+                    <th>{{ _('Parent Period') }}</th>
+                    <th>{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for period in periods %}
+                <tr>
+                    <td>{{ period.id }}</td>
+                    <td>{{ period.name }}</td>
+                    <td>{{ period.school.name if period.school else _('N/A') }}</td>
+                    <td>{{ period.start_date.strftime('%Y-%m-%d') if period.start_date else '' }}</td>
+                    <td>{{ period.end_date.strftime('%Y-%m-%d') if period.end_date else '' }}</td>
+                    <td>{{ period.parent_period.name if period.parent_period else _('N/A') }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.edit_academic_period', period_id=period.id) }}" class="btn btn-primary btn-sm" title="{{ _('Edit') }}"><i class="fas fa-edit"></i></a>
+                        <form method="POST" action="{{ url_for('admin.delete_academic_period', period_id=period.id) }}" style="display:inline;" onsubmit="return confirm('{{ _('Are you sure you want to delete this academic period?') }}');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger btn-sm" title="{{ _('Delete') }}"><i class="fas fa-trash-alt"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">{{ _('No academic periods found.') }}</div>
+    {% endif %}
+</div>
+{% endblock %}

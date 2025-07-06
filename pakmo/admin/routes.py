@@ -13,6 +13,11 @@ from . import bp
 from flask_babel import _
 from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm, EditContactLogForm, MessageTemplateForm, SiteSettingsForm
 # from ..tasks import process_course_progress_csv # Commenting this out as tasks.py is being modified / old models
+
+# Imports for Phase 2 Academic Models
+from ..models import AcademicPeriod, EducationLevel, Subject, Course as NewCourse, School # School for populating choices
+from ..forms import AcademicPeriodForm, EducationLevelForm, SubjectForm, NewCourseForm # New forms for Phase 2
+
 from sqlalchemy import func # For database functions like COUNT
 from datetime import datetime, timedelta # For date calculations
 from werkzeug.security import generate_password_hash # For hashing new user passwords
@@ -421,3 +426,344 @@ def restore_backup_ui():
             except Exception as e_clean: current_app.logger.error(f"Err cleaning temp dir {temp_dir}: {e_clean}")
         return redirect(url_for('admin.backup_restore_page'))
     flash(_('Invalid file or no file.'), 'danger'); return redirect(url_for('admin.backup_restore_page'))
+
+# --- Academic Period CRUD ---
+@bp.route('/academic-periods')
+@login_required
+@admin_required
+def list_academic_periods():
+    periods = AcademicPeriod.query.join(School).order_by(School.name, AcademicPeriod.start_date.desc()).all()
+    return render_template('admin/academic_periods.html', title=_('Academic Periods'), periods=periods, current_app=current_app)
+
+@bp.route('/academic-periods/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_academic_period():
+    form = AcademicPeriodForm()
+    form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+    # Parent period choices should be filtered by the selected school ideally, or be system-wide if parent_id is not school-specific
+    form.parent_id.choices = [(0, _('--- None (Top Level) ---'))] + [(p.id, f"{p.name} ({p.school.name})") for p in AcademicPeriod.query.join(School).order_by(School.name, AcademicPeriod.name).all()]
+
+    if form.validate_on_submit():
+        period = AcademicPeriod(
+            name=form.name.data,
+            school_id=form.school_id.data,
+            start_date=form.start_date.data,
+            end_date=form.end_date.data,
+            parent_id=form.parent_id.data if form.parent_id.data > 0 else None
+        )
+        try:
+            db.session.add(period)
+            db.session.commit()
+            flash(_('Academic period "%(name)s" added successfully.', name=period.name), 'success')
+            return redirect(url_for('admin.list_academic_periods'))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error adding academic period: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding academic period: {e}", exc_info=True)
+
+    return render_template('admin/academic_period_form.html', title=_('Add Academic Period'), form=form, current_app=current_app)
+
+@bp.route('/academic-periods/<int:period_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_academic_period(period_id):
+    period = AcademicPeriod.query.get_or_404(period_id)
+    form = AcademicPeriodForm(obj=period)
+    form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+    # Exclude current period from its own parent choices
+    form.parent_id.choices = [(0, _('--- None (Top Level) ---'))] + \
+                             [(p.id, f"{p.name} ({p.school.name})") for p in AcademicPeriod.query.join(School).filter(AcademicPeriod.id != period_id).order_by(School.name, AcademicPeriod.name).all()]
+
+    if form.validate_on_submit():
+        period.name = form.name.data
+        period.school_id = form.school_id.data
+        period.start_date = form.start_date.data
+        period.end_date = form.end_date.data
+        # Prevent setting period as its own parent
+        parent_id_data = form.parent_id.data if form.parent_id.data and form.parent_id.data > 0 else None
+        if parent_id_data == period.id:
+            flash(_('An academic period cannot be its own parent.'), 'danger')
+        else:
+            period.parent_id = parent_id_data
+            try:
+                db.session.commit()
+                flash(_('Academic period "%(name)s" updated successfully.', name=period.name), 'success')
+                return redirect(url_for('admin.list_academic_periods'))
+            except Exception as e:
+                db.session.rollback()
+                flash(_('Error updating academic period: %(error)s', error=str(e)), 'danger')
+                current_app.logger.error(f"Error updating academic period {period_id}: {e}", exc_info=True)
+
+    return render_template('admin/academic_period_form.html', title=_('Edit Academic Period'), form=form, period=period, current_app=current_app)
+
+@bp.route('/academic-periods/<int:period_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_academic_period(period_id):
+    period = AcademicPeriod.query.get_or_404(period_id)
+    try:
+        # Check for child periods or linked courses before deleting if direct deletion is problematic
+        # For now, relying on potential DB cascade or error if relations exist and not handled by cascade.
+        db.session.delete(period)
+        db.session.commit()
+        flash(_('Academic period "%(name)s" deleted successfully.', name=period.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting academic period: %(error)s. It might be in use.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting academic period {period_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.list_academic_periods'))
+
+# --- Education Level CRUD ---
+@bp.route('/education-levels')
+@login_required
+@admin_required
+def list_education_levels():
+    levels = EducationLevel.query.join(School).order_by(School.name, EducationLevel.name).all()
+    return render_template('admin/education_levels.html', title=_('Education Levels'), levels=levels, current_app=current_app)
+
+@bp.route('/education-levels/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_education_level():
+    form = EducationLevelForm()
+    form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+    form.parent_id.choices = [(0, _('--- None (Top Level) ---'))] + [(el.id, f"{el.name} ({el.school.name})") for el in EducationLevel.query.join(School).order_by(School.name, EducationLevel.name).all()]
+
+    if form.validate_on_submit():
+        level = EducationLevel(
+            name=form.name.data,
+            school_id=form.school_id.data,
+            level_type_name=form.level_type_name.data,
+            parent_id=form.parent_id.data if form.parent_id.data > 0 else None,
+            is_enrollable=form.is_enrollable.data
+        )
+        try:
+            db.session.add(level)
+            db.session.commit()
+            flash(_('Education level "%(name)s" added successfully.', name=level.name), 'success')
+            return redirect(url_for('admin.list_education_levels'))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error adding education level: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding education level: {e}", exc_info=True)
+
+    return render_template('admin/education_level_form.html', title=_('Add Education Level'), form=form, current_app=current_app)
+
+@bp.route('/education-levels/<int:level_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_education_level(level_id):
+    level = EducationLevel.query.get_or_404(level_id)
+    form = EducationLevelForm(obj=level)
+    form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+    form.parent_id.choices = [(0, _('--- None (Top Level) ---'))] + \
+                             [(el.id, f"{el.name} ({el.school.name})") for el in EducationLevel.query.join(School).filter(EducationLevel.id != level_id).order_by(School.name, EducationLevel.name).all()]
+
+    if form.validate_on_submit():
+        level.name = form.name.data
+        level.school_id = form.school_id.data
+        level.level_type_name = form.level_type_name.data
+        parent_id_data = form.parent_id.data if form.parent_id.data and form.parent_id.data > 0 else None
+        if parent_id_data == level.id:
+            flash(_('An education level cannot be its own parent.'), 'danger')
+        else:
+            level.parent_id = parent_id_data
+            level.is_enrollable = form.is_enrollable.data
+            try:
+                db.session.commit()
+                flash(_('Education level "%(name)s" updated successfully.', name=level.name), 'success')
+                return redirect(url_for('admin.list_education_levels'))
+            except Exception as e:
+                db.session.rollback()
+                flash(_('Error updating education level: %(error)s', error=str(e)), 'danger')
+                current_app.logger.error(f"Error updating education level {level_id}: {e}", exc_info=True)
+
+    return render_template('admin/education_level_form.html', title=_('Edit Education Level'), form=form, level=level, current_app=current_app)
+
+@bp.route('/education-levels/<int:level_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_education_level(level_id):
+    level = EducationLevel.query.get_or_404(level_id)
+    try:
+        db.session.delete(level)
+        db.session.commit()
+        flash(_('Education level "%(name)s" deleted successfully.', name=level.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting education level: %(error)s. It might be in use or have child levels.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting education level {level_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.list_education_levels'))
+
+# --- Subject CRUD ---
+@bp.route('/subjects')
+@login_required
+@admin_required
+def list_subjects():
+    subjects = Subject.query.join(School).order_by(School.name, Subject.name).all()
+    return render_template('admin/subjects.html', title=_('Subjects'), subjects=subjects, current_app=current_app)
+
+@bp.route('/subjects/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_subject():
+    form = SubjectForm()
+    form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+    if form.validate_on_submit():
+        subject = Subject(
+            name=form.name.data,
+            school_id=form.school_id.data,
+            code=form.code.data
+        )
+        try:
+            db.session.add(subject)
+            db.session.commit()
+            flash(_('Subject "%(name)s" added successfully.', name=subject.name), 'success')
+            return redirect(url_for('admin.list_subjects'))
+        except Exception as e:
+            db.session.rollback()
+            # Check for unique constraint violation (specific to SQLAlchemy and backend)
+            if "UNIQUE constraint failed" in str(e) or "Duplicate entry" in str(e): # Adapt based on actual DB error
+                 flash(_('A subject with this name already exists for this school.'), 'danger')
+            else:
+                flash(_('Error adding subject: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding subject: {e}", exc_info=True)
+
+    return render_template('admin/subject_form.html', title=_('Add Subject'), form=form, current_app=current_app)
+
+@bp.route('/subjects/<int:subject_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_subject(subject_id):
+    subject = Subject.query.get_or_404(subject_id)
+    form = SubjectForm(obj=subject)
+    form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+    if form.validate_on_submit():
+        subject.name = form.name.data
+        subject.school_id = form.school_id.data
+        subject.code = form.code.data
+        try:
+            db.session.commit()
+            flash(_('Subject "%(name)s" updated successfully.', name=subject.name), 'success')
+            return redirect(url_for('admin.list_subjects'))
+        except Exception as e:
+            db.session.rollback()
+            if "UNIQUE constraint failed" in str(e) or "Duplicate entry" in str(e):
+                 flash(_('A subject with this name already exists for this school.'), 'danger')
+            else:
+                flash(_('Error updating subject: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error updating subject {subject_id}: {e}", exc_info=True)
+
+    return render_template('admin/subject_form.html', title=_('Edit Subject'), form=form, subject=subject, current_app=current_app)
+
+@bp.route('/subjects/<int:subject_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_subject(subject_id):
+    subject = Subject.query.get_or_404(subject_id)
+    try:
+        db.session.delete(subject)
+        db.session.commit()
+        flash(_('Subject "%(name)s" deleted successfully.', name=subject.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting subject: %(error)s. It might be in use by courses.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting subject {subject_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.list_subjects'))
+
+# --- New Course CRUD (courses_new table) ---
+@bp.route('/new-courses') # Differentiate from old /courses if that's still active
+@login_required
+@admin_required
+def list_new_courses():
+    # Joining with related tables for display
+    courses = NewCourse.query \
+                .join(School, NewCourse.school_id == School.id) \
+                .join(AcademicPeriod, NewCourse.academic_period_id == AcademicPeriod.id) \
+                .join(Subject, NewCourse.subject_id == Subject.id) \
+                .outerjoin(EducationLevel, NewCourse.education_level_id == EducationLevel.id) \
+                .outerjoin(Person, NewCourse.teacher_person_id == Person.id) \
+                .order_by(School.name, AcademicPeriod.start_date.desc(), Subject.name, NewCourse.name).all()
+    return render_template('admin/new_courses.html', title=_('Courses (New)'), courses=courses, current_app=current_app)
+
+@bp.route('/new-courses/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_new_course():
+    form = NewCourseForm()
+    form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+    # Dependent dropdowns (AcademicPeriod, Subject, EducationLevel) might be populated via JS based on school_id,
+    # or show all for simplicity in this first pass.
+    form.academic_period_id.choices = [(ap.id, f"{ap.name} ({ap.school.name})") for ap in AcademicPeriod.query.join(School).order_by(School.name, AcademicPeriod.name).all()]
+    form.subject_id.choices = [(s.id, f"{s.name} ({s.school.name})") for s in Subject.query.join(School).order_by(School.name, Subject.name).all()]
+    form.education_level_id.choices = [(0, _('--- None ---'))] + [(el.id, f"{el.name} ({el.school.name})") for el in EducationLevel.query.join(School).order_by(School.name, EducationLevel.name).all()]
+    form.teacher_person_id.choices = [(0, _('--- None ---'))] + [(p.id, f"{p.first_name} {p.last_name}") for p in Person.query.order_by(Person.last_name, Person.first_name).all()] # Consider filtering by role='teacher' later via SchoolMembership
+
+    if form.validate_on_submit():
+        course = NewCourse(
+            name=form.name.data,
+            school_id=form.school_id.data,
+            academic_period_id=form.academic_period_id.data,
+            subject_id=form.subject_id.data,
+            education_level_id=form.education_level_id.data if form.education_level_id.data > 0 else None,
+            teacher_person_id=form.teacher_person_id.data if form.teacher_person_id.data > 0 else None,
+            description=form.description.data
+        )
+        try:
+            db.session.add(course)
+            db.session.commit()
+            flash(_('Course "%(name)s" added successfully.', name=course.name), 'success')
+            return redirect(url_for('admin.list_new_courses'))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error adding course: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding new course: {e}", exc_info=True)
+
+    return render_template('admin/new_course_form.html', title=_('Add New Course'), form=form, current_app=current_app)
+
+@bp.route('/new-courses/<int:course_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_new_course(course_id):
+    course = NewCourse.query.get_or_404(course_id)
+    form = NewCourseForm(obj=course)
+    form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+    form.academic_period_id.choices = [(ap.id, f"{ap.name} ({ap.school.name})") for ap in AcademicPeriod.query.join(School).order_by(School.name, AcademicPeriod.name).all()]
+    form.subject_id.choices = [(s.id, f"{s.name} ({s.school.name})") for s in Subject.query.join(School).order_by(School.name, Subject.name).all()]
+    form.education_level_id.choices = [(0, _('--- None ---'))] + [(el.id, f"{el.name} ({el.school.name})") for el in EducationLevel.query.join(School).order_by(School.name, EducationLevel.name).all()]
+    form.teacher_person_id.choices = [(0, _('--- None ---'))] + [(p.id, f"{p.first_name} {p.last_name}") for p in Person.query.order_by(Person.last_name, Person.first_name).all()]
+
+    if form.validate_on_submit():
+        course.name = form.name.data
+        course.school_id = form.school_id.data
+        course.academic_period_id = form.academic_period_id.data
+        course.subject_id = form.subject_id.data
+        course.education_level_id = form.education_level_id.data if form.education_level_id.data > 0 else None
+        course.teacher_person_id = form.teacher_person_id.data if form.teacher_person_id.data > 0 else None
+        course.description = form.description.data
+        try:
+            db.session.commit()
+            flash(_('Course "%(name)s" updated successfully.', name=course.name), 'success')
+            return redirect(url_for('admin.list_new_courses'))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error updating course: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error updating new course {course_id}: {e}", exc_info=True)
+
+    return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, current_app=current_app)
+
+@bp.route('/new-courses/<int:course_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_new_course(course_id):
+    course = NewCourse.query.get_or_404(course_id)
+    try:
+        db.session.delete(course)
+        db.session.commit()
+        flash(_('Course "%(name)s" deleted successfully.', name=course.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting course: %(error)s. It might be in use.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting new course {course_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.list_new_courses'))

@@ -168,5 +168,42 @@ class SiteSettingsForm(FlaskForm):
     def __init__(self, *args, **kwargs):
         super(SiteSettingsForm, self).__init__(*args, **kwargs)
         # Choices for template selection will be populated in the route handler
-        # Example: self.action_needed_whatsapp_default_template_name.choices = [('', 'None (Use System Default)')] + [(tpl.name, tpl.name) for tpl in MessageTemplate.query.order_by('name').all()]
-        # self.student_dashboard_whatsapp_default_template_name.choices = [('', 'None (Use System Default)')] + [(tpl.name, tpl.name) for tpl in MessageTemplate.query.order_by('name').all()]
+
+# --- Forms for Academic Structure (Phase 2) ---
+from wtforms import DateField # For Date fields
+
+class AcademicPeriodForm(FlaskForm):
+    name = StringField(_l('Period Name'), validators=[DataRequired(), Length(max=100)])
+    school_id = SelectField(_l('School'), coerce=int, validators=[DataRequired()]) # Will be populated in route
+    start_date = DateField(_l('Start Date'), validators=[DataRequired()], format='%Y-%m-%d')
+    end_date = DateField(_l('End Date'), validators=[DataRequired()], format='%Y-%m-%d')
+    parent_id = SelectField(_l('Parent Period (Optional)'), coerce=int, validators=[Optional()]) # For nesting
+    submit = SubmitField(_l('Save Academic Period'))
+
+    def validate_end_date(self, field):
+        if self.start_date.data and field.data and field.data < self.start_date.data:
+            raise ValidationError(_l('End date cannot be earlier than start date.'))
+
+class EducationLevelForm(FlaskForm):
+    name = StringField(_l('Level Name'), validators=[DataRequired(), Length(max=100)])
+    school_id = SelectField(_l('School'), coerce=int, validators=[DataRequired()])
+    level_type_name = StringField(_l('Level Type (e.g., Cycle, Niveau)'), validators=[Optional(), Length(max=100)])
+    parent_id = SelectField(_l('Parent Level (Optional)'), coerce=int, validators=[Optional()])
+    is_enrollable = BooleanField(_l('Is Directly Enrollable?'))
+    submit = SubmitField(_l('Save Education Level'))
+
+class SubjectForm(FlaskForm):
+    name = StringField(_l('Subject Name'), validators=[DataRequired(), Length(max=150)])
+    school_id = SelectField(_l('School'), coerce=int, validators=[DataRequired()])
+    code = StringField(_l('Subject Code (Optional)'), validators=[Optional(), Length(max=50)])
+    submit = SubmitField(_l('Save Subject'))
+
+class NewCourseForm(FlaskForm): # Renamed to NewCourseForm to avoid conflict with old AddCourseForm/EditCourseForm
+    name = StringField(_l('Course Name'), validators=[DataRequired(), Length(max=255)])
+    school_id = SelectField(_l('School'), coerce=int, validators=[DataRequired()])
+    academic_period_id = SelectField(_l('Academic Period'), coerce=int, validators=[DataRequired()])
+    subject_id = SelectField(_l('Subject'), coerce=int, validators=[DataRequired()])
+    education_level_id = SelectField(_l('Education Level (Optional)'), coerce=int, validators=[Optional()])
+    teacher_person_id = SelectField(_l('Teacher (Optional)'), coerce=int, validators=[Optional()])
+    description = TextAreaField(_l('Description (Optional)'))
+    submit = SubmitField(_l('Save Course'))
