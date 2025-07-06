@@ -6,10 +6,12 @@
 {% block content %} {# Corrected block name to match base.html #}
 <div class="container mt-4">
     <h1>{{ title }}</h1>
-    {% if not is_new_user %}
-    <p>{{ _('Editing User:') }} <strong>{{ user.email }}</strong></p>
+    {% if not is_new_user and user_proxy and user_proxy.user and user_proxy.person %}
+    <p>{{ _('Editing User:') }} <strong>{{ user_proxy.user.username }}</strong> ({{ user_proxy.person.first_name }} {{ user_proxy.person.last_name }})</p>
+    {% elif is_new_user %}
+    <p>{{ _('Creating a new user and associated person profile. All fields marked with * are required, including password for the user account.') }}</p>
     {% else %}
-    <p>{{ _('Creating a new user. All fields marked with * are required, including password.') }}</p>
+    <p>{{ _('Edit User Details') }}</p> {# Fallback if user_proxy is not fully populated, though route should ensure it #}
     {% endif %}
 
     {# Flash messages, similar to other admin templates if needed #}

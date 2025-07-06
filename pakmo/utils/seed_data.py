@@ -1,6 +1,7 @@
-from pakmo.models import MessageTemplate
+from pakmo.models import MessageTemplate, School, Permission, Role, RolePermission, Person, User, UserRole
 from pakmo import db
 from flask import current_app
+from werkzeug.security import generate_password_hash
 
 DEFAULT_TEMPLATES = [
     {
@@ -67,12 +68,173 @@ def seed_message_templates():
     print(f"Seeding complete. Added: {count_added}, Already Existed: {count_existed}")
     return count_added, count_existed
 
+DEFAULT_SCHOOL_NAME = "Default Pakmo School"
+DEFAULT_ADMIN_USERNAME = "admin"
+DEFAULT_ADMIN_EMAIL = "admin@example.com" # For Person.email
+DEFAULT_ADMIN_PASSWORD = "password" # Change in production!
+
+def seed_core_data():
+    """Seeds core data like default school, permissions, and system admin role."""
+    print("Starting to seed core data...")
+
+    # 1. Default School
+    default_school = School.query.filter_by(name=DEFAULT_SCHOOL_NAME).first()
+    if not default_school:
+        default_school = School(name=DEFAULT_SCHOOL_NAME, email=f"info@{DEFAULT_SCHOOL_NAME.lower().replace(' ', '')}.com")
+        db.session.add(default_school)
+        print(f"Added default school: {DEFAULT_SCHOOL_NAME}")
+    else:
+        print(f"Default school '{DEFAULT_SCHOOL_NAME}' already exists.")
+
+    # 2. Permissions
+    permissions_to_seed = [
+        {'name': 'admin:access', 'description': 'General access to admin sections.'},
+        {'name': 'user:manage', 'description': 'Ability to create, edit, and delete users.'},
+        {'name': 'role:manage', 'description': 'Ability to manage roles and permissions.'},
+        # Add more granular permissions as needed for other modules later
+    ]
+    created_permissions = {}
+    for perm_data in permissions_to_seed:
+        perm = Permission.query.filter_by(name=perm_data['name']).first()
+        if not perm:
+            perm = Permission(name=perm_data['name'], description=perm_data['description'])
+            db.session.add(perm)
+            print(f"Added permission: {perm.name}")
+        else:
+            print(f"Permission '{perm.name}' already exists.")
+        created_permissions[perm.name] = perm
+
+    # 3. SystemAdmin Role (System-wide, so school_id is None)
+    sys_admin_role = Role.query.filter_by(name="SystemAdmin", school_id=None).first()
+    if not sys_admin_role:
+        sys_admin_role = Role(name="SystemAdmin", description="System Administrator with all permissions.", school_id=None)
+        db.session.add(sys_admin_role)
+        print("Added SystemAdmin role.")
+    else:
+        print("SystemAdmin role already exists.")
+
+    db.session.flush() # Ensure role and permissions have IDs before linking
+
+    # 4. Link Permissions to SystemAdmin Role
+    if sys_admin_role and created_permissions:
+        for perm_name, perm_obj in created_permissions.items():
+            rp_exists = RolePermission.query.filter_by(role_id=sys_admin_role.id, permission_id=perm_obj.id).first()
+            if not rp_exists:
+                rp = RolePermission(role_id=sys_admin_role.id, permission_id=perm_obj.id)
+                db.session.add(rp)
+                print(f"Linked permission '{perm_name}' to SystemAdmin role.")
+            else:
+                print(f"Permission '{perm_name}' already linked to SystemAdmin role.")
+
+    try:
+        db.session.commit()
+        print("Core data seeding committed.")
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error seeding core data: {e}")
+        current_app.logger.error(f"Error seeding core data: {e}", exc_info=True)
+
+    return default_school, sys_admin_role
+
+
+def create_admin_user_if_not_exists(username=DEFAULT_ADMIN_USERNAME,
+                                    password=DEFAULT_ADMIN_PASSWORD,
+                                    email=DEFAULT_ADMIN_EMAIL,
+                                    first_name="Admin", last_name="User"):
+    """Creates a default admin Person and User account if it doesn't exist and assigns SystemAdmin role."""
+    print(f"Checking for admin user: {username}...")
+    admin_user = User.query.filter_by(username=username).first()
+    if admin_user:
+        print(f"Admin user '{username}' already exists.")
+        return admin_user, None # Return existing user and no new person
+
+    # Ensure SystemAdmin role exists (it should if seed_core_data ran)
+    sys_admin_role = Role.query.filter_by(name="SystemAdmin", school_id=None).first()
+    if not sys_admin_role:
+        print("SystemAdmin role not found. Please seed core data first.")
+        # Optionally, call seed_core_data here or raise an error
+        _, sys_admin_role = seed_core_data() # Try to seed it
+        if not sys_admin_role:
+             print("Failed to create SystemAdmin role. Admin user cannot be created with this role.")
+             return None, None
+
+
+    print(f"Admin user '{username}' not found. Creating...")
+    try:
+        admin_person = Person.query.filter_by(email=email).first()
+        if not admin_person:
+            admin_person = Person(
+                first_name=first_name,
+                last_name=last_name,
+                email=email
+                # Other Person fields can be defaults or set later
+            )
+            db.session.add(admin_person)
+            db.session.flush() # Get admin_person.id
+            print(f"Created Person for admin: {email}")
+        else:
+            print(f"Person with email {email} already exists. Linking admin user to this person.")
+
+        hashed_password = generate_password_hash(password)
+        admin_user = User(
+            username=username,
+            password_hash=hashed_password,
+            person_id=admin_person.id,
+            is_active_user=1
+        )
+        db.session.add(admin_user)
+        db.session.flush() # Get admin_user.id
+        print(f"Created User account for admin: {username}")
+
+        # Assign SystemAdmin role
+        if sys_admin_role:
+            user_role_link = UserRole.query.filter_by(user_id=admin_user.id, role_id=sys_admin_role.id).first()
+            if not user_role_link:
+                user_role_link = UserRole(user_id=admin_user.id, role_id=sys_admin_role.id)
+                db.session.add(user_role_link)
+                print(f"Assigned SystemAdmin role to {username}.")
+
+        db.session.commit()
+        print(f"Admin user {username} created and committed successfully.")
+        return admin_user, admin_person
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error creating admin user {username}: {e}")
+        current_app.logger.error(f"Error creating admin user {username}: {e}", exc_info=True)
+        return None, None
+
+
 def register_cli_commands(app):
+    @app.cli.command('seed-all')
+    def seed_all_command():
+        """Seeds all initial data: message templates, core data, and default admin."""
+        with app.app_context():
+            print("--- Seeding Message Templates ---")
+            seed_message_templates()
+            print("\n--- Seeding Core Data (School, Permissions, Roles) ---")
+            seed_core_data()
+            print("\n--- Ensuring Default Admin User ---")
+            create_admin_user_if_not_exists()
+            print("\n--- All seeding tasks complete. ---")
+
     @app.cli.command('seed-templates')
     def seed_templates_command():
         """Seeds the database with default message templates."""
         with app.app_context(): # Ensure we are in app context for db operations
             seed_message_templates()
+
+    @app.cli.command('seed-core')
+    def seed_core_command():
+        """Seeds core school, permissions, and roles."""
+        with app.app_context():
+            seed_core_data()
+
+    @app.cli.command('create-default-admin')
+    def create_default_admin_command():
+        """Creates the default admin user if it doesn't exist."""
+        with app.app_context():
+            create_admin_user_if_not_exists()
+
 
 # Example of how to potentially call this from flask shell:
 # from pakmo.utils.seed_data import seed_message_templates
