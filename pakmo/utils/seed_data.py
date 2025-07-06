@@ -1,4 +1,6 @@
-from pakmo.models import MessageTemplate, School, Permission, Role, RolePermission, Person, User, UserRole
+from pakmo.models import (MessageTemplate, School, Permission, Role, RolePermission,
+                        Person, User, UserRole, AcademicPeriod, EducationLevel, Subject,
+                        Course as NewCourse) # NewCourse is the alias for the new Course model
 from pakmo import db
 from flask import current_app
 from werkzeug.security import generate_password_hash
@@ -203,16 +205,141 @@ def create_admin_user_if_not_exists(username=DEFAULT_ADMIN_USERNAME,
         current_app.logger.error(f"Error creating admin user {username}: {e}", exc_info=True)
         return None, None
 
+def seed_academic_data():
+    """Seeds basic academic data like academic periods, education levels, and subjects."""
+    print("Starting to seed academic data...")
+
+    default_school = School.query.filter_by(name=DEFAULT_SCHOOL_NAME).first()
+    if not default_school:
+        print(f"Default school '{DEFAULT_SCHOOL_NAME}' not found. Please seed core data first or ensure it exists.")
+        # Optionally create it here if that's desired behavior
+        # default_school, _ = seed_core_data() # This might re-run other core seeding
+        # if not default_school:
+        #     print("Failed to create/find default school. Aborting academic data seeding.")
+        #     return
+        print("Attempting to create default school as part of academic seeding...")
+        default_school = School(name=DEFAULT_SCHOOL_NAME, email=f"info@{DEFAULT_SCHOOL_NAME.lower().replace(' ', '')}.com")
+        db.session.add(default_school)
+        try:
+            db.session.commit() # Commit school so it has an ID
+            print(f"Created default school: {DEFAULT_SCHOOL_NAME} during academic seed.")
+        except Exception as e:
+            db.session.rollback()
+            print(f"Failed to create default school: {e}. Aborting academic data seeding.")
+            return
+
+
+    # 1. Academic Period
+    ap_name = "2024-2025 Academic Year"
+    academic_period = AcademicPeriod.query.filter_by(name=ap_name, school_id=default_school.id).first()
+    if not academic_period:
+        from datetime import date # Ensure date is imported
+        academic_period = AcademicPeriod(
+            name=ap_name,
+            school_id=default_school.id,
+            start_date=date(2024, 9, 1),
+            end_date=date(2025, 6, 30)
+        )
+        db.session.add(academic_period)
+        print(f"Added Academic Period: {ap_name}")
+    else:
+        print(f"Academic Period '{ap_name}' already exists for {default_school.name}.")
+
+    # 2. Education Levels
+    levels_to_seed = [
+        {"name": "Fondamental", "type": "Cycle", "school_id": default_school.id, "is_enrollable": 0, "parent_name": None},
+        {"name": "1ère Année Fondamentale", "type": "Niveau", "school_id": default_school.id, "is_enrollable": 1, "parent_name": "Fondamental"},
+        {"name": "Secondaire", "type": "Cycle", "school_id": default_school.id, "is_enrollable": 0, "parent_name": None},
+        {"name": "NS1", "type": "Niveau", "school_id": default_school.id, "is_enrollable": 1, "parent_name": "Secondaire"},
+    ]
+    created_levels = {}
+    for level_data in levels_to_seed:
+        parent_level_id = None
+        if level_data["parent_name"]:
+            parent_obj = created_levels.get(level_data["parent_name"]) # Check already created ones this session
+            if not parent_obj: # Query DB if not in current batch (e.g. if run multiple times)
+                 parent_obj = EducationLevel.query.filter_by(name=level_data["parent_name"], school_id=default_school.id).first()
+            if parent_obj:
+                parent_level_id = parent_obj.id
+            else:
+                print(f"Warning: Parent level '{level_data['parent_name']}' not found for '{level_data['name']}'. Setting as top-level.")
+
+        level = EducationLevel.query.filter_by(name=level_data["name"], school_id=level_data["school_id"]).first()
+        if not level:
+            level = EducationLevel(
+                name=level_data["name"],
+                school_id=level_data["school_id"],
+                level_type_name=level_data["type"],
+                parent_id=parent_level_id,
+                is_enrollable=level_data["is_enrollable"]
+            )
+            db.session.add(level)
+            print(f"Added Education Level: {level.name}")
+        else:
+            print(f"Education Level '{level.name}' already exists for {default_school.name}.")
+        created_levels[level.name] = level # Store for parent lookup within this seeding session
+
+    # 3. Subjects
+    subjects_to_seed = [
+        {"name": "Mathématiques", "code": "MATH", "school_id": default_school.id},
+        {"name": "Histoire", "code": "HIST", "school_id": default_school.id},
+        {"name": "Français", "code": "FRAN", "school_id": default_school.id},
+    ]
+    created_subjects = {}
+    for subject_data in subjects_to_seed:
+        subject = Subject.query.filter_by(name=subject_data["name"], school_id=subject_data["school_id"]).first()
+        if not subject:
+            subject = Subject(
+                name=subject_data["name"],
+                school_id=subject_data["school_id"],
+                code=subject_data["code"]
+            )
+            db.session.add(subject)
+            print(f"Added Subject: {subject.name}")
+        else:
+            print(f"Subject '{subject.name}' already exists for {default_school.name}.")
+        created_subjects[subject.name] = subject
+
+    # 4. Optional: Sample Course
+    # Ensure prerequisite data is available
+    if academic_period and created_subjects.get("Mathématiques") and created_levels.get("1ère Année Fondamentale"):
+        course_name = "Mathématiques - 1ère Année Fondamentale 2024-2025"
+        course = NewCourse.query.filter_by(name=course_name, school_id=default_school.id).first()
+        if not course:
+            course = NewCourse(
+                name=course_name,
+                school_id=default_school.id,
+                academic_period_id=academic_period.id,
+                subject_id=created_subjects["Mathématiques"].id,
+                education_level_id=created_levels["1ère Année Fondamentale"].id,
+                description="Introduction aux mathématiques pour la 1ère année fondamentale."
+                # teacher_person_id could be set if a teacher Person is seeded/available
+            )
+            db.session.add(course)
+            print(f"Added sample Course: {course.name}")
+        else:
+            print(f"Sample Course '{course.name}' already exists.")
+
+    try:
+        db.session.commit()
+        print("Academic data seeding committed.")
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error seeding academic data: {e}")
+        current_app.logger.error(f"Error seeding academic data: {e}", exc_info=True)
+
 
 def register_cli_commands(app):
     @app.cli.command('seed-all')
     def seed_all_command():
-        """Seeds all initial data: message templates, core data, and default admin."""
+        """Seeds all initial data: message templates, core data, academic data, and default admin."""
         with app.app_context():
             print("--- Seeding Message Templates ---")
             seed_message_templates()
             print("\n--- Seeding Core Data (School, Permissions, Roles) ---")
             seed_core_data()
+            print("\n--- Seeding Academic Data ---")
+            seed_academic_data()
             print("\n--- Ensuring Default Admin User ---")
             create_admin_user_if_not_exists()
             print("\n--- All seeding tasks complete. ---")

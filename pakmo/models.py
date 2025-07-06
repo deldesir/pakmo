@@ -254,6 +254,85 @@ class OrganizationalUnit(db.Model):
 # Placeholder for other old models that will be adapted or removed later
 # (e.g., Course, CourseActivity, Enrollment, ActivityCompletion)
 
+# =============================================================================
+# 4. ACADEMIC STRUCTURE & OFFERINGS
+# =============================================================================
+
+class AcademicPeriod(db.Model):
+    __tablename__ = 'academic_periods'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), nullable=False)
+    name = Column(String(100), nullable=False)  # e.g., '2025-2026', 'Fall 2025'
+    start_date = Column(Date, nullable=False)
+    end_date = Column(Date, nullable=False)
+    parent_id = Column(Integer, ForeignKey('academic_periods.id', ondelete='CASCADE'), nullable=True) # To nest terms within a year
+
+    school = relationship('School', backref=db.backref('academic_periods', lazy='dynamic', cascade="all, delete-orphan"))
+    children_periods = relationship('AcademicPeriod', backref=db.backref('parent_period', remote_side=[id]), lazy='dynamic', cascade="all, delete-orphan")
+    # courses = relationship('Course', backref='academic_period', lazy='dynamic')
+    # enrollments = relationship('Enrollment', backref='academic_period', lazy='dynamic')
+    # gpa_history_entries = relationship('GPAHistory', backref='academic_period', lazy='dynamic')
+
+
+    def __repr__(self):
+        return f'<AcademicPeriod {self.name} (School ID: {self.school_id})>'
+
+class EducationLevel(db.Model):
+    __tablename__ = 'education_levels'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), nullable=False)
+    parent_id = Column(Integer, ForeignKey('education_levels.id', ondelete='CASCADE'), nullable=True) # Self-reference
+    name = Column(String(100), nullable=False)  # e.g., 'Fondamental', '1ère AF'
+    level_type_name = Column(String(100))      # Descriptive type: 'Cycle', 'Niveau'
+    is_enrollable = Column(Integer, default=0) # Can students enroll directly? (1=Yes)
+
+    school = relationship('School', backref=db.backref('education_levels', lazy='dynamic', cascade="all, delete-orphan"))
+    children_levels = relationship('EducationLevel', backref=db.backref('parent_level', remote_side=[id]), lazy='dynamic', cascade="all, delete-orphan")
+    # courses = relationship('Course', backref='education_level', lazy='dynamic')
+    # enrollments = relationship('Enrollment', backref='education_level', lazy='dynamic')
+
+    def __repr__(self):
+        return f'<EducationLevel {self.name} (School ID: {self.school_id})>'
+
+class Subject(db.Model):
+    __tablename__ = 'subjects'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), nullable=False)
+    name = Column(String(150), nullable=False)  # e.g., 'Mathématiques', 'Histoire'
+    code = Column(String(50))
+
+    school = relationship('School', backref=db.backref('subjects', lazy='dynamic', cascade="all, delete-orphan"))
+    # courses = relationship('Course', backref='subject', lazy='dynamic')
+
+    __table_args__ = (UniqueConstraint('school_id', 'name', name='uq_school_subject_name'),)
+
+    def __repr__(self):
+        return f'<Subject {self.name} (School ID: {self.school_id})>'
+
+class Course(db.Model): # This is the NEW Course model
+    __tablename__ = 'courses_new' # Using a temporary name to avoid conflict with any old 'courses' table if it exists
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), nullable=False)
+    academic_period_id = Column(Integer, ForeignKey('academic_periods.id'), nullable=False)
+    subject_id = Column(Integer, ForeignKey('subjects.id'), nullable=False)
+    education_level_id = Column(Integer, ForeignKey('education_levels.id'), nullable=True) # Optional
+    teacher_person_id = Column(Integer, ForeignKey('persons.id'), nullable=True) # Optional
+    name = Column(String(255), nullable=False) # e.g., 'Mathématiques - 1ère AF - Section A'
+    description = Column(Text)
+
+    school = relationship('School', backref=db.backref('courses_new', lazy='dynamic', cascade="all, delete-orphan"))
+    academic_period = relationship('AcademicPeriod', backref=db.backref('courses', lazy='dynamic'))
+    subject = relationship('Subject', backref=db.backref('courses', lazy='dynamic'))
+    education_level = relationship('EducationLevel', backref=db.backref('courses', lazy='dynamic'))
+    teacher = relationship('Person', foreign_keys=[teacher_person_id], backref=db.backref('courses_taught', lazy='dynamic'))
+    # course_enrollments = relationship('CourseEnrollment', backref='course', lazy='dynamic', cascade="all, delete-orphan")
+    # evaluations = relationship('Evaluation', backref='course', lazy='dynamic', cascade="all, delete-orphan")
+    # attendance_records = relationship('Attendance', backref='course', lazy='dynamic', cascade="all, delete-orphan")
+    # contact_logs_for_course = relationship('ContactLog', backref='course_context', lazy='dynamic', foreign_keys='ContactLog.course_id') # If ContactLog needs course link
+
+    def __repr__(self):
+        return f'<Course {self.name} (ID: {self.id})>'
+
 
 # =============================================================================
 # CONTACT LOG & MESSAGE TEMPLATE (from old schema, adapted)
