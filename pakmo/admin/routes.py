@@ -774,6 +774,12 @@ def add_new_course():
                                            .options(db.joinedload(CourseEvaluation.evaluation_type))\
                                            .order_by(CourseEvaluation.due_date.desc(), CourseEvaluation.name).all()
 
+    # Get sections for this course to display on the form
+    course_sections = CourseSection.query.filter_by(course_id=course.id)\
+                                     .outerjoin(Person, CourseSection.teacher_person_id == Person.id)\
+                                     .options(db.joinedload(CourseSection.teacher))\
+                                     .order_by(CourseSection.section_identifier).all()
+
 
     if form.validate_on_submit():
         # Additional validation: Ensure selected teacher (if any) belongs to the selected course's school
@@ -869,7 +875,7 @@ def edit_new_course(course_id):
                 form.teacher_person_id.choices = [(0, _('--- Select Teacher ---'))] + \
                                                  [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
                                                   for p in current_teacher_choices_query.order_by(Person.last_name, Person.first_name).all()]
-                return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, evaluations=course_evaluations, current_app=current_app)
+                return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, evaluations=course_evaluations, sections=course_sections, current_app=current_app)
 
         course.name = form.name.data
         course.school_id = form.school_id.data
@@ -887,7 +893,7 @@ def edit_new_course(course_id):
             flash(_('Error updating course: %(error)s', error=str(e)), 'danger')
             current_app.logger.error(f"Error updating new course {course_id}: {e}", exc_info=True)
 
-    return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, evaluations=course_evaluations, current_app=current_app)
+    return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, evaluations=course_evaluations, sections=course_sections, current_app=current_app)
 
 @bp.route('/new-courses/<int:course_id>/delete', methods=['POST'])
 @login_required
@@ -932,6 +938,22 @@ def populate_enrollment_form_choices(form, school_id_filter=None):
     form.course_id.choices = [(0, _('--- Select Course ---'))] + \
                              [(c.id, f"{c.name} ({c.school.name})")
                               for c in courses]
+
+    # Populate course section choices - this should ideally be dynamic based on selected course_id
+    # For now, if course_id_filter is available (e.g., editing an existing enrollment, or adding from a course context),
+    # we can populate sections for THAT course.
+    # Otherwise, the section dropdown might be empty or show all sections from all courses (less ideal).
+    form.course_section_id.choices = [(0, _('-- Select Section (If Applicable) --'))]
+    if school_id_filter: # Assuming course_id_filter implies we know the school, and potentially the course for sections
+        # This is a placeholder. Ideally, we'd get course_id if available to filter sections.
+        # If we are editing an enrollment, we'd know its course_id.
+        # If adding from a course page, we'd know the course_id.
+        # For a general add page, this needs JS or a two-step process.
+        # Let's assume for now this helper is called when course context is somewhat known (e.g. via school_id_filter)
+        # and we might need to pass course_id explicitly to it later.
+        # For now, it will be empty unless populated specifically by the calling route after course is selected.
+        pass
+
     return form
 
 @bp.route('/course-enrollments')
@@ -963,32 +985,54 @@ def list_course_enrollments():
 def add_course_enrollment(course_id=None):
     form = CourseEnrollmentForm()
 
-    # If coming from a specific course, pre-select it and filter students/courses by that course's school
-    target_course = None
-    if course_id:
+    target_course_for_sections = None # Used to populate sections dropdown
+    if course_id: # Coming from /new-courses/<course_id>/enrollments/add
         target_course = NewCourse.query.get_or_404(course_id)
         form.course_id.data = target_course.id
+        form.course_id.render_kw = {'disabled': True} # Disable course selection if context is fixed
         populate_enrollment_form_choices(form, school_id_filter=target_course.school_id)
-    else:
+        target_course_for_sections = target_course
+    elif form.course_id.data and form.course_id.data > 0: # Form submitted, course_id was selected
+        target_course_for_sections = NewCourse.query.get(form.course_id.data)
+        populate_enrollment_form_choices(form, school_id_filter=target_course_for_sections.school_id if target_course_for_sections else None)
+    else: # Initial GET for general add page
         populate_enrollment_form_choices(form)
 
+    # Populate sections if a course is determined
+    if target_course_for_sections:
+        form.course_section_id.choices = [(0, _('-- Select Section (Optional) --'))] + \
+            [(s.id, s.section_identifier) for s in CourseSection.query.filter_by(course_id=target_course_for_sections.id).order_by('section_identifier').all()]
+    else:
+        form.course_section_id.choices = [(0, _('-- Select Course First --'))]
+
+
     if form.validate_on_submit():
-        # Ensure the selected course exists and get its school_id
-        selected_course = NewCourse.query.get(form.course_id.data)
-        if not selected_course:
-            flash(_("Invalid course selected."), "danger")
-            # Repopulate form choices before rendering again
-            if target_course: populate_enrollment_form_choices(form, school_id_filter=target_course.school_id)
-            else: populate_enrollment_form_choices(form)
-            return render_template('admin/course_enrollment_form.html', title=_('Add Course Enrollment'), form=form, current_app=current_app)
+        selected_course = NewCourse.query.get(form.course_id.data) # This should always be valid due to form validation
+        if not selected_course: # Should not happen if form validation is correct
+            flash(_("Invalid course selected."), "danger"); return redirect(url_for('admin.list_course_enrollments'))
+
+        selected_section_id = form.course_section_id.data if form.course_section_id.data and form.course_section_id.data > 0 else None
+
+        # Validate that if a section is chosen, it belongs to the selected course
+        if selected_section_id:
+            section = CourseSection.query.filter_by(id=selected_section_id, course_id=selected_course.id).first()
+            if not section:
+                flash(_("Invalid section selected for the chosen course."), "danger")
+                # Repopulate choices carefully
+                if course_id: cf = NewCourse.query.get_or_404(course_id); populate_enrollment_form_choices(form, cf.school_id)
+                else: populate_enrollment_form_choices(form)
+                if selected_course: form.course_section_id.choices = [(0, _('-- Select Section (Optional) --'))] + [(s.id, s.section_identifier) for s in CourseSection.query.filter_by(course_id=selected_course.id).order_by('section_identifier').all()]
+                else: form.course_section_id.choices = [(0, _('-- Select Course First --'))]
+                return render_template('admin/course_enrollment_form.html', title=_('Add Course Enrollment'), form=form, current_app=current_app, target_course=target_course if course_id else None)
 
         enrollment = CourseEnrollment(
             student_person_id=form.student_person_id.data,
-            course_id=form.course_id.data,
-            school_id=selected_course.school_id, # Get school_id from the selected course
+            course_id=selected_course.id,
+            course_section_id=selected_section_id,
+            school_id=selected_course.school_id,
             enrollment_date=form.enrollment_date.data,
             status=form.status.data,
-            final_grade=form.final_grade.data if form.final_grade.data else None
+            final_grade=form.final_grade.data if form.final_grade.data else None # Ensure this is handled
         )
         try:
             db.session.add(enrollment)
@@ -1017,23 +1061,42 @@ def edit_course_enrollment(enrollment_id):
     enrollment = CourseEnrollment.query.options(db.joinedload(CourseEnrollment.course)).get_or_404(enrollment_id)
     form = CourseEnrollmentForm(obj=enrollment)
 
-    # Populate choices, potentially filtering by the enrollment's school
-    populate_enrollment_form_choices(form, school_id_filter=enrollment.school_id)
+    # Populate choices. Course selection is disabled as it shouldn't change for an existing enrollment.
+    # Student selection is also typically fixed for an enrollment.
+    populate_enrollment_form_choices(form, school_id_filter=enrollment.course.school_id) # Use course's school
+    form.course_id.render_kw = {'disabled': True}
+    form.student_person_id.render_kw = {'disabled': True}
+
+    # Populate section choices for the existing course
+    form.course_section_id.choices = [(0, _('-- Select Section (Optional) --'))] + \
+        [(s.id, s.section_identifier) for s in CourseSection.query.filter_by(course_id=enrollment.course_id).order_by('section_identifier').all()]
+
+    if request.method == 'GET': # Pre-select section
+        form.course_section_id.data = enrollment.course_section_id if enrollment.course_section_id else 0
+
 
     if form.validate_on_submit():
-        # Ensure the selected course exists and get its school_id
-        selected_course = NewCourse.query.get(form.course_id.data)
-        if not selected_course:
-            flash(_("Invalid course selected."), "danger")
-            populate_enrollment_form_choices(form, school_id_filter=enrollment.school_id) # Repopulate
-            return render_template('admin/course_enrollment_form.html', title=_('Edit Course Enrollment'), form=form, enrollment=enrollment, current_app=current_app)
+        # Course and student are not changeable here. School ID comes from course.
+        # enrollment.student_person_id = form.student_person_id.data # Should not change
+        # enrollment.course_id = form.course_id.data # Should not change
+        # enrollment.school_id = enrollment.course.school_id
 
-        enrollment.student_person_id = form.student_person_id.data
-        enrollment.course_id = form.course_id.data
-        enrollment.school_id = selected_course.school_id # Update school_id if course (and thus school) changed
+        selected_section_id = form.course_section_id.data if form.course_section_id.data and form.course_section_id.data > 0 else None
+        # Validate that if a section is chosen, it belongs to the enrollment's course
+        if selected_section_id:
+            section = CourseSection.query.filter_by(id=selected_section_id, course_id=enrollment.course_id).first()
+            if not section:
+                flash(_("Invalid section selected for the course."), "danger")
+                # Repopulate choices
+                populate_enrollment_form_choices(form, school_id_filter=enrollment.course.school_id)
+                form.course_section_id.choices = [(0, _('-- Select Section (Optional) --'))] + \
+                    [(s.id, s.section_identifier) for s in CourseSection.query.filter_by(course_id=enrollment.course_id).order_by('section_identifier').all()]
+                return render_template('admin/course_enrollment_form.html', title=_('Edit Course Enrollment'), form=form, enrollment=enrollment, current_app=current_app)
+
+        enrollment.course_section_id = selected_section_id
         enrollment.enrollment_date = form.enrollment_date.data
         enrollment.status = form.status.data
-        enrollment.final_grade = form.final_grade.data if form.final_grade.data else None
+        enrollment.final_grade = form.final_grade.data if form.final_grade.data else None # Ensure this is handled
         try:
             db.session.commit()
             student = Person.query.get(enrollment.student_person_id)
@@ -1549,6 +1612,111 @@ def manage_grades_for_evaluation(course_id, eval_id):
                            grade_scale_levels_json= [level.to_dict() for level in grade_scale_levels_for_js] if grade_scale_levels_for_js else [], # Pass for JS
                            evaluation_scale_type=evaluation.grade_scale.scale_type if evaluation.grade_scale else None, # Pass scale type
                            current_app=current_app)
+
+# --- CourseSection CRUD (within Course context) (Phase 7) ---
+from ..models import CourseSection # Import new model
+from ..forms import CourseSectionForm # Import new form
+
+def populate_course_section_form_choices(form, school_id):
+    """Helper to populate choices for teacher_person_id for CourseSectionForm."""
+    teacher_query = Person.query.join(SchoolMembership).filter(
+        SchoolMembership.school_id == school_id,
+        SchoolMembership.role == 'teacher',
+        SchoolMembership.status == 'active'
+    )
+    form.teacher_person_id.choices = [(0, _('-- Select Teacher (Optional) --'))] + \
+                                     [(p.id, f"{p.first_name} {p.last_name or ''}")
+                                      for p in teacher_query.order_by(Person.last_name, Person.first_name).all()]
+    return form
+
+@bp.route('/new-courses/<int:course_id>/sections/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_course_section(course_id):
+    course = NewCourse.query.get_or_404(course_id)
+    form = CourseSectionForm()
+    form = populate_course_section_form_choices(form, course.school_id)
+
+    if form.validate_on_submit():
+        section = CourseSection(
+            course_id=course.id,
+            school_id=course.school_id, # Inherit from course
+            academic_period_id=course.academic_period_id, # Inherit from course
+            section_identifier=form.section_identifier.data,
+            teacher_person_id=form.teacher_person_id.data if form.teacher_person_id.data and form.teacher_person_id.data > 0 else None,
+            max_capacity=form.max_capacity.data,
+            meeting_days=form.meeting_days.data,
+            start_time=form.start_time.data,
+            end_time=form.end_time.data,
+            location=form.location.data,
+            status=form.status.data
+        )
+        try:
+            db.session.add(section)
+            db.session.commit()
+            flash(_('Section "%(name)s" for course "%(course_name)s" added successfully.', name=section.section_identifier, course_name=course.name), 'success')
+            return redirect(url_for('admin.edit_new_course', course_id=course.id))
+        except Exception as e: # Catch potential unique constraint violation etc.
+            db.session.rollback()
+            flash(_('Error adding section: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding section for course {course_id}: {e}", exc_info=True)
+            form = populate_course_section_form_choices(form, course.school_id) # Repopulate choices
+
+    return render_template('admin/course_section_form.html', title=_('Add Section to Course'), form=form, course=course, current_app=current_app)
+
+@bp.route('/new-courses/<int:course_id>/sections/<int:section_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_course_section(course_id, section_id):
+    course = NewCourse.query.get_or_404(course_id)
+    section = CourseSection.query.filter_by(id=section_id, course_id=course.id).first_or_404()
+    form = CourseSectionForm(obj=section)
+    form = populate_course_section_form_choices(form, course.school_id)
+
+    if request.method == 'GET': # Pre-select teacher if exists
+        form.teacher_person_id.data = section.teacher_person_id if section.teacher_person_id else 0
+
+    if form.validate_on_submit():
+        section.section_identifier = form.section_identifier.data
+        section.teacher_person_id = form.teacher_person_id.data if form.teacher_person_id.data and form.teacher_person_id.data > 0 else None
+        section.max_capacity = form.max_capacity.data
+        section.meeting_days = form.meeting_days.data
+        section.start_time = form.start_time.data
+        section.end_time = form.end_time.data
+        section.location = form.location.data
+        section.status = form.status.data
+        # school_id and academic_period_id are derived from parent course and typically not changed here.
+        try:
+            db.session.commit()
+            flash(_('Section "%(name)s" updated successfully.', name=section.section_identifier), 'success')
+            return redirect(url_for('admin.edit_new_course', course_id=course.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error updating section: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error updating section {section_id}: {e}", exc_info=True)
+            form = populate_course_section_form_choices(form, course.school_id)
+
+    return render_template('admin/course_section_form.html', title=_('Edit Course Section'), form=form, course=course, section=section, current_app=current_app)
+
+@bp.route('/new-courses/<int:course_id>/sections/<int:section_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_course_section(course_id, section_id):
+    course = NewCourse.query.get_or_404(course_id) # Ensure course context
+    section = CourseSection.query.filter_by(id=section_id, course_id=course.id).first_or_404()
+    section_identifier = section.section_identifier
+    try:
+        # Consider implications: what happens to enrollments tied to this section?
+        # If CourseEnrollment.course_section_id has ondelete='SET NULL' or similar, handle that.
+        # If it's ondelete='CASCADE', enrollments to this section will be deleted. (Current model setup)
+        db.session.delete(section)
+        db.session.commit()
+        flash(_('Section "%(name)s" from course "%(course_name)s" deleted successfully.', name=section_identifier, course_name=course.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting section: %(error)s. It might have enrollments or attendance records associated.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting section {section_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.edit_new_course', course_id=course.id))
 
 # --- Student Grades Overview (Phase 6) ---
 @bp.route('/student/<int:person_id>/grades-overview')

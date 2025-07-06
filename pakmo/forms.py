@@ -232,6 +232,7 @@ class NewCourseForm(FlaskForm): # Renamed to NewCourseForm to avoid conflict wit
 class CourseEnrollmentForm(FlaskForm):
     student_person_id = SelectField(_l('Student'), coerce=int, validators=[DataRequired(message=_l("Please select a student."))])
     course_id = SelectField(_l('Course'), coerce=int, validators=[DataRequired(message=_l("Please select a course."))])
+    course_section_id = SelectField(_l('Course Section (Optional)'), coerce=int, validators=[Optional()]) # New field
     enrollment_date = DateField(_l('Enrollment Date'), validators=[DataRequired()], format='%Y-%m-%d', default=lambda: datetime.date.today())
     status = SelectField(_l('Status'),
                          choices=[
@@ -257,7 +258,8 @@ class CourseEnrollmentForm(FlaskForm):
             self.enrollment_date.data = datetime.date.today()
 
 # --- Forms for Grading System (Phase 5) ---
-from wtforms import FieldList, FormField, FloatField, HiddenField # For GradeScaleLevel management and StudentGradeEntryForm
+from wtforms import FieldList, FormField, FloatField, HiddenField, IntegerField # Added IntegerField
+from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, ValidationError, NumberRange # Added NumberRange
 
 class GradeScaleLevelForm(FlaskForm): # Sub-form for GradeScale levels
     # id = HiddenField() # To track existing levels during edit, if needed for easier processing
@@ -354,3 +356,40 @@ class StudentGradeEntryForm(FlaskForm): # Sub-form for GradeBookForm
 class GradeBookForm(FlaskForm):
     grades = FieldList(FormField(StudentGradeEntryForm))
     submit = SubmitField(_l('Save All Grades'))
+
+# --- Forms for Course Sections (Phase 7) ---
+from wtforms.fields import TimeField # For start_time, end_time
+
+class CourseSectionForm(FlaskForm):
+    section_identifier = StringField(_l('Section Identifier (e.g., A, 001, Morning)'), validators=[DataRequired(), Length(max=50)])
+    teacher_person_id = SelectField(_l('Teacher (Optional)'), coerce=int, validators=[Optional()])
+    max_capacity = IntegerField(_l('Max Capacity (Optional)'), validators=[Optional(), NumberRange(min=0)])
+
+    meeting_days = StringField(_l('Meeting Days (e.g., Mon,Wed,Fri / MWF / Daily)'), validators=[Optional(), Length(max=100)])
+    start_time = TimeField(_l('Start Time (Optional)'), format='%H:%M', validators=[Optional()])
+    end_time = TimeField(_l('End Time (Optional)'), format='%H:%M', validators=[Optional()])
+    location = StringField(_l('Location (e.g., Room 101, Online)'), validators=[Optional(), Length(max=100)])
+
+    status = SelectField(_l('Status'),
+                         choices=[
+                             ('active', _l('Active')),
+                             ('pending_approval', _l('Pending Approval')),
+                             ('full', _l('Full')),
+                             ('cancelled', _l('Cancelled')),
+                             ('completed', _l('Completed'))
+                         ],
+                         validators=[DataRequired()], default='active')
+    submit = SubmitField(_l('Save Section'))
+
+    # course_id, school_id, academic_period_id will be set programmatically in the route from the parent course.
+
+    def __init__(self, *args, **kwargs):
+        super(CourseSectionForm, self).__init__(*args, **kwargs)
+        # teacher_person_id choices will be populated in the route,
+        # filtered by teachers associated with the course's school.
+        # self.teacher_person_id.choices = ...
+
+    def validate_end_time(self, field):
+        if field.data and self.start_time.data:
+            if field.data <= self.start_time.data:
+                raise ValidationError(_l('End time must be after start time.'))

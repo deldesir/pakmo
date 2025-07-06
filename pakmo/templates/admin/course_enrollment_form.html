@@ -37,7 +37,8 @@
                         {{ form.hidden_tag() }} {# Includes CSRF token #}
 
                         {{ render_form(form.student_person_id, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
-                        {{ render_form(form.course_id, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
+                        {{ render_form(form.course_id, layout='horizontal', horizontal_columns=('md', 3, 9), help_text=_("Select course first to see available sections if any.")) }}
+                        {{ render_form(form.course_section_id, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
                         {{ render_form(form.enrollment_date, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
                         {{ render_form(form.status, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
                         {{ render_form(form.final_grade, layout='horizontal', horizontal_columns=('md', 3, 9)) }}

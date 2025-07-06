@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "bootstrap_flask/form.html" import render_form, render_field, render_form_row %}
+
+{% block title %}
+    {{ title or (_('Manage Course Section') if section else _('Add Course Section')) }} - {{ _('Admin') }}
+{% endblock %}
+
+{% block app_content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1>
+                {% if section %}
+                    {{ _('Edit Section for Course:') }} <a href="{{url_for('admin.edit_new_course', course_id=course.id)}}">{{ course.name }}</a><br>
+                    <small class="text-muted">{{ _('Section:') }} {{ section.section_identifier }}</small>
+                {% else %}
+                    {{ _('Add New Section to Course:') }} <a href="{{url_for('admin.edit_new_course', course_id=course.id)}}">{{ course.name }}</a>
+                {% endif %}
+            </h1>
+            <hr>
+
+            {% include '_flash_messages.html' %}
+
+            <div class="card">
+                <div class="card-body">
+                    <form method="POST" action="" novalidate>
+                        {{ form.hidden_tag() }} {# Includes CSRF token #}
+
+                        {{ render_form_row([form.section_identifier, form.status]) }}
+                        {{ render_form_row([form.teacher_person_id, form.max_capacity]) }}
+                        {{ render_form_row([form.location, form.meeting_days], help_text={'meeting_days': _("E.g., Mon,Wed,Fri or Tu/Th")}) }}
+                        {{ render_form_row([form.start_time, form.end_time]) }}
+
+                        <div class="form-group row mt-4">
+                            <div class="col-md-12">
+                                {{ form.submit(class="btn btn-primary") }}
+                                <a href="{{ url_for('admin.edit_new_course', course_id=course.id) }}" class="btn btn-outline-secondary">{{ _('Cancel & Back to Course') }}</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
