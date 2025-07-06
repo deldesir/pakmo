@@ -62,6 +62,19 @@ class EditUserForm(FlaskForm):
     # role = StringField(_l('Role'), validators=[DataRequired(), Length(max=50)]) # Role string removed, handled by UserRole relationships
     password = PasswordField(_l('Password'), validators=[Optional(), EqualTo('confirm_password', message=_l('Passwords must match.'))])
     confirm_password = PasswordField(_l('Confirm Password'), validators=[Optional()])
+
+    # Fields for initial SchoolMembership - only relevant for new users in this form
+    initial_school_id = SelectField(_l('Assign to School (Initial)'), coerce=int, validators=[Optional()])
+    initial_role = SelectField(_l('Assign Role (Initial)'),
+                               choices=[ # Static choices, could be dynamic from model later
+                                   ('', _l('-- Select Initial Role --')),
+                                   ('student', _l('Student')),
+                                   ('teacher', _l('Teacher')),
+                                   ('admin', _l('Admin')),
+                                   ('staff', _l('Staff')),
+                                   ('guardian', _l('Guardian'))
+                               ],
+                               validators=[Optional()])
     submit = SubmitField(_l('Save Changes'))
 
     def __init__(self, original_username=None, original_email=None, is_new_user=False, *args, **kwargs):
@@ -75,13 +88,18 @@ class EditUserForm(FlaskForm):
             self.confirm_password.validators = [DataRequired()]
             self.username.validators.append(DataRequired()) # Username required for new user
             self.email.validators.append(DataRequired())    # Email required for new person
-            self.submit.label.text = _l('Add User and Person')
+            self.initial_school_id.validators = [DataRequired(message=_l("Please select a school for the new user."))]
+            self.initial_role.validators = [DataRequired(message=_l("Please select a role for the new user."))]
+            self.submit.label.text = _l('Add User, Person & School Membership')
         else:
             self.password.validators = [Optional(), EqualTo('confirm_password', message=_l('Passwords must match.'))]
             self.confirm_password.validators = [Optional()]
-            # Username might be editable for existing users or fixed, depending on policy. Assume editable for now.
-            # self.username.validators.append(Optional()) # If username can be optional after creation
+            # Hide or disable initial_school_id and initial_role if not a new user
+            # This is better handled in the template, but clear validators if not new:
+            self.initial_school_id.validators = [Optional()]
+            self.initial_role.validators = [Optional()]
             self.submit.label.text = _l('Save Changes')
+            # We won't show these fields in the template for existing users for now.
 
     def validate_username(self, username_field):
         username_data = username_field.data.strip()
