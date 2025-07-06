@@ -19,7 +19,7 @@
     <header class="sticky-top"> {# Moved sticky-top here, removed mb-4 #}
         <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
             <div class="container-fluid">
-                {% if current_app.config.get('SHOW_NAVBAR_BRAND', False) %}
+                {% if config.get('SHOW_NAVBAR_BRAND', False) %}
                 <a class="navbar-brand" href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('main.index') }}">{{ _('Pakmo') }}</a>
                 {% endif %}
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{{ _('Toggle navigation') }}">
@@ -72,11 +72,11 @@
                         {% endif %}
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                {{ _('Language') }} ({{ current_app.config.LANGUAGES[session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE)] }})
+                                {{ _('Language') }} ({{ config.LANGUAGES[session.get('locale', config.BABEL_DEFAULT_LOCALE)] }})
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdown">
-                                {% for lang_code, lang_name in current_app.config.LANGUAGES.items() %}
-                                <li><a class="dropdown-item {% if session.get('locale', current_app.config.BABEL_DEFAULT_LOCALE) == lang_code %}active{% endif %}" href="{{ url_for('main.set_language', language_code=lang_code) }}">{{ lang_name }}</a></li>
+                                {% for lang_code, lang_name in config.LANGUAGES.items() %}
+                                <li><a class="dropdown-item {% if session.get('locale', config.BABEL_DEFAULT_LOCALE) == lang_code %}active{% endif %}" href="{{ url_for('main.set_language', language_code=lang_code) }}">{{ lang_name }}</a></li>
                                 {% endfor %}
                             </ul>
                         </li>
