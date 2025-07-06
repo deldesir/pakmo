@@ -107,7 +107,7 @@ class Person(db.Model):
     # book_loans = relationship('BookLoan', backref='person', lazy='dynamic', cascade="all, delete-orphan")
     # contact_logs_student = relationship('ContactLog', foreign_keys='ContactLog.student_id', backref='student_person_contacted', cascade="all, delete-orphan")
     # contact_logs_staff = relationship('ContactLog', foreign_keys='ContactLog.contacted_by_id', backref='staff_person_contacting')
-
+    # enrollments defined in CourseEnrollment model backref `student_person`
 
     def __repr__(self):
         return f'<Person {self.first_name} {self.last_name}>'
@@ -332,6 +332,37 @@ class Course(db.Model): # This is the NEW Course model
 
     def __repr__(self):
         return f'<Course {self.name} (ID: {self.id})>'
+
+# =============================================================================
+# 5. ENROLLMENT & ACADEMIC PROGRESS
+# =============================================================================
+
+class CourseEnrollment(db.Model):
+    __tablename__ = 'course_enrollments'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    student_person_id = Column(Integer, ForeignKey('persons.id', ondelete='CASCADE'), nullable=False)
+    course_id = Column(Integer, ForeignKey('courses_new.id', ondelete='CASCADE'), nullable=False) # Referencing new courses table
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), nullable=False) # Denormalized for easier querying by school
+
+    enrollment_date = Column(Date, nullable=False, default=datetime.utcnow)
+    status = Column(String(50), nullable=False, default='enrolled') # e.g., 'enrolled', 'withdrawn', 'completed', 'failed'
+    final_grade = Column(String(20), nullable=True) # Can be letter grade (A+), percentage (95%), or other format
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationships
+    student_person = relationship('Person', backref=db.backref('course_enrollments', lazy='dynamic', cascade="all, delete-orphan"))
+    course = relationship('Course', backref=db.backref('student_enrollments', lazy='dynamic', cascade="all, delete-orphan")) # Course is the new 'courses_new'
+    school = relationship('School', backref=db.backref('course_enrollments', lazy='dynamic', cascade="all, delete-orphan"))
+
+    __table_args__ = (
+        UniqueConstraint('student_person_id', 'course_id', name='uq_student_course_enrollment'),
+        CheckConstraint(status.in_(['enrolled', 'withdrawn', 'completed', 'auditing', 'incomplete', 'failed', 'dropped']), name='ck_enrollment_status'),
+    )
+
+    def __repr__(self):
+        return f'<CourseEnrollment StudentPersonID: {self.student_person_id} CourseID: {self.course_id} Status: {self.status}>'
 
 
 # =============================================================================

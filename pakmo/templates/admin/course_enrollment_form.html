@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "bootstrap_flask/form.html" import render_form %}
+
+{% block title %}
+    {% if enrollment %}
+        {{ _('Edit Course Enrollment') }}
+    {% else %}
+        {{ _('Add Course Enrollment') }}
+    {% endif %}
+    - {{ _('Admin') }}
+{% endblock %}
+
+{% block app_content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1>
+                {% if enrollment %}
+                    {{ _('Edit Course Enrollment') }}
+                    {% if enrollment.student_person and enrollment.course %}
+                        <small class="text-muted"><em>({{ enrollment.student_person.first_name }} {{ enrollment.student_person.last_name }} - {{ enrollment.course.name }})</em></small>
+                    {% endif %}
+                {% else %}
+                    {{ _('Add New Course Enrollment') }}
+                     {% if target_course %}
+                        <small class="text-muted"><em>({{ _('for Course:') }} {{ target_course.name }})</em></small>
+                    {% endif %}
+                {% endif %}
+            </h1>
+            <hr>
+
+            {% include '_flash_messages.html' %}
+
+            <div class="card">
+                <div class="card-body">
+                    <form method="POST" action="" novalidate>
+                        {{ form.hidden_tag() }} {# Includes CSRF token #}
+
+                        {{ render_form(form.student_person_id, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
+                        {{ render_form(form.course_id, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
+                        {{ render_form(form.enrollment_date, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
+                        {{ render_form(form.status, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
+                        {{ render_form(form.final_grade, layout='horizontal', horizontal_columns=('md', 3, 9)) }}
+
+                        <div class="form-group row mt-4">
+                            <div class="col-md-9 offset-md-3">
+                                {{ form.submit(class="btn btn-primary") }}
+                                <a href="{{ url_for('admin.list_course_enrollments') }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Optional: Add JavaScript for dynamic filtering of courses based on student's school or vice-versa if needed #}
+{# This would require an endpoint to fetch choices and some JS logic #}
+{% endblock %}

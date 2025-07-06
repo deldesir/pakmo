@@ -16,7 +16,9 @@ from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, Edi
 
 # Imports for Phase 2 Academic Models
 from ..models import AcademicPeriod, EducationLevel, Subject, Course as NewCourse, School # School for populating choices
-from ..forms import AcademicPeriodForm, EducationLevelForm, SubjectForm, NewCourseForm # New forms for Phase 2
+# Imports for Phase 3 Enrollment
+from ..models import CourseEnrollment, Person # Person needed for student selection
+from ..forms import AcademicPeriodForm, EducationLevelForm, SubjectForm, NewCourseForm, CourseEnrollmentForm # New forms for Phase 2 & 3
 
 from sqlalchemy import func # For database functions like COUNT
 from datetime import datetime, timedelta # For date calculations
@@ -767,3 +769,165 @@ def delete_new_course(course_id):
         flash(_('Error deleting course: %(error)s. It might be in use.', error=str(e)), 'danger')
         current_app.logger.error(f"Error deleting new course {course_id}: {e}", exc_info=True)
     return redirect(url_for('admin.list_new_courses'))
+
+# --- Course Enrollment CRUD (Phase 3) ---
+
+def populate_enrollment_form_choices(form, school_id_filter=None):
+    """Helper to populate choices for student and course dropdowns."""
+    # Students: For now, list all Persons. Ideally, filter by role 'student' via SchoolMembership.
+    # If school_id_filter is provided, try to filter students and courses by that school.
+    student_query = Person.query
+    course_query = NewCourse.query.join(School) # Join school to display school name
+
+    if school_id_filter:
+        # This assumes students are linked to schools, perhaps via SchoolMembership or if Person has a school_id.
+        # For now, we don't have a direct Person.school_id.
+        # A more robust way would be to filter Persons who have a 'student' SchoolMembership in the given school.
+        # This is a simplified approach:
+        # student_query = student_query.join(SchoolMembership).filter(SchoolMembership.school_id == school_id_filter, SchoolMembership.role == 'student')
+        # For courses, it's straightforward:
+        course_query = course_query.filter(NewCourse.school_id == school_id_filter)
+
+    form.student_person_id.choices = [(0, _('--- Select Student ---'))] + \
+                                     [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
+                                      for p in student_query.order_by(Person.last_name, Person.first_name).all()]
+    form.course_id.choices = [(0, _('--- Select Course ---'))] + \
+                             [(c.id, f"{c.name} ({c.school.name})")
+                              for c in course_query.order_by(School.name, NewCourse.name).all()]
+    return form
+
+@bp.route('/course-enrollments')
+@login_required
+@admin_required
+def list_course_enrollments():
+    page = request.args.get('page', 1, type=int)
+    per_page = 20 # Or from request.args
+
+    # Fetching enrollments with student and course details
+    enrollments_query = CourseEnrollment.query \
+        .join(Person, CourseEnrollment.student_person_id == Person.id) \
+        .join(NewCourse, CourseEnrollment.course_id == NewCourse.id) \
+        .join(School, CourseEnrollment.school_id == School.id) \
+        .options(db.joinedload(CourseEnrollment.student_person), db.joinedload(CourseEnrollment.course).joinedload(NewCourse.school)) \
+        .order_by(School.name, NewCourse.name, Person.last_name, Person.first_name)
+
+    enrollments_pagination = enrollments_query.paginate(page=page, per_page=per_page, error_out=False)
+
+    return render_template('admin/course_enrollments.html',
+                           title=_('Course Enrollments'),
+                           enrollments_pagination=enrollments_pagination,
+                           current_app=current_app)
+
+@bp.route('/course-enrollments/add', methods=['GET', 'POST'])
+@bp.route('/new-courses/<int:course_id>/enrollments/add', methods=['GET', 'POST']) # Allow adding enrollment from a course context
+@login_required
+@admin_required
+def add_course_enrollment(course_id=None):
+    form = CourseEnrollmentForm()
+
+    # If coming from a specific course, pre-select it and filter students/courses by that course's school
+    target_course = None
+    if course_id:
+        target_course = NewCourse.query.get_or_404(course_id)
+        form.course_id.data = target_course.id
+        populate_enrollment_form_choices(form, school_id_filter=target_course.school_id)
+    else:
+        populate_enrollment_form_choices(form)
+
+    if form.validate_on_submit():
+        # Ensure the selected course exists and get its school_id
+        selected_course = NewCourse.query.get(form.course_id.data)
+        if not selected_course:
+            flash(_("Invalid course selected."), "danger")
+            # Repopulate form choices before rendering again
+            if target_course: populate_enrollment_form_choices(form, school_id_filter=target_course.school_id)
+            else: populate_enrollment_form_choices(form)
+            return render_template('admin/course_enrollment_form.html', title=_('Add Course Enrollment'), form=form, current_app=current_app)
+
+        enrollment = CourseEnrollment(
+            student_person_id=form.student_person_id.data,
+            course_id=form.course_id.data,
+            school_id=selected_course.school_id, # Get school_id from the selected course
+            enrollment_date=form.enrollment_date.data,
+            status=form.status.data,
+            final_grade=form.final_grade.data if form.final_grade.data else None
+        )
+        try:
+            db.session.add(enrollment)
+            db.session.commit()
+            student = Person.query.get(enrollment.student_person_id)
+            flash(_('Enrollment for %(student_name)s in %(course_name)s added successfully.',
+                  student_name=f"{student.first_name} {student.last_name}", course_name=selected_course.name), 'success')
+            return redirect(url_for('admin.list_course_enrollments'))
+        except Exception as e:
+            db.session.rollback()
+            if "UNIQUE constraint failed" in str(e) and "uq_student_course_enrollment" in str(e):
+                flash(_('This student is already enrolled in this course.'), 'danger')
+            else:
+                flash(_('Error adding enrollment: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding course enrollment: {e}", exc_info=True)
+            # Repopulate form choices before rendering again
+            if target_course: populate_enrollment_form_choices(form, school_id_filter=target_course.school_id)
+            else: populate_enrollment_form_choices(form)
+
+    return render_template('admin/course_enrollment_form.html', title=_('Add Course Enrollment'), form=form, current_app=current_app, target_course=target_course)
+
+@bp.route('/course-enrollments/<int:enrollment_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_course_enrollment(enrollment_id):
+    enrollment = CourseEnrollment.query.options(db.joinedload(CourseEnrollment.course)).get_or_404(enrollment_id)
+    form = CourseEnrollmentForm(obj=enrollment)
+
+    # Populate choices, potentially filtering by the enrollment's school
+    populate_enrollment_form_choices(form, school_id_filter=enrollment.school_id)
+
+    if form.validate_on_submit():
+        # Ensure the selected course exists and get its school_id
+        selected_course = NewCourse.query.get(form.course_id.data)
+        if not selected_course:
+            flash(_("Invalid course selected."), "danger")
+            populate_enrollment_form_choices(form, school_id_filter=enrollment.school_id) # Repopulate
+            return render_template('admin/course_enrollment_form.html', title=_('Edit Course Enrollment'), form=form, enrollment=enrollment, current_app=current_app)
+
+        enrollment.student_person_id = form.student_person_id.data
+        enrollment.course_id = form.course_id.data
+        enrollment.school_id = selected_course.school_id # Update school_id if course (and thus school) changed
+        enrollment.enrollment_date = form.enrollment_date.data
+        enrollment.status = form.status.data
+        enrollment.final_grade = form.final_grade.data if form.final_grade.data else None
+        try:
+            db.session.commit()
+            student = Person.query.get(enrollment.student_person_id)
+            flash(_('Enrollment for %(student_name)s in %(course_name)s updated successfully.',
+                  student_name=f"{student.first_name} {student.last_name}", course_name=selected_course.name), 'success')
+            return redirect(url_for('admin.list_course_enrollments'))
+        except Exception as e:
+            db.session.rollback()
+            if "UNIQUE constraint failed" in str(e) and "uq_student_course_enrollment" in str(e):
+                flash(_('This student is already enrolled in this course (possibly another enrollment record).'), 'danger')
+            else:
+                flash(_('Error updating enrollment: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error updating course enrollment {enrollment_id}: {e}", exc_info=True)
+            populate_enrollment_form_choices(form, school_id_filter=enrollment.school_id) # Repopulate
+
+    return render_template('admin/course_enrollment_form.html', title=_('Edit Course Enrollment'), form=form, enrollment=enrollment, current_app=current_app)
+
+@bp.route('/course-enrollments/<int:enrollment_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_course_enrollment(enrollment_id):
+    enrollment = CourseEnrollment.query.get_or_404(enrollment_id)
+    student = Person.query.get(enrollment.student_person_id) # For flash message
+    course = NewCourse.query.get(enrollment.course_id)      # For flash message
+    student_name = f"{student.first_name} {student.last_name}" if student else "Unknown Student"
+    course_name = course.name if course else "Unknown Course"
+    try:
+        db.session.delete(enrollment)
+        db.session.commit()
+        flash(_('Enrollment for %(student_name)s in %(course_name)s deleted successfully.', student_name=student_name, course_name=course_name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting enrollment: %(error)s.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting course enrollment {enrollment_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.list_course_enrollments'))

@@ -171,6 +171,7 @@ class SiteSettingsForm(FlaskForm):
 
 # --- Forms for Academic Structure (Phase 2) ---
 from wtforms import DateField # For Date fields
+import datetime # For default date in CourseEnrollmentForm
 
 class AcademicPeriodForm(FlaskForm):
     name = StringField(_l('Period Name'), validators=[DataRequired(), Length(max=100)])
@@ -207,3 +208,32 @@ class NewCourseForm(FlaskForm): # Renamed to NewCourseForm to avoid conflict wit
     teacher_person_id = SelectField(_l('Teacher (Optional)'), coerce=int, validators=[Optional()])
     description = TextAreaField(_l('Description (Optional)'))
     submit = SubmitField(_l('Save Course'))
+
+# --- Form for Course Enrollment (Phase 3) ---
+
+class CourseEnrollmentForm(FlaskForm):
+    student_person_id = SelectField(_l('Student'), coerce=int, validators=[DataRequired(message=_l("Please select a student."))])
+    course_id = SelectField(_l('Course'), coerce=int, validators=[DataRequired(message=_l("Please select a course."))])
+    enrollment_date = DateField(_l('Enrollment Date'), validators=[DataRequired()], format='%Y-%m-%d', default=lambda: datetime.date.today())
+    status = SelectField(_l('Status'),
+                         choices=[
+                             ('enrolled', _l('Enrolled')),
+                             ('withdrawn', _l('Withdrawn')),
+                             ('completed', _l('Completed')),
+                             ('auditing', _l('Auditing')),
+                             ('incomplete', _l('Incomplete')),
+                             ('failed', _l('Failed')),
+                             ('dropped', _l('Dropped'))
+                         ],
+                         validators=[DataRequired()])
+    final_grade = StringField(_l('Final Grade (Optional)'), validators=[Optional(), Length(max=20)])
+    submit = SubmitField(_l('Save Enrollment'))
+
+    def __init__(self, *args, **kwargs):
+        super(CourseEnrollmentForm, self).__init__(*args, **kwargs)
+        # Student and Course choices will be populated dynamically in the route
+        # Example of how they would be set (actual population in routes.py):
+        # self.student_person_id.choices = [(p.id, f"{p.first_name} {p.last_name}") for p in Person.query.filter_by(role='student').all()] # Assuming a role property or filter
+        # self.course_id.choices = [(c.id, c.name) for c in NewCourse.query.all()]
+        if not self.enrollment_date.data:
+            self.enrollment_date.data = datetime.date.today()
