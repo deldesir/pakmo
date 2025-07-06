@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, SelectField, BooleanField, TextAreaField # Added BooleanField and TextAreaField
-from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, ValidationError # Added Length, Optional, ValidationError
+from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, ValidationError, NumberRange # Added NumberRange
 from flask_babel import lazy_gettext as _l
 from .models import User, Person # Import User and Person models for validation
 
@@ -255,3 +255,102 @@ class CourseEnrollmentForm(FlaskForm):
         # self.course_id.choices = [(c.id, c.name) for c in NewCourse.query.all()]
         if not self.enrollment_date.data:
             self.enrollment_date.data = datetime.date.today()
+
+# --- Forms for Grading System (Phase 5) ---
+from wtforms import FieldList, FormField, FloatField, HiddenField # For GradeScaleLevel management and StudentGradeEntryForm
+
+class GradeScaleLevelForm(FlaskForm): # Sub-form for GradeScale levels
+    # id = HiddenField() # To track existing levels during edit, if needed for easier processing
+    label = StringField(_l('Label'), validators=[DataRequired(), Length(max=100)])
+    numeric_value = FloatField(_l('Numeric Value (Optional)'), validators=[Optional()])
+    min_score_inclusive = FloatField(_l('Min Score (Inclusive, Optional)'), validators=[Optional()])
+    max_score_exclusive = FloatField(_l('Max Score (Exclusive, Optional)'), validators=[Optional()])
+    is_passing_grade = BooleanField(_l('Is Passing Grade?'), default=True)
+    # No submit button here, managed by parent form
+
+    def validate_max_score_exclusive(self, field):
+        if field.data is not None and self.min_score_inclusive.data is not None:
+            if field.data <= self.min_score_inclusive.data:
+                raise ValidationError(_l('Max score must be greater than min score.'))
+
+class GradeScaleForm(FlaskForm):
+    name = StringField(_l('Scale Name'), validators=[DataRequired(), Length(max=150)])
+    description = TextAreaField(_l('Description (Optional)'))
+    scale_type = SelectField(_l('Scale Type'),
+                             choices=[
+                                 ('letter', _l('Letter (e.g., A, B, C)')),
+                                 ('numeric_range', _l('Numeric Range (e.g., 7.5-8.4)')),
+                                 ('percentage', _l('Percentage (0-100)')),
+                                 ('pass_fail', _l('Pass/Fail')),
+                                 ('descriptive', _l('Descriptive (e.g., Excellent, Good)'))
+                             ],
+                             validators=[DataRequired()])
+    school_id = SelectField(_l('School (Optional, for school-specific scale)'), coerce=int, validators=[Optional()])
+    # For managing GradeScaleLevels inline
+    levels = FieldList(FormField(GradeScaleLevelForm), min_entries=1)
+    submit = SubmitField(_l('Save Grade Scale'))
+
+    def __init__(self, *args, **kwargs):
+        super(GradeScaleForm, self).__init__(*args, **kwargs)
+        # School choices will be populated in the route
+        # self.school_id.choices = [(0, _l('System-Wide Scale'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+class EvaluationTypeForm(FlaskForm):
+    name = StringField(_l('Evaluation Type Name'), validators=[DataRequired(), Length(max=100)])
+    description = TextAreaField(_l('Description (Optional)'))
+    default_weight = FloatField(_l('Default Weight (Optional, e.g., 0.1 for 10%)'), validators=[Optional()]) # MinMax validator could be added
+    school_id = SelectField(_l('School (Optional, for school-specific type)'), coerce=int, validators=[Optional()])
+    submit = SubmitField(_l('Save Evaluation Type'))
+
+    def __init__(self, *args, **kwargs):
+        super(EvaluationTypeForm, self).__init__(*args, **kwargs)
+        # School choices will be populated in the route
+        # self.school_id.choices = [(0, _l('System-Wide Type'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+    def validate_default_weight(self, field):
+        if field.data is not None:
+            if not (0 <= field.data <= 1):
+                raise ValidationError(_l('Default weight must be between 0.0 and 1.0 (e.g., 0.2 for 20%).'))
+
+class CourseEvaluationForm(FlaskForm):
+    name = StringField(_l('Evaluation Name'), validators=[DataRequired(), Length(max=255)])
+    description = TextAreaField(_l('Description (Optional)'))
+    evaluation_type_id = SelectField(_l('Evaluation Type'), coerce=int, validators=[DataRequired(message=_l("Please select an evaluation type."))])
+    grade_scale_id = SelectField(_l('Grade Scale (Optional)'), coerce=int, validators=[Optional()])
+    max_score = FloatField(_l('Max Score (Optional)'), validators=[Optional(), NumberRange(min=0)],
+                           description=_l("Maximum possible score if not using a detailed grade scale, or if overriding."))
+    due_date = DateField(_l('Due Date (Optional)'), validators=[Optional()], format='%Y-%m-%d') # Changed to DateField for simplicity
+    weight_in_course = FloatField(_l('Weight in Course (e.g., 0.25 for 25%)'), validators=[Optional(), NumberRange(min=0, max=1)])
+    submit = SubmitField(_l('Save Evaluation'))
+
+    def __init__(self, *args, **kwargs):
+        super(CourseEvaluationForm, self).__init__(*args, **kwargs)
+        # evaluation_type_id and grade_scale_id choices will be populated in the route
+        # Needs to be filtered by school_id of the course, or show system-wide options.
+        # self.evaluation_type_id.choices = ...
+        # self.grade_scale_id.choices = ...
+
+    def validate_weight_in_course(self, field): # Renamed from validate_default_weight
+        if field.data is not None:
+            if not (0 <= field.data <= 1): # Check if between 0 and 1
+                raise ValidationError(_l('Weight in course must be between 0.0 and 1.0 (e.g., 0.2 for 20%).'))
+
+    # Consider adding a validation that ensures either grade_scale_id or max_score is provided if the other isn't.
+    # Or, if grade_scale_id is provided, max_score might become irrelevant or derived.
+
+class StudentGradeEntryForm(FlaskForm): # Sub-form for GradeBookForm
+    course_enrollment_id = HiddenField(validators=[DataRequired()]) # To link back to the student enrollment
+    # student_name is for display in template, not a submittable field here.
+    grade_scale_level_id = SelectField(_l('Grade Level (from Scale)'), coerce=int, validators=[Optional()])
+    numeric_score = FloatField(_l('Numeric Score'), validators=[Optional()])
+    text_grade = StringField(_l('Text Grade (e.g., Exempt)'), validators=[Optional(), Length(max=255)])
+    comments = TextAreaField(_l('Comments (Optional)'), validators=[Optional(), Length(max=1000)])
+    # No submit button here, parent form handles submission.
+
+    # Custom validation can be added, e.g., ensure only one of grade_scale_level_id, numeric_score, text_grade is primary.
+    # Or, numeric_score must be within CourseEvaluation.max_score if that's set.
+    # This would require passing CourseEvaluation context to the form, or doing validation in the route.
+
+class GradeBookForm(FlaskForm):
+    grades = FieldList(FormField(StudentGradeEntryForm))
+    submit = SubmitField(_l('Save All Grades'))

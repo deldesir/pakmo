@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{# Assuming bootstrap_flask pagination is available or use default pagination logic #}
+{% from "bootstrap_flask/pagination.html" import render_pagination %}
+
+{% block title %}{{ title or _('Grade Scales') }} - {{ _('Admin') }}{% endblock %}
+
+{% block app_content %}
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-9">
+            <h1>{{ _('Manage Grade Scales') }}</h1>
+        </div>
+        <div class="col-md-3 text-right">
+            <a href="{{ url_for('admin.add_grade_scale') }}" class="btn btn-success">
+                <i class="fas fa-plus"></i> {{ _('Add New Grade Scale') }}
+            </a>
+        </div>
+    </div>
+
+    {% include '_flash_messages.html' %}
+
+    {% if scales %}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead class="thead-light">
+                <tr>
+                    <th>{{ _('ID') }}</th>
+                    <th>{{ _('Name') }}</th>
+                    <th>{{ _('Type') }}</th>
+                    <th>{{ _('School') }}</th>
+                    <th>{{ _('Levels') }}</th>
+                    <th>{{ _('Description') }}</th>
+                    <th>{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scale in scales %}
+                <tr>
+                    <td>{{ scale.id }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.edit_grade_scale', scale_id=scale.id) }}">
+                            {{ scale.name }}
+                        </a>
+                    </td>
+                    <td><span class="badge badge-secondary">{{ scale.scale_type|title }}</span></td>
+                    <td>
+                        {% if scale.school %}
+                            {{ scale.school.name }}
+                        {% else %}
+                            <span class="text-muted"><em>{{ _('System-Wide') }}</em></span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% set level_labels = scale.grade_scale_levels.order_by(g.GradeScaleLevel.min_score_inclusive.desc(), g.GradeScaleLevel.numeric_value.desc(), g.GradeScaleLevel.label).all() | map(attribute='label') | list %}
+                        {% if level_labels %}
+                            {{ level_labels | join(', ') | truncate(60) }}
+                        {% else %}
+                            <span class="text-muted"><em>{{ _('No levels defined') }}</em></span>
+                        {% endif %}
+                    </td>
+                    <td>{{ scale.description | truncate(50) if scale.description else '-' }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.edit_grade_scale', scale_id=scale.id) }}" class="btn btn-sm btn-outline-primary" title="{{ _('Edit') }}"><i class="fas fa-edit"></i></a>
+                        <form action="{{ url_for('admin.delete_grade_scale', scale_id=scale.id) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ _('Are you sure you want to delete this grade scale and all its levels? This might affect evaluations using this scale.') }}');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ _('Delete') }}"><i class="fas fa-trash-alt"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {# Pagination if scales is a pagination object - adjust if it's a simple list from the route #}
+    {# {% if scales is mapping and scales.pages %}
+        {{ render_pagination(scales) }}
+    {% endif %} #}
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        {{ _('No grade scales found. Consider adding some system-wide or school-specific scales.') }}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+// Optional: any JS for this page
+</script>
+{% endblock %}

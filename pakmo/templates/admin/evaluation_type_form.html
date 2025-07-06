@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "bootstrap_flask/form.html" import render_form %}
+
+{% block title %}
+    {{ title or (_('Manage Evaluation Type') if eval_type else _('Add Evaluation Type')) }} - {{ _('Admin') }}
+{% endblock %}
+
+{% block app_content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1>
+                {% if eval_type %}
+                    {{ _('Edit Evaluation Type:') }} {{ eval_type.name }}
+                {% else %}
+                    {{ _('Add New Evaluation Type') }}
+                {% endif %}
+            </h1>
+            <hr>
+
+            {% include '_flash_messages.html' %}
+
+            <div class="card">
+                <div class="card-body">
+                    <form method="POST" action="" novalidate>
+                        {{ form.hidden_tag() }} {# Includes CSRF token #}
+
+                        {{ render_form(form.name) }}
+                        {{ render_form(form.school_id, help_text=_("Leave as 'System-Wide' for types usable by any school, or select a specific school.")) }}
+                        {{ render_form(form.default_weight, help_text=_("Example: 0.2 for 20%. Must be between 0.0 and 1.0 if provided.")) }}
+                        {{ render_form(form.description) }}
+
+                        <div class="form-group row mt-4">
+                            <div class="col-md-12">
+                                {{ form.submit(class="btn btn-primary") }}
+                                <a href="{{ url_for('admin.list_evaluation_types') }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

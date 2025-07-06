@@ -742,6 +742,12 @@ def add_new_course():
                                      [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
                                       for p in teacher_query.order_by(Person.last_name, Person.first_name).all()]
 
+    # Get evaluations for this course to display on the form
+    course_evaluations = CourseEvaluation.query.filter_by(course_id=course.id)\
+                                           .join(EvaluationType)\
+                                           .options(db.joinedload(CourseEvaluation.evaluation_type))\
+                                           .order_by(CourseEvaluation.due_date.desc(), CourseEvaluation.name).all()
+
 
     if form.validate_on_submit():
         # Additional validation: Ensure selected teacher (if any) belongs to the selected course's school
@@ -837,7 +843,7 @@ def edit_new_course(course_id):
                 form.teacher_person_id.choices = [(0, _('--- Select Teacher ---'))] + \
                                                  [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
                                                   for p in current_teacher_choices_query.order_by(Person.last_name, Person.first_name).all()]
-                return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, current_app=current_app)
+                return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, evaluations=course_evaluations, current_app=current_app)
 
         course.name = form.name.data
         course.school_id = form.school_id.data
@@ -855,7 +861,7 @@ def edit_new_course(course_id):
             flash(_('Error updating course: %(error)s', error=str(e)), 'danger')
             current_app.logger.error(f"Error updating new course {course_id}: {e}", exc_info=True)
 
-    return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, current_app=current_app)
+    return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, evaluations=course_evaluations, current_app=current_app)
 
 @bp.route('/new-courses/<int:course_id>/delete', methods=['POST'])
 @login_required
@@ -1057,4 +1063,440 @@ def list_school_memberships():
     return render_template('admin/school_memberships.html',
                            title=_('School Memberships'),
                            memberships_pagination=memberships_pagination,
+                           current_app=current_app)
+
+# --- GradeScale and GradeScaleLevel CRUD (Phase 5) ---
+from ..models import GradeScale, GradeScaleLevel # Import new models
+from ..forms import GradeScaleForm # GradeScaleLevelForm is part of GradeScaleForm
+
+@bp.route('/grade-scales')
+@login_required
+@admin_required
+def list_grade_scales():
+    scales = GradeScale.query.outerjoin(School).order_by(School.name, GradeScale.name).all()
+    return render_template('admin/grade_scales.html', title=_('Grade Scales'), scales=scales, current_app=current_app)
+
+@bp.route('/grade-scales/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_grade_scale():
+    form = GradeScaleForm()
+    form.school_id.choices = [(0, _('System-Wide Scale'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+    if 'add_grade_level' in request.form:
+        form.levels.append_entry()
+        return render_template('admin/grade_scale_form.html', title=_('Add Grade Scale'), form=form, current_app=current_app)
+
+    if form.validate_on_submit():
+        grade_scale = GradeScale(
+            name=form.name.data,
+            description=form.description.data,
+            scale_type=form.scale_type.data,
+            school_id=form.school_id.data if form.school_id.data and form.school_id.data > 0 else None
+        )
+        db.session.add(grade_scale)
+        # Must flush to get grade_scale.id before adding levels
+        try:
+            db.session.flush()
+
+            for level_form_data in form.levels.data:
+                if not level_form_data['label']: # Skip if label is empty, basic check for empty subform
+                    continue
+                level = GradeScaleLevel(
+                    grade_scale_id=grade_scale.id,
+                    label=level_form_data['label'],
+                    numeric_value=level_form_data.get('numeric_value'),
+                    min_score_inclusive=level_form_data.get('min_score_inclusive'),
+                    max_score_exclusive=level_form_data.get('max_score_exclusive'),
+                    is_passing_grade=level_form_data.get('is_passing_grade', True)
+                )
+                db.session.add(level)
+
+            db.session.commit()
+            flash(_('Grade Scale "%(name)s" added successfully.', name=grade_scale.name), 'success')
+            return redirect(url_for('admin.list_grade_scales'))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error adding grade scale: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding grade scale: {e}", exc_info=True)
+            # Repopulate school choices if form is re-rendered on error
+            form.school_id.choices = [(0, _('System-Wide Scale'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+
+    return render_template('admin/grade_scale_form.html', title=_('Add Grade Scale'), form=form, current_app=current_app)
+
+@bp.route('/grade-scales/<int:scale_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_grade_scale(scale_id):
+    grade_scale = GradeScale.query.get_or_404(scale_id)
+    form = GradeScaleForm(obj=grade_scale) # Populate form with existing grade_scale data
+    form.school_id.choices = [(0, _('System-Wide Scale'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+    # Manually set school_id for the form if it exists on the model, as obj= might not handle 0 correctly for SelectField
+    if request.method == 'GET':
+        form.school_id.data = grade_scale.school_id if grade_scale.school_id else 0
+        # Clear existing levels and populate from DB for GET request
+        while len(form.levels.entries) > 0:
+            form.levels.pop_entry()
+        for level in grade_scale.grade_scale_levels.order_by(GradeScaleLevel.id).all(): # Order for consistency
+            form.levels.append_entry(level)
+
+    if 'add_grade_level' in request.form:
+        form.levels.append_entry()
+        # Ensure school_id choices are repopulated if needed, though typically they are set before this check
+        form.school_id.choices = [(0, _('System-Wide Scale'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+        if not form.school_id.data and grade_scale.school_id: # Pre-select if editing
+            form.school_id.data = grade_scale.school_id
+        elif not form.school_id.data:
+             form.school_id.data = 0
+
+        return render_template('admin/grade_scale_form.html', title=_('Edit Grade Scale'), form=form, grade_scale=grade_scale, current_app=current_app)
+
+    if form.validate_on_submit():
+        grade_scale.name = form.name.data
+        grade_scale.description = form.description.data
+        grade_scale.scale_type = form.scale_type.data
+        grade_scale.school_id = form.school_id.data if form.school_id.data and form.school_id.data > 0 else None
+
+        try:
+            # Strategy: Delete existing levels and recreate from form data
+            # This is simpler than trying to match and update individual levels.
+            for existing_level in GradeScaleLevel.query.filter_by(grade_scale_id=grade_scale.id).all():
+                db.session.delete(existing_level)
+            db.session.flush() # Apply deletions
+
+            for level_form_data in form.levels.data:
+                if not level_form_data['label']: # Skip if label is empty
+                    continue
+                level = GradeScaleLevel(
+                    grade_scale_id=grade_scale.id, # grade_scale.id is already set
+                    label=level_form_data['label'],
+                    numeric_value=level_form_data.get('numeric_value'),
+                    min_score_inclusive=level_form_data.get('min_score_inclusive'),
+                    max_score_exclusive=level_form_data.get('max_score_exclusive'),
+                    is_passing_grade=level_form_data.get('is_passing_grade', True)
+                )
+                db.session.add(level)
+
+            db.session.commit()
+            flash(_('Grade Scale "%(name)s" updated successfully.', name=grade_scale.name), 'success')
+            return redirect(url_for('admin.list_grade_scales'))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error updating grade scale: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error updating grade scale {scale_id}: {e}", exc_info=True)
+            form.school_id.choices = [(0, _('System-Wide Scale'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+    return render_template('admin/grade_scale_form.html', title=_('Edit Grade Scale'), form=form, grade_scale=grade_scale, current_app=current_app)
+
+@bp.route('/grade-scales/<int:scale_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_grade_scale(scale_id):
+    grade_scale = GradeScale.query.get_or_404(scale_id)
+    try:
+        # Associated GradeScaleLevels will be deleted due to cascade="all, delete-orphan"
+        db.session.delete(grade_scale)
+        db.session.commit()
+        flash(_('Grade Scale "%(name)s" and its levels deleted successfully.', name=grade_scale.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting grade scale: %(error)s. It might be in use by courses or evaluations.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting grade scale {scale_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.list_grade_scales'))
+
+# --- EvaluationType CRUD (Phase 5) ---
+from ..models import EvaluationType # Import new model
+from ..forms import EvaluationTypeForm
+
+@bp.route('/evaluation-types')
+@login_required
+@admin_required
+def list_evaluation_types():
+    types = EvaluationType.query.outerjoin(School).order_by(School.name, EvaluationType.name).all()
+    return render_template('admin/evaluation_types.html', title=_('Evaluation Types'), types=types, current_app=current_app)
+
+@bp.route('/evaluation-types/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_evaluation_type():
+    form = EvaluationTypeForm()
+    form.school_id.choices = [(0, _('System-Wide Type'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+    if form.validate_on_submit():
+        eval_type = EvaluationType(
+            name=form.name.data,
+            description=form.description.data,
+            default_weight=form.default_weight.data,
+            school_id=form.school_id.data if form.school_id.data and form.school_id.data > 0 else None
+        )
+        try:
+            db.session.add(eval_type)
+            db.session.commit()
+            flash(_('Evaluation Type "%(name)s" added successfully.', name=eval_type.name), 'success')
+            return redirect(url_for('admin.list_evaluation_types'))
+        except Exception as e: # Catch potential unique constraint violation
+            db.session.rollback()
+            if "UNIQUE constraint failed" in str(e) or "Duplicate entry" in str(e):
+                 flash(_('An evaluation type with this name already exists for this school (or as a system-wide type).'), 'danger')
+            else:
+                flash(_('Error adding evaluation type: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding evaluation type: {e}", exc_info=True)
+            form.school_id.choices = [(0, _('System-Wide Type'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+    return render_template('admin/evaluation_type_form.html', title=_('Add Evaluation Type'), form=form, current_app=current_app)
+
+@bp.route('/evaluation-types/<int:type_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_evaluation_type(type_id):
+    eval_type = EvaluationType.query.get_or_404(type_id)
+    form = EvaluationTypeForm(obj=eval_type)
+    form.school_id.choices = [(0, _('System-Wide Type'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+    if request.method == 'GET':
+        form.school_id.data = eval_type.school_id if eval_type.school_id else 0
+
+    if form.validate_on_submit():
+        eval_type.name = form.name.data
+        eval_type.description = form.description.data
+        eval_type.default_weight = form.default_weight.data
+        eval_type.school_id = form.school_id.data if form.school_id.data and form.school_id.data > 0 else None
+        try:
+            db.session.commit()
+            flash(_('Evaluation Type "%(name)s" updated successfully.', name=eval_type.name), 'success')
+            return redirect(url_for('admin.list_evaluation_types'))
+        except Exception as e:
+            db.session.rollback()
+            if "UNIQUE constraint failed" in str(e) or "Duplicate entry" in str(e):
+                 flash(_('An evaluation type with this name already exists for this school (or as a system-wide type).'), 'danger')
+            else:
+                flash(_('Error updating evaluation type: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error updating evaluation type {type_id}: {e}", exc_info=True)
+            form.school_id.choices = [(0, _('System-Wide Type'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
+    return render_template('admin/evaluation_type_form.html', title=_('Edit Evaluation Type'), form=form, eval_type=eval_type, current_app=current_app)
+
+@bp.route('/evaluation-types/<int:type_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_evaluation_type(type_id):
+    eval_type = EvaluationType.query.get_or_404(type_id)
+    try:
+        db.session.delete(eval_type)
+        db.session.commit()
+        flash(_('Evaluation Type "%(name)s" deleted successfully.', name=eval_type.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting evaluation type: %(error)s. It might be in use by course evaluations.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting evaluation type {type_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.list_evaluation_types'))
+
+# --- CourseEvaluation CRUD (within Course context) (Phase 5) ---
+from ..models import CourseEvaluation, StudentGrade # Import new models
+from ..forms import CourseEvaluationForm, GradeBookForm, StudentGradeEntryForm # Import new forms
+
+def populate_course_evaluation_form_choices(form, school_id):
+    """Helper to populate choices for EvaluationType and GradeScale for a CourseEvaluationForm."""
+    # Evaluation Types: Show system-wide OR those specific to the school
+    form.evaluation_type_id.choices = [(0, _('-- Select Type --'))] + \
+        [(et.id, f"{et.name} ({_('School')}: {et.school.name if et.school else _('System')})")
+         for et in EvaluationType.query.filter((EvaluationType.school_id == school_id) | (EvaluationType.school_id == None))
+         .outerjoin(School, EvaluationType.school_id == School.id) # outerjoin to get school name
+         .order_by(School.name, EvaluationType.name).all()]
+
+    # Grade Scales: Show system-wide OR those specific to the school
+    form.grade_scale_id.choices = [(0, _('-- Select Scale (Optional) --'))] + \
+        [(gs.id, f"{gs.name} ({_('School')}: {gs.school.name if gs.school else _('System')})")
+         for gs in GradeScale.query.filter((GradeScale.school_id == school_id) | (GradeScale.school_id == None))
+         .outerjoin(School, GradeScale.school_id == School.id)
+         .order_by(School.name, GradeScale.name).all()]
+    return form
+
+@bp.route('/new-courses/<int:course_id>/evaluations/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_course_evaluation(course_id):
+    course = NewCourse.query.get_or_404(course_id)
+    form = CourseEvaluationForm()
+    form = populate_course_evaluation_form_choices(form, course.school_id)
+
+    if form.validate_on_submit():
+        evaluation = CourseEvaluation(
+            course_id=course.id,
+            name=form.name.data,
+            description=form.description.data,
+            evaluation_type_id=form.evaluation_type_id.data,
+            grade_scale_id=form.grade_scale_id.data if form.grade_scale_id.data and form.grade_scale_id.data > 0 else None,
+            max_score=form.max_score.data,
+            due_date=form.due_date.data,
+            weight_in_course=form.weight_in_course.data
+        )
+        try:
+            db.session.add(evaluation)
+            db.session.commit()
+            flash(_('Evaluation "%(name)s" for course "%(course_name)s" added successfully.', name=evaluation.name, course_name=course.name), 'success')
+            return redirect(url_for('admin.edit_new_course', course_id=course.id)) # Redirect back to course edit page
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error adding evaluation: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error adding course evaluation for course {course_id}: {e}", exc_info=True)
+            # Repopulate choices if form re-rendered on error
+            form = populate_course_evaluation_form_choices(form, course.school_id)
+
+    return render_template('admin/course_evaluation_form.html', title=_('Add Evaluation to Course'), form=form, course=course, current_app=current_app)
+
+@bp.route('/new-courses/<int:course_id>/evaluations/<int:eval_id>/edit', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_course_evaluation(course_id, eval_id):
+    course = NewCourse.query.get_or_404(course_id)
+    evaluation = CourseEvaluation.query.filter_by(id=eval_id, course_id=course.id).first_or_404()
+    form = CourseEvaluationForm(obj=evaluation)
+    form = populate_course_evaluation_form_choices(form, course.school_id)
+
+    if request.method == 'GET': # Pre-select grade_scale_id if it exists
+        form.grade_scale_id.data = evaluation.grade_scale_id if evaluation.grade_scale_id else 0
+
+
+    if form.validate_on_submit():
+        evaluation.name = form.name.data
+        evaluation.description = form.description.data
+        evaluation.evaluation_type_id = form.evaluation_type_id.data
+        evaluation.grade_scale_id = form.grade_scale_id.data if form.grade_scale_id.data and form.grade_scale_id.data > 0 else None
+        evaluation.max_score = form.max_score.data
+        evaluation.due_date = form.due_date.data
+        evaluation.weight_in_course = form.weight_in_course.data
+        try:
+            db.session.commit()
+            flash(_('Evaluation "%(name)s" updated successfully.', name=evaluation.name), 'success')
+            return redirect(url_for('admin.edit_new_course', course_id=course.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error updating evaluation: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error updating course evaluation {eval_id}: {e}", exc_info=True)
+            form = populate_course_evaluation_form_choices(form, course.school_id)
+
+    return render_template('admin/course_evaluation_form.html', title=_('Edit Course Evaluation'), form=form, course=course, evaluation=evaluation, current_app=current_app)
+
+@bp.route('/new-courses/<int:course_id>/evaluations/<int:eval_id>/delete', methods=['POST'])
+@login_required
+@admin_required
+def delete_course_evaluation(course_id, eval_id):
+    course = NewCourse.query.get_or_404(course_id) # Ensure course context
+    evaluation = CourseEvaluation.query.filter_by(id=eval_id, course_id=course.id).first_or_404()
+    eval_name = evaluation.name # Store name for flash message before deleting
+    try:
+        # StudentGrades associated with this CourseEvaluation should be handled by cascade if set on model, or manually
+        # Currently, StudentGrade.course_evaluation relationship does not have cascade delete by default from CourseEvaluation side.
+        # For safety, explicitly delete StudentGrades or ensure DB cascade.
+        # For now, assuming direct delete of CourseEvaluation is okay and StudentGrades might be orphaned or handled by FK constraints.
+        # A more robust solution would be to define cascade on CourseEvaluation.student_grades or delete StudentGrades here.
+        # Let's assume StudentGrade model's FK to course_evaluation_id has ondelete='CASCADE' (it does).
+        db.session.delete(evaluation)
+        db.session.commit()
+        flash(_('Evaluation "%(name)s" from course "%(course_name)s" deleted successfully.', name=eval_name, course_name=course.name), 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(_('Error deleting evaluation: %(error)s. It might have student grades associated.', error=str(e)), 'danger')
+        current_app.logger.error(f"Error deleting course evaluation {eval_id}: {e}", exc_info=True)
+    return redirect(url_for('admin.edit_new_course', course_id=course.id))
+
+# --- GradeBook Interface (Phase 5) ---
+@bp.route('/new-courses/<int:course_id>/evaluations/<int:eval_id>/gradebook', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def manage_grades_for_evaluation(course_id, eval_id):
+    course = NewCourse.query.get_or_404(course_id)
+    evaluation = CourseEvaluation.query.filter_by(id=eval_id, course_id=course.id).first_or_404()
+
+    # Get all active enrollments for this course
+    enrollments = CourseEnrollment.query.filter_by(course_id=course.id, status='enrolled') \
+                                    .join(Person).options(db.joinedload(CourseEnrollment.student_person)) \
+                                    .order_by(Person.last_name, Person.first_name).all()
+
+    form = GradeBookForm()
+
+    if request.method == 'POST':
+        if form.validate_on_submit():
+            try:
+                for grade_entry_data in form.grades.data:
+                    enrollment_id = grade_entry_data['course_enrollment_id']
+                    student_grade = StudentGrade.query.filter_by(
+                        course_enrollment_id=enrollment_id,
+                        course_evaluation_id=evaluation.id
+                    ).first()
+
+                    if not student_grade: # Create new if not exists
+                        # Basic check: if all grade fields are empty, maybe don't create an empty record
+                        if (grade_entry_data.get('grade_scale_level_id') is None or int(grade_entry_data.get('grade_scale_level_id')) == 0) and \
+                           not grade_entry_data.get('numeric_score') and \
+                           not grade_entry_data.get('text_grade', '').strip():
+                            continue # Skip creating an empty grade
+
+                        student_grade = StudentGrade(
+                            course_enrollment_id=enrollment_id,
+                            course_evaluation_id=evaluation.id
+                        )
+                        db.session.add(student_grade)
+
+                    # Update fields
+                    student_grade.grade_scale_level_id = grade_entry_data.get('grade_scale_level_id') \
+                        if grade_entry_data.get('grade_scale_level_id') and int(grade_entry_data.get('grade_scale_level_id')) > 0 else None
+                    student_grade.numeric_score = grade_entry_data.get('numeric_score')
+                    student_grade.text_grade = grade_entry_data.get('text_grade', '').strip() if grade_entry_data.get('text_grade') else None
+                    student_grade.comments = grade_entry_data.get('comments', '').strip() if grade_entry_data.get('comments') else None
+                    student_grade.graded_by_person_id = current_user.person_id # Assuming current_user has person_id
+                    student_grade.grading_date = datetime.utcnow()
+
+                db.session.commit()
+                flash(_('Grades for "%(eval_name)s" saved successfully.', eval_name=evaluation.name), 'success')
+                # Stay on the same page or redirect back to course edit? For now, stay.
+                # return redirect(url_for('admin.edit_new_course', course_id=course.id))
+            except Exception as e:
+                db.session.rollback()
+                flash(_('Error saving grades: %(error)s', error=str(e)), 'danger')
+                current_app.logger.error(f"Error saving grades for eval {eval_id}: {e}", exc_info=True)
+        else:
+            flash(_('There were errors in the form. Please check the grades.'), 'danger')
+
+    # Populate form for GET request or if POST failed validation (re-populate)
+    # Clear existing entries before populating, especially if form is reused
+    while len(form.grades.entries) > 0:
+        form.grades.pop_entry()
+
+    grade_scale_levels_choices = []
+    if evaluation.grade_scale_id:
+        grade_scale = GradeScale.query.get(evaluation.grade_scale_id)
+        if grade_scale:
+            grade_scale_levels_choices = [(0, _('-- Select Level --'))] + \
+                [(level.id, level.label) for level in grade_scale.grade_scale_levels.order_by(GradeScaleLevel.id).all()]
+    else: # Default empty choice if no scale
+        grade_scale_levels_choices = [(0, _('-- No Scale Defined --'))]
+
+
+    for enrollment in enrollments:
+        student_grade = StudentGrade.query.filter_by(
+            course_enrollment_id=enrollment.id,
+            course_evaluation_id=evaluation.id
+        ).first()
+
+        entry_form = StudentGradeEntryForm()
+        entry_form.course_enrollment_id.data = enrollment.id
+        if student_grade:
+            entry_form.grade_scale_level_id.data = student_grade.grade_scale_level_id if student_grade.grade_scale_level_id else 0
+            entry_form.numeric_score.data = student_grade.numeric_score
+            entry_form.text_grade.data = student_grade.text_grade
+            entry_form.comments.data = student_grade.comments
+        else: # Set default for empty fields if needed
+            entry_form.grade_scale_level_id.data = 0
+
+
+        # Populate choices for this specific entry form
+        entry_form.grade_scale_level_id.choices = grade_scale_levels_choices
+        form.grades.append_entry(entry_form)
+
+    return render_template('admin/gradebook_form.html',
+                           title=_('Gradebook for %(eval_name)s', eval_name=evaluation.name),
+                           form=form, course=course, evaluation=evaluation, enrollments=enrollments,
                            current_app=current_app)
