@@ -1,10 +1,13 @@
 import unittest
 from pakmo import create_app, db
-from pakmo.models import User, Person, Role, UserRole, Permission, RolePermission, School, AcademicPeriod, EducationLevel, Subject, Course as NewCourse
+from pakmo.models import (User, Person, Role, UserRole, Permission, RolePermission,
+                          School, AcademicPeriod, EducationLevel, Subject, Course as NewCourse,
+                          CourseSection, CourseEnrollment, EvaluationType, CourseEvaluation, StudentGrade, Attendance,
+                          GradeScale, GradeScaleLevel, SchoolMembership) # Added SchoolMembership
 from config import TestingConfig
 from werkzeug.security import generate_password_hash
-from datetime import date
-import html # Added for unescaping HTML entities in flash messages
+from datetime import date, datetime, timedelta
+import html # For unescaping HTML entities
 
 class AcademicAdminTestCase(unittest.TestCase):
 
@@ -15,12 +18,10 @@ class AcademicAdminTestCase(unittest.TestCase):
         db.create_all()
         self.client = self.app.test_client()
 
-        # Create a default school
         self.school = School(name="Test University", email="testuni@example.com")
         db.session.add(self.school)
         db.session.commit()
 
-        # Create an admin user and log them in
         admin_person = Person(first_name="Acad", last_name="Admin", email="acadadmin@example.com")
         db.session.add(admin_person)
         db.session.flush()
@@ -28,31 +29,29 @@ class AcademicAdminTestCase(unittest.TestCase):
         admin_user = User(username="acadadmin", password_hash=generate_password_hash("adminpass"), person_id=admin_person.id)
         db.session.add(admin_user)
 
-        # Create SystemAdmin role and assign permissions (simplified for test setup)
-        # In a real scenario, ensure these permissions allow access to academic admin routes
-        perm_admin_access = Permission(name="admin:access", description="Admin access")
-        db.session.add(perm_admin_access)
-        # db.session.flush() # Not strictly needed before admin_role if not immediately used by it
+        perm_admin_access = Permission.query.filter_by(name="admin:access").first()
+        if not perm_admin_access:
+            perm_admin_access = Permission(name="admin:access", description="Admin access")
+            db.session.add(perm_admin_access)
 
-        # Create a role named "Admin" as expected by the current decorator
         admin_role = Role.query.filter_by(name="Admin", school_id=None).first()
         if not admin_role:
             admin_role = Role(name="Admin", school_id=None, description="General Administrator Role")
             db.session.add(admin_role)
-            # Link the 'admin:access' permission to this 'Admin' role
-            db.session.flush() # Ensure admin_role has an ID
+            db.session.flush()
+            role_perm = RolePermission(role_id=admin_role.id, permission_id=perm_admin_access.id)
+            db.session.add(role_perm)
+        elif not RolePermission.query.filter_by(role_id=admin_role.id, permission_id=perm_admin_access.id).first():
+            db.session.flush() # Ensure admin_role has an ID if it existed
             role_perm = RolePermission(role_id=admin_role.id, permission_id=perm_admin_access.id)
             db.session.add(role_perm)
 
-        db.session.flush() # Ensure admin_user and admin_role have IDs
 
-        # Link user to role
+        db.session.flush()
         user_admin_role = UserRole(user_id=admin_user.id, role_id=admin_role.id)
         db.session.add(user_admin_role)
-
         db.session.commit()
 
-        # Login the admin user
         self.client.post('/auth/login', data={
             'username': 'acadadmin',
             'password': 'adminpass'
@@ -80,7 +79,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'school_id': self.school.id,
             'start_date': '2024-09-01',
             'end_date': '2024-12-15',
-            'parent_id': 0 # Assuming 0 means no parent
+            'parent_id': 0
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
         self.assertIn('Academic period "Test Fall 2024" added successfully.', html.unescape(response.data.decode()))
@@ -141,7 +140,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'name': 'Test Grade 1',
             'school_id': self.school.id,
             'level_type_name': 'Grade',
-            'parent_id': 0, # No parent
+            'parent_id': 0,
             'is_enrollable': True
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
@@ -218,7 +217,7 @@ class AcademicAdminTestCase(unittest.TestCase):
         response = self.client.get(f'/admin/subjects/{subject.id}/edit')
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'Edit Subject', response.data)
-        self.assertIn(b'Edit Subject', response.data) # Check subject name in form
+        self.assertIn(b'Edit Subject', response.data)
 
     def test_edit_subject(self):
         subject = Subject(name='Original Subject Name', school_id=self.school.id, code='ORIGS1')
@@ -258,7 +257,6 @@ class AcademicAdminTestCase(unittest.TestCase):
         self.assertIn(b'Add New Course', response.data)
 
     def test_add_new_course(self):
-        # Prerequisites for a course
         ap = AcademicPeriod(name='Test AP for Course', school_id=self.school.id, start_date=date(2024,1,1), end_date=date(2024,12,31))
         subj = Subject(name='Test Subject for Course', school_id=self.school.id, code='CRS-SUB')
         db.session.add_all([ap, subj])
@@ -269,8 +267,8 @@ class AcademicAdminTestCase(unittest.TestCase):
             'school_id': self.school.id,
             'academic_period_id': ap.id,
             'subject_id': subj.id,
-            'education_level_id': 0, # No specific level
-            'teacher_person_id': 0, # No specific teacher
+            'education_level_id': 0,
+            'teacher_person_id': 0,
             'description': 'A test course for alpha phase.'
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
@@ -299,7 +297,6 @@ class AcademicAdminTestCase(unittest.TestCase):
         ap = AcademicPeriod(name='AP Original', school_id=self.school.id, start_date=date(2024,1,1), end_date=date(2024,12,31))
         subj = Subject(name='Subj Original', school_id=self.school.id, code='ORIGC-SUB')
         ap2 = AcademicPeriod(name='AP Updated', school_id=self.school.id, start_date=date(2025,1,1), end_date=date(2025,12,31))
-
         db.session.add_all([ap, subj, ap2])
         db.session.commit()
         course = NewCourse(name='Original Course Name', school_id=self.school.id, academic_period_id=ap.id, subject_id=subj.id, description="Original Desc")
@@ -309,7 +306,7 @@ class AcademicAdminTestCase(unittest.TestCase):
         response = self.client.post(f'/admin/new-courses/{course.id}/edit', data={
             'name': 'Updated Course Name',
             'school_id': self.school.id,
-            'academic_period_id': ap2.id, # Change academic period
+            'academic_period_id': ap2.id,
             'subject_id': subj.id,
             'education_level_id': 0,
             'teacher_person_id': 0,
@@ -340,42 +337,32 @@ class AcademicAdminTestCase(unittest.TestCase):
 
     # --- Attendance Management Tests ---
     def _create_test_course_section_with_student(self, section_identifier="ATT-S1", student_email="student.attend@example.com"):
-        """Helper to create a course, section, student, and enrollment for attendance tests."""
-        from pakmo.models import CourseSection, CourseEnrollment # Local import for helper
-
         ap = AcademicPeriod.query.filter_by(name='Test AP for Course').first()
         if not ap:
             ap = AcademicPeriod(name='Test AP for Course', school_id=self.school.id, start_date=date(2024,1,1), end_date=date(2024,12,31))
             db.session.add(ap)
-
         subj = Subject.query.filter_by(code='CRS-SUB-ATT').first()
         if not subj:
             subj = Subject(name='Test Subject for Attendance', school_id=self.school.id, code='CRS-SUB-ATT')
             db.session.add(subj)
-
-        db.session.commit() # Commit AP and Subject before Course
-
+        db.session.commit()
         course = NewCourse(name='Attendance Course Test', school_id=self.school.id, academic_period_id=ap.id, subject_id=subj.id)
         db.session.add(course)
-        db.session.commit() # Commit course before section
-
+        db.session.commit()
         section = CourseSection(
             course_id=course.id, school_id=self.school.id,
             academic_period_id=ap.id, section_identifier=section_identifier
         )
         db.session.add(section)
-
         student_person = Person.query.filter_by(email=student_email).first()
         if not student_person:
             student_person = Person(first_name="Student", last_name="Attend", email=student_email)
             db.session.add(student_person)
-
-        db.session.commit() # Commit section and person before enrollment
-
+        db.session.commit()
         enrollment = CourseEnrollment(
             student_person_id=student_person.id,
             course_id=course.id,
-            course_section_id=section.id, # Enroll in specific section
+            course_section_id=section.id,
             school_id=self.school.id,
             enrollment_date=date(2024,1,10),
             status='enrolled'
@@ -392,89 +379,294 @@ class AcademicAdminTestCase(unittest.TestCase):
 
     def test_manage_attendance_select_section_and_date(self):
         section, student = self._create_test_course_section_with_student()
-
-        attendance_date = date(2024, 3, 15)
+        attendance_date_val = date(2024, 3, 15)
         response = self.client.post('/admin/attendance/manage', data={
             'course_section_id': section.id,
-            'attendance_date': attendance_date.strftime('%Y-%m-%d'),
-            'submit_select': 'Load Students' # Name of the submit button
-        }, follow_redirects=True)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Mark Attendance for Section', response.data)
-        self.assertIn(f'Section "{section.section_identifier}"'.encode('utf-8'), response.data)
-        self.assertIn(f'on {attendance_date.strftime("%Y-%m-%d")}'.encode('utf-8'), response.data)
-        self.assertIn(student.first_name.encode('utf-8'), response.data)
-        self.assertIn(b'status', response.data) # Check for status dropdown
-        self.assertIn(b'remarks', response.data) # Check for remarks field
-
-    def test_manage_attendance_submit_attendance(self):
-        from pakmo.models import Attendance # Local import
-        section, student = self._create_test_course_section_with_student(section_identifier="ATT-S2", student_email="student.submit@example.com")
-
-        attendance_date = date(2024, 3, 16)
-
-        # First, load the form to get student IDs in the context of the form
-        self.client.post('/admin/attendance/manage', data={
-            'course_section_id': section.id,
-            'attendance_date': attendance_date.strftime('%Y-%m-%d'),
+            'attendance_date': attendance_date_val.strftime('%Y-%m-%d'),
             'submit_select': 'Load Students'
         }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        decoded_data = html.unescape(response.data.decode())
+        self.assertIn('Mark Attendance for Section', decoded_data)
+        self.assertIn(f'Section "{section.section_identifier}"', decoded_data)
+        self.assertIn(f'on {attendance_date_val.strftime("%Y-%m-%d")}', decoded_data)
+        self.assertIn(student.first_name, decoded_data)
+        self.assertIn('status', decoded_data)
+        self.assertIn('remarks', decoded_data)
 
-        # Now submit the attendance data
+    def test_manage_attendance_submit_attendance(self):
+        section, student = self._create_test_course_section_with_student(section_identifier="ATT-S2", student_email="student.submit@example.com")
+        attendance_date_val = date(2024, 3, 16)
+        self.client.post('/admin/attendance/manage', data={
+            'course_section_id': section.id,
+            'attendance_date': attendance_date_val.strftime('%Y-%m-%d'),
+            'submit_select': 'Load Students'
+        }, follow_redirects=True)
         response = self.client.post('/admin/attendance/manage', data={
-            'course_section_id': section.id, # Hidden field
-            'attendance_date': attendance_date.strftime('%Y-%m-%d'), # Hidden field
+            'course_section_id': section.id,
+            'attendance_date': attendance_date_val.strftime('%Y-%m-%d'),
             'students_attendance-0-student_person_id': student.id,
             'students_attendance-0-status': 'late',
             'students_attendance-0-remarks': 'Arrived 10 mins late',
-            'submit_save': 'Save Attendance' # Name of the save button
+            'submit_save': 'Save Attendance'
         }, follow_redirects=True)
-
         self.assertEqual(response.status_code, 200)
-        self.assertIn(f'Attendance for {attendance_date.strftime("%Y-%m-%d")} saved successfully.'.encode('utf-8'), response.data)
-
+        self.assertIn(f'Attendance for {attendance_date_val.strftime("%Y-%m-%d")} saved successfully.', html.unescape(response.data.decode()))
         attendance_record = Attendance.query.filter_by(
             course_section_id=section.id,
             student_person_id=student.id,
-            attendance_date=attendance_date
+            attendance_date=attendance_date_val
         ).first()
         self.assertIsNotNone(attendance_record)
         self.assertEqual(attendance_record.status, 'late')
         self.assertEqual(attendance_record.remarks, 'Arrived 10 mins late')
 
     def test_manage_attendance_prefills_existing_data(self):
-        from pakmo.models import Attendance # Local import
         section, student = self._create_test_course_section_with_student(section_identifier="ATT-S3", student_email="student.prefill@example.com")
-
-        attendance_date = date(2024, 3, 17)
-
-        # Create an existing attendance record
+        attendance_date_val = date(2024, 3, 17)
         existing_att = Attendance(
             course_section_id=section.id,
             student_person_id=student.id,
-            attendance_date=attendance_date,
+            attendance_date=attendance_date_val,
             status='absent',
             remarks='Sick leave'
         )
         db.session.add(existing_att)
         db.session.commit()
-
-        # Load the attendance page for this section and date
         response = self.client.post('/admin/attendance/manage', data={
             'course_section_id': section.id,
-            'attendance_date': attendance_date.strftime('%Y-%m-%d'),
+            'attendance_date': attendance_date_val.strftime('%Y-%m-%d'),
             'submit_select': 'Load Students'
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        decoded_data = html.unescape(response.data.decode())
+        self.assertIn('Mark Attendance for Section', decoded_data)
+        self.assertIn('<option selected value="absent">', decoded_data, msg="Selected option for 'absent' not found.")
+        self.assertIn('Sick leave', decoded_data)
+
+    # --- Student Academic Performance Report Tests ---
+    def _setup_student_for_performance_report(self):
+        ap = AcademicPeriod.query.filter_by(name='Test AP for Student Perf Report').first()
+        if not ap:
+            ap = AcademicPeriod(name='Test AP for Student Perf Report', school_id=self.school.id, start_date=date(2024,1,1), end_date=date(2024,12,31))
+            db.session.add(ap)
+        subj_perf = Subject.query.filter_by(code='PERF101').first()
+        if not subj_perf:
+            subj_perf = Subject(name='Performance Subject', school_id=self.school.id, code='PERF101')
+            db.session.add(subj_perf)
+        db.session.commit()
+        course_perf = NewCourse(name='Student Perf Course', school_id=self.school.id, academic_period_id=ap.id, subject_id=subj_perf.id)
+        db.session.add(course_perf)
+        db.session.commit()
+        section_perf = CourseSection(course_id=course_perf.id, school_id=self.school.id, academic_period_id=ap.id, section_identifier="SP-S1")
+        db.session.add(section_perf)
+        student_perf = Person(first_name="StudentPerf", last_name="Reportee", email="studentperf@example.com")
+        db.session.add(student_perf)
+        db.session.commit() # Commit student to get ID
+
+        # Add SchoolMembership to make the student "active"
+        student_membership = SchoolMembership(
+            person_id=student_perf.id,
+            school_id=self.school.id,
+            role='student',
+            status='active',
+            start_date=date(2024, 1, 1)
+        )
+        db.session.add(student_membership)
+        db.session.commit()
+
+        enrollment_perf = CourseEnrollment(
+            student_person_id=student_perf.id, course_id=course_perf.id, course_section_id=section_perf.id,
+            school_id=self.school.id, enrollment_date=date(2024,1,15), status='enrolled', final_grade="85"
+        )
+        db.session.add(enrollment_perf)
+        eval_type_exam = EvaluationType.query.filter_by(name="Exam Student Perf").first()
+        if not eval_type_exam:
+            eval_type_exam = EvaluationType(name="Exam Student Perf", school_id=self.school.id, default_weight=0.6)
+            db.session.add(eval_type_exam)
+            db.session.commit()
+        course_eval1 = CourseEvaluation(course_id=course_perf.id, evaluation_type_id=eval_type_exam.id, name="Midterm Perf", max_score=100, weight_in_course=0.4)
+        course_eval2 = CourseEvaluation(course_id=course_perf.id, evaluation_type_id=eval_type_exam.id, name="Final Perf", max_score=100, weight_in_course=0.6)
+        db.session.add_all([course_eval1, course_eval2])
+        db.session.commit()
+        grade1 = StudentGrade(course_enrollment_id=enrollment_perf.id, course_evaluation_id=course_eval1.id, numeric_score=80)
+        grade2 = StudentGrade(course_enrollment_id=enrollment_perf.id, course_evaluation_id=course_eval2.id, numeric_score=90)
+        db.session.add_all([grade1, grade2])
+        db.session.commit()
+        return student_perf, ap, course_perf
+
+    def test_student_performance_report_selection_page_loads(self):
+        response = self.client.get('/admin/reports/student-performance')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Student Academic Performance Report', response.data)
+        self.assertIn(b'Select Report Criteria', response.data)
+
+    def test_student_performance_report_generates_with_data(self):
+        student, academic_period, course = self._setup_student_for_performance_report()
+        response = self.client.post('/admin/reports/student-performance', data={
+            'student_person_id': student.id,
+            'academic_period_id': academic_period.id,
+            'submit': 'Generate Report'
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        decoded_data = html.unescape(response.data.decode())
+        self.assertIn(f'Report for: {student.first_name} {student.last_name}', decoded_data)
+        self.assertIn(course.name, decoded_data)
+        self.assertIn("Midterm Perf", decoded_data)
+        self.assertIn("80", decoded_data)
+
+    def test_student_performance_report_csv_export(self):
+        student, academic_period, _ = self._setup_student_for_performance_report()
+        response = self.client.get(f'/admin/reports/student-performance/export/csv?student_person_id={student.id}&academic_period_id={academic_period.id}')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content_type, 'text/csv')
+        self.assertTrue(response.headers['Content-Disposition'].startswith(f'attachment; filename=student_{student.id}_performance_period_{academic_period.id}'))
+        csv_data = response.data.decode('utf-8')
+        self.assertIn("Student Name,Student ID", csv_data)
+        self.assertIn(f"{student.first_name} {student.last_name},{student.id}", csv_data)
+        self.assertIn("Student Perf Course", csv_data)
+        self.assertIn("Midterm Perf,Exam Student Perf,80,100", csv_data)
+
+    def test_student_performance_report_pdf_export(self):
+        student, academic_period, _ = self._setup_student_for_performance_report()
+        response = self.client.get(f'/admin/reports/student-performance/export/pdf?student_person_id={student.id}&academic_period_id={academic_period.id}')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content_type, 'application/pdf')
+        self.assertTrue(response.headers['Content-Disposition'].startswith(f'attachment; filename=student_{student.id}_performance_report_period_{academic_period.id}'))
+        self.assertTrue(len(response.data) > 500, "PDF content seems too small")
+
+    # --- Course Performance Analysis Report Tests ---
+    def _setup_course_for_performance_report(self):
+        # from pakmo.models import CourseSection, CourseEnrollment, EvaluationType, CourseEvaluation, StudentGrade, GradeScale, GradeScaleLevel # Already imported at class level
+
+        # Academic Period
+        ap_course_perf = AcademicPeriod.query.filter_by(name='Course Perf AP').first()
+        if not ap_course_perf:
+            ap_course_perf = AcademicPeriod(name='Course Perf AP', school_id=self.school.id, start_date=date(2024, 8, 1), end_date=date(2024, 12, 20))
+            db.session.add(ap_course_perf)
+
+        # Subject
+        subj_course_perf = Subject.query.filter_by(code='CRSPERF').first()
+        if not subj_course_perf:
+            subj_course_perf = Subject(name='Course Performance Analysis Subject', school_id=self.school.id, code='CRSPERF')
+            db.session.add(subj_course_perf)
+
+        # Grade Scale for Pass/Fail
+        grade_scale_pf = GradeScale.query.filter_by(name="Pass/Fail PF Test Scale").first()
+        if not grade_scale_pf:
+            grade_scale_pf = GradeScale(name="Pass/Fail PF Test Scale", school_id=self.school.id, scale_type="pass_fail")
+            db.session.add(grade_scale_pf)
+            db.session.flush()
+            pass_level = GradeScaleLevel(grade_scale_id=grade_scale_pf.id, label="Pass", numeric_value=1, min_score_inclusive=50, is_passing_grade=True)
+            fail_level = GradeScaleLevel(grade_scale_id=grade_scale_pf.id, label="Fail", numeric_value=0, max_score_exclusive=50, is_passing_grade=False)
+            db.session.add_all([pass_level, fail_level])
+
+        db.session.commit()
+
+        # Course
+        course = NewCourse(name='Comprehensive Course Analysis', school_id=self.school.id, academic_period_id=ap_course_perf.id, subject_id=subj_course_perf.id)
+        db.session.add(course)
+        db.session.commit()
+
+        # Sections
+        section1 = CourseSection(course_id=course.id, school_id=self.school.id, academic_period_id=ap_course_perf.id, section_identifier="CPA-S1")
+        section2 = CourseSection(course_id=course.id, school_id=self.school.id, academic_period_id=ap_course_perf.id, section_identifier="CPA-S2")
+        db.session.add_all([section1, section2])
+
+        # Students
+        student1 = Person(first_name="Alice", last_name="Analytics", email="alice.analytics@example.com")
+        student2 = Person(first_name="Bob", last_name="Benchmark", email="bob.benchmark@example.com")
+        student3 = Person(first_name="Charlie", last_name="Charts", email="charlie.charts@example.com")
+        db.session.add_all([student1, student2, student3])
+        db.session.commit() # Commit students to get IDs
+
+        # Add SchoolMemberships
+        for p_student in [student1, student2, student3]:
+            membership = SchoolMembership(
+                person_id=p_student.id,
+                school_id=self.school.id,
+                role='student',
+                status='active',
+                start_date=date(2024, 1, 1)
+            )
+            db.session.add(membership)
+        db.session.commit()
+
+        # Enrollments
+        enr1 = CourseEnrollment(student_person_id=student1.id, course_id=course.id, course_section_id=section1.id, school_id=self.school.id, status='completed', final_grade="75") # Pass
+        enr2 = CourseEnrollment(student_person_id=student2.id, course_id=course.id, course_section_id=section1.id, school_id=self.school.id, status='completed', final_grade="45") # Fail
+        enr3 = CourseEnrollment(student_person_id=student3.id, course_id=course.id, course_section_id=section2.id, school_id=self.school.id, status='completed', final_grade="90") # Pass
+        db.session.add_all([enr1, enr2, enr3])
+
+        eval_type = EvaluationType.query.filter_by(name="Final Exam CPA").first()
+        if not eval_type:
+            eval_type = EvaluationType(name="Final Exam CPA", school_id=self.school.id)
+            db.session.add(eval_type)
+            db.session.commit()
+
+        course_eval_final = CourseEvaluation(course_id=course.id, evaluation_type_id=eval_type.id, name="Course Final", max_score=100, grade_scale_id=grade_scale_pf.id)
+        db.session.add(course_eval_final)
+        db.session.commit()
+
+        pass_level_obj = GradeScaleLevel.query.filter_by(grade_scale_id=grade_scale_pf.id, label="Pass").one()
+        fail_level_obj = GradeScaleLevel.query.filter_by(grade_scale_id=grade_scale_pf.id, label="Fail").one()
+
+        db.session.add(StudentGrade(course_enrollment_id=enr1.id, course_evaluation_id=course_eval_final.id, numeric_score=75, grade_scale_level_id=pass_level_obj.id))
+        db.session.add(StudentGrade(course_enrollment_id=enr2.id, course_evaluation_id=course_eval_final.id, numeric_score=45, grade_scale_level_id=fail_level_obj.id))
+        db.session.add(StudentGrade(course_enrollment_id=enr3.id, course_evaluation_id=course_eval_final.id, numeric_score=90, grade_scale_level_id=pass_level_obj.id))
+
+        db.session.commit()
+        return course, ap_course_perf, section1
+
+    def test_course_performance_report_selection_page_loads(self):
+        response = self.client.get('/admin/reports/course-performance')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Course Performance Analysis', response.data)
+        self.assertIn(b'Select Report Criteria', response.data)
+
+    def test_course_performance_report_generates_with_data(self):
+        course, ap, _ = self._setup_course_for_performance_report()
+        response = self.client.post('/admin/reports/course-performance', data={
+            'course_id': course.id,
+            'academic_period_id': ap.id,
+            'submit': 'Generate Report'
         }, follow_redirects=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Mark Attendance for Section', response.data)
-        # Check if the form field for status is pre-filled with 'absent'
-        # This is tricky to check directly in HTML for select, but we can check if 'selected' attribute is near 'absent'
-        # A more robust check might involve parsing HTML or ensuring the value is present in the input field if it were text.
-        # For select, we check if the option 'absent' is marked as selected.
-        self.assertIn(f'<option selected value="absent">'.encode('utf-8'), response.data)
-        self.assertIn(b'Sick leave', response.data) # Check if remarks are pre-filled
+        decoded_data = html.unescape(response.data.decode())
+        self.assertIn(f'Performance Report for: {course.name}', decoded_data)
+        self.assertIn('Total Enrollments:', decoded_data)
+        self.assertIn('3', decoded_data)
+        self.assertIn('Average Final Grade:', decoded_data)
+        self.assertIn('70.00', decoded_data)
+        self.assertIn('Pass Rate:', decoded_data)
+        self.assertIn('66.67%', decoded_data)
+        self.assertIn('Grade Distribution', decoded_data)
+        self.assertIn('Pass', decoded_data)
+        self.assertIn('Fail', decoded_data)
+
+    def test_course_performance_report_csv_export(self):
+        course, ap, _ = self._setup_course_for_performance_report()
+        response = self.client.get(f'/admin/reports/course-performance/export/csv?course_id={course.id}&academic_period_id={ap.id}')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content_type, 'text/csv')
+        self.assertTrue(response.headers['Content-Disposition'].startswith(f'attachment; filename=course_{course.id}_performance_period_{ap.id}'))
+
+        csv_data = response.data.decode('utf-8')
+        self.assertIn(f"Course Name,{course.name}", csv_data)
+        self.assertIn("Total Enrollments,3", csv_data)
+        self.assertIn("Average Final Grade,70.00", csv_data)
+        self.assertIn("Pass Rate,66.67%", csv_data)
+        self.assertIn("Grade/Label,Count,Percentage", csv_data)
+        self.assertIn("Pass,2,", csv_data)
+
+    def test_course_performance_report_pdf_export(self):
+        course, ap, _ = self._setup_course_for_performance_report()
+        response = self.client.get(f'/admin/reports/course-performance/export/pdf?course_id={course.id}&academic_period_id={ap.id}')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content_type, 'application/pdf')
+        self.assertTrue(response.headers['Content-Disposition'].startswith(f'attachment; filename=course_{course.id}_performance_report_period_{ap.id}'))
+        self.assertTrue(len(response.data) > 500, "PDF content seems too small")
 
 
 if __name__ == '__main__':

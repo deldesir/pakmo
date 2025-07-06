@@ -427,3 +427,26 @@ class BulkAttendanceForm(FlaskForm):
     attendance_date = HiddenField(validators=[DataRequired()]) # To carry over selected date
     students_attendance = FieldList(FormField(StudentAttendanceEntryForm))
     submit_save = SubmitField(_l('Save Attendance'))
+
+# --- Forms for Reports (Phase 7 - Detailed Reporting) ---
+
+class StudentReportSelectionForm(FlaskForm):
+    student_person_id = SelectField(_l('Select Student'), coerce=int, validators=[DataRequired(message=_l("Please select a student."))])
+    academic_period_id = SelectField(_l('Academic Period (Optional)'), coerce=int, validators=[Optional()])
+    submit = SubmitField(_l('Generate Report'))
+
+    def __init__(self, *args, **kwargs):
+        super(StudentReportSelectionForm, self).__init__(*args, **kwargs)
+        # student_person_id choices will be populated in the route
+        # academic_period_id choices will be populated in the route
+
+class CoursePerformanceSelectionForm(FlaskForm):
+    course_id = SelectField(_l('Select Course'), coerce=int, validators=[DataRequired(message=_l("Please select a course."))])
+    academic_period_id = SelectField(_l('Academic Period (Optional - defaults to course\'s period if not set)'), coerce=int, validators=[Optional()])
+    course_section_id = SelectField(_l('Course Section (Optional - for specific section)'), coerce=int, validators=[Optional()])
+    submit = SubmitField(_l('Generate Report'))
+
+    def __init__(self, *args, **kwargs):
+        super(CoursePerformanceSelectionForm, self).__init__(*args, **kwargs)
+        # Choices for course_id, academic_period_id, course_section_id will be populated in the route.
+        # course_section_id might be dynamically populated based on course_id.

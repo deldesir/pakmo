@@ -8,6 +8,26 @@ STYLES = getSampleStyleSheet()
 NORMAL_STYLE = STYLES['Normal']
 HEADING1_STYLE = STYLES['h1']
 HEADING2_STYLE = STYLES['h2']
+
+# Custom styles
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.colors import black
+
+STYLES.add(ParagraphStyle(name='SmallNormal',
+                          parent=NORMAL_STYLE,
+                          fontSize=8,
+                          leading=10,
+                          alignment=TA_LEFT))
+
+STYLES.add(ParagraphStyle(name='SmallBold',
+                          parent=STYLES['SmallNormal'],
+                          fontName='Helvetica-Bold'))
+
+STYLES.add(ParagraphStyle(name='SmallNormalItalic',
+                          parent=STYLES['SmallNormal'],
+                          fontName='Helvetica-Oblique'))
+
 # Add more styles as needed, e.g., for tables
 # STYLES.add(ParagraphStyle(name='TableContent', parent=NORMAL_STYLE, fontSize=10))
 # STYLES.add(ParagraphStyle(name='TableHeader', parent=STYLES['Heading4'], fontSize=10, alignment=TA_CENTER))

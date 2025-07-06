@@ -130,6 +130,173 @@ def generate_contact_log_pdf(contact_logs_queryset, report_config=None):
     buffer.seek(0)
     return buffer
 
+def generate_course_performance_pdf(selected_course, report_data_metrics, effective_academic_period_name, selected_section_identifier, report_config=None):
+    report_config = report_config or {}
+    title = report_config.get('title', _("Course Performance Report: %(course_name)s") % {'course_name': selected_course.name})
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter,
+                            leftMargin=PDF_LEFT_MARGIN, rightMargin=PDF_RIGHT_MARGIN,
+                            topMargin=PDF_TOP_MARGIN, bottomMargin=PDF_BOTTOM_MARGIN)
+    story = []
+
+    story.append(Paragraph(title, HEADING1_STYLE))
+    story.append(Spacer(1, 0.1 * inch))
+    story.append(Paragraph(_("Course: %(course_name)s") % {'course_name': selected_course.name}, NORMAL_STYLE))
+    story.append(Paragraph(_("Academic Period: %(period_name)s") % {'period_name': effective_academic_period_name}, NORMAL_STYLE))
+    story.append(Paragraph(_("Section: %(section_name)s") % {'section_name': selected_section_identifier}, NORMAL_STYLE))
+    report_gen_text = _("Report Generated: %(datetime)s UTC") % {'datetime': datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')}
+    story.append(Paragraph(report_gen_text, NORMAL_STYLE))
+    story.append(Spacer(1, 0.2 * inch))
+
+    story.append(Paragraph(_("Summary Statistics:"), HEADING2_STYLE))
+    summary_data = [
+        [Paragraph(_("Metric"), STYLES['SmallBold']), Paragraph(_("Value"), STYLES['SmallBold'])],
+        [Paragraph(_("Total Enrollments"), STYLES['SmallNormal']), Paragraph(str(report_data_metrics.get('total_enrollments', 'N/A')), STYLES['SmallNormal'])],
+        [Paragraph(_("Average Final Grade"), STYLES['SmallNormal']), Paragraph(f"{report_data_metrics.get('average_final_grade'):.2f}" if report_data_metrics.get('average_final_grade') is not None else "N/A", STYLES['SmallNormal'])],
+        [Paragraph(_("Pass Rate"), STYLES['SmallNormal']), Paragraph(f"{report_data_metrics.get('pass_rate'):.2f}%" if report_data_metrics.get('pass_rate') is not None else "N/A", STYLES['SmallNormal'])],
+        [Paragraph(_("Failure Rate"), STYLES['SmallNormal']), Paragraph(f"{report_data_metrics.get('failure_rate'):.2f}%" if report_data_metrics.get('failure_rate') is not None else "N/A", STYLES['SmallNormal'])],
+        [Paragraph(_("Students with Grade Info"), STYLES['SmallNormal']), Paragraph(str(report_data_metrics.get('students_with_grade_info', 'N/A')), STYLES['SmallNormal'])],
+    ]
+    summary_table = Table(summary_data, colWidths=[3*inch, 3*inch])
+    summary_table.setStyle(TableStyle([
+        ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+        ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
+        ('GRID', (0,0), (-1,-1), 0.5, colors.black),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+    ]))
+    story.append(summary_table)
+    story.append(Spacer(1, 0.2 * inch))
+
+    grade_distribution = report_data_metrics.get('grade_distribution', [])
+    if grade_distribution:
+        story.append(Paragraph(_("Grade Distribution:"), HEADING2_STYLE))
+        dist_data = [[Paragraph(_("Grade/Label"), STYLES['SmallBold']), Paragraph(_("Count"), STYLES['SmallBold']), Paragraph(_("Percentage"), STYLES['SmallBold'])]]
+        for item in grade_distribution:
+            dist_data.append([
+                Paragraph(str(item.get('label', 'N/A')), STYLES['SmallNormal']),
+                Paragraph(str(item.get('count', 'N/A')), STYLES['SmallNormal']),
+                Paragraph(f"{item.get('percentage'):.2f}%" if item.get('percentage') is not None else "N/A", STYLES['SmallNormal']),
+            ])
+        dist_table = Table(dist_data, colWidths=[3*inch, 1.5*inch, 1.5*inch])
+        dist_table.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,0), colors.lightgrey),
+            ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+            ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
+            ('GRID', (0,0), (-1,-1), 0.5, colors.black),
+        ]))
+        story.append(dist_table)
+
+    try:
+        doc.build(story)
+    except Exception as e:
+        # Consider using current_app.logger.error if available and in app context
+        print(f"Error building Course Performance PDF: {e}")
+        raise
+
+    buffer.seek(0)
+    return buffer
+
+def generate_student_academic_performance_pdf(student_person, processed_enrollments, selected_academic_period, report_config=None):
+    report_config = report_config or {}
+    student_full_name = f"{student_person.first_name} {student_person.last_name or ''}".strip()
+
+    title_str = _("Academic Performance Report: %(student_name)s") % {'student_name': student_full_name}
+    if selected_academic_period:
+        title_str += _(" (Period: %(period_name)s)") % {'period_name': selected_academic_period.name}
+    else:
+        title_str += _(" (All Periods)")
+
+    title = report_config.get('title', title_str)
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter,
+                            leftMargin=PDF_LEFT_MARGIN, rightMargin=PDF_RIGHT_MARGIN,
+                            topMargin=PDF_TOP_MARGIN, bottomMargin=PDF_BOTTOM_MARGIN)
+    story = []
+
+    story.append(Paragraph(title, HEADING1_STYLE))
+    story.append(Spacer(1, 0.1 * inch))
+    story.append(Paragraph(_("Student: %(student_name)s (ID: %(student_id)s)") % {'student_name': student_full_name, 'student_id': student_person.id}, NORMAL_STYLE))
+    if selected_academic_period:
+        story.append(Paragraph(_("Academic Period: %(period_name)s") % {'period_name': selected_academic_period.name}, NORMAL_STYLE))
+    else:
+        story.append(Paragraph(_("Academic Period: All Periods"), NORMAL_STYLE))
+
+    report_gen_text = _("Report Generated: %(datetime)s UTC") % {'datetime': datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')}
+    story.append(Paragraph(report_gen_text, NORMAL_STYLE))
+    story.append(Spacer(1, 0.2 * inch))
+
+    if not processed_enrollments:
+        story.append(Paragraph(_("No enrollment or grade data found for this student for the selected criteria."), NORMAL_STYLE))
+    else:
+        for enrollment_details in processed_enrollments:
+            story.append(Paragraph(
+                _("Course: %(course_name)s (%(subject_name)s) - Period: %(course_period)s") % {
+                    'course_name': enrollment_details['course_name'],
+                    'subject_name': enrollment_details['subject_name'],
+                    'course_period': enrollment_details['academic_period_name_course']
+                }, HEADING2_STYLE
+            ))
+
+            meta_info = _("Section: %(section)s | Enrolled: %(date)s | Status: %(status)s | Final Grade: %(grade)s") % {
+                'section': enrollment_details['section_identifier'],
+                'date': enrollment_details['enrollment_date'],
+                'status': enrollment_details['status_display'],
+                'grade': enrollment_details['final_grade_display']
+            }
+            story.append(Paragraph(meta_info, NORMAL_STYLE))
+            story.append(Spacer(1, 0.05 * inch))
+
+            if enrollment_details['grades']:
+                grade_table_data = [
+                    [Paragraph(_("Evaluation Item"), STYLES['SmallBold']),
+                     Paragraph(_("Type"), STYLES['SmallBold']),
+                     Paragraph(_("Score"), STYLES['SmallBold']),
+                     Paragraph(_("Max Score"), STYLES['SmallBold']),
+                     Paragraph(_("Weight"), STYLES['SmallBold'])]
+                ]
+                for grade_item in enrollment_details['grades']:
+                    grade_table_data.append([
+                        Paragraph(grade_item['evaluation_name'], STYLES['SmallNormal']),
+                        Paragraph(grade_item['evaluation_type'], STYLES['SmallNormal']),
+                        Paragraph(str(grade_item['score']), STYLES['SmallNormal']),
+                        Paragraph(str(grade_item['max_score']) if grade_item['max_score'] is not None else '-', STYLES['SmallNormal']),
+                        Paragraph(f"{grade_item['weight']*100:.0f}%" if grade_item['weight'] is not None else '-', STYLES['SmallNormal'])
+                    ])
+
+                grade_table = Table(grade_table_data, colWidths=[2.5*inch, 1.5*inch, 1*inch, 1*inch, 1*inch])
+                grade_table.setStyle(TableStyle([
+                    ('BACKGROUND', (0,0), (-1,0), colors.lightgrey),
+                    ('TEXTCOLOR',(0,0), (-1,0), colors.black),
+                    ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+                    ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
+                    ('FONTSIZE', (0,0), (-1,-1), 8), # Smaller font for table
+                    ('GRID', (0,0), (-1,-1), 0.5, colors.black),
+                    ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+                    ('LEFTPADDING', (0,0), (-1,-1), 3),
+                    ('RIGHTPADDING', (0,0), (-1,-1), 3),
+                    ('TOPPADDING', (0,0), (-1,-1), 3),
+                    ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+                ]))
+                story.append(grade_table)
+            else:
+                story.append(Paragraph(_("No detailed grade items recorded for this course enrollment."), STYLES['SmallNormalItalic']))
+            story.append(Spacer(1, 0.3 * inch))
+
+    try:
+        # Assuming ReportGeneratorBase provides _add_header_footer_pdf or similar
+        # If not, this needs to be defined or a simpler build used.
+        # For now, let's use a simple build.
+        doc.build(story)
+    except Exception as e:
+        current_app.logger.error(f"Error building Student Academic Performance PDF: {e}", exc_info=True)
+        # In a real app, you might re-raise or return an error indicator
+        raise # Re-raise for now to make it visible during testing/dev
+
+    buffer.seek(0)
+    return buffer
+
 def generate_student_progress_pdf(student_user, enrollments_data, report_config=None):
     report_config = report_config or {}
     student_full_name = f"{student_user.first_name} {student_user.last_name or ''}".strip()
