@@ -184,7 +184,7 @@ def create_app(config_class=Config):
     seed_data_utils.register_cli_commands(app) # Register commands from seed_data.py (seed-all, seed-templates, etc.)
 
     # Register context processors
-    from .context_processors import inject_current_year
-    app.context_processor(inject_current_year)
+    from .context_processors import utility_processor # Changed import
+    app.context_processor(utility_processor) # Changed registration
 
     return app

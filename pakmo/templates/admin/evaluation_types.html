@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title or _('Evaluation Types') }} - {{ _('Admin') }}{% endblock %}
+
+{% block app_content %}
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-9">
+            <h1>{{ _('Manage Evaluation Types') }}</h1>
+        </div>
+        <div class="col-md-3 text-right">
+            <a href="{{ url_for('admin.add_evaluation_type') }}" class="btn btn-success">
+                <i class="fas fa-plus"></i> {{ _('Add New Evaluation Type') }}
+            </a>
+        </div>
+    </div>
+
+    {% include '_flash_messages.html' %}
+
+    {% if types %}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead class="thead-light">
+                <tr>
+                    <th>{{ _('ID') }}</th>
+                    <th>{{ _('Name') }}</th>
+                    <th>{{ _('School') }}</th>
+                    <th>{{ _('Default Weight') }}</th>
+                    <th>{{ _('Description') }}</th>
+                    <th>{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for type_item in types %} {# Renamed loop variable to avoid conflict with 'types' #}
+                <tr>
+                    <td>{{ type_item.id }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.edit_evaluation_type', type_id=type_item.id) }}">
+                            {{ type_item.name }}
+                        </a>
+                    </td>
+                    <td>
+                        {% if type_item.school %}
+                            {{ type_item.school.name }}
+                        {% else %}
+                            <span class="text-muted"><em>{{ _('System-Wide') }}</em></span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if type_item.default_weight is not none %}
+                            {{ "%.0f%%" % (type_item.default_weight * 100) }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>{{ type_item.description | truncate(70) if type_item.description else '-' }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.edit_evaluation_type', type_id=type_item.id) }}" class="btn btn-sm btn-outline-primary" title="{{ _('Edit') }}"><i class="fas fa-edit"></i></a>
+                        <form action="{{ url_for('admin.delete_evaluation_type', type_id=type_item.id) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ _('Are you sure you want to delete this evaluation type? This might affect course evaluations using this type.') }}');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ _('Delete') }}"><i class="fas fa-trash-alt"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        {{ _('No evaluation types found. Consider adding some system-wide or school-specific types.') }}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

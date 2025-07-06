@@ -1,5 +1,9 @@
 import datetime
+from .models import GradeScaleLevel # Import the model
 
-def inject_current_year():
-    """Injects the current year into the template context."""
-    return {'current_year': datetime.datetime.utcnow().year}
+def utility_processor():
+    """Injects utility variables and models into the template context."""
+    return {
+        'current_year': datetime.datetime.utcnow().year,
+        'GradeScaleLevel': GradeScaleLevel # Make model available as g.GradeScaleLevel
+    }

@@ -109,6 +109,24 @@
                 </div>
             </div>
         </div>
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Grade Scales') }}</h5>
+                    <p class="card-text">{{ _('Manage grading scales and their levels (e.g., A-F, 0-100).') }}</p>
+                    <a href="{{ url_for('admin.list_grade_scales') }}" class="btn btn-outline-primary mt-auto">{{ _('Manage Grade Scales') }}</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ _('Evaluation Types') }}</h5>
+                    <p class="card-text">{{ _('Manage types of evaluations (e.g., Exam, Quiz, Homework).') }}</p>
+                    <a href="{{ url_for('admin.list_evaluation_types') }}" class="btn btn-outline-primary mt-auto">{{ _('Manage Evaluation Types') }}</a>
+                </div>
+            </div>
+        </div>
         {# Add more admin function cards here as needed #}
     </div>
 </div>

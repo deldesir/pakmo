@@ -364,6 +364,112 @@ class CourseEnrollment(db.Model):
     def __repr__(self):
         return f'<CourseEnrollment StudentPersonID: {self.student_person_id} CourseID: {self.course_id} Status: {self.status}>'
 
+# =============================================================================
+# 6. GRADING SYSTEM
+# =============================================================================
+
+class GradeScale(db.Model):
+    __tablename__ = 'grade_scales'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), nullable=True) # Nullable for system-wide scales
+    name = Column(String(150), nullable=False) # e.g., "Standard A-F", "Numeric 0-100", "Pass/Fail", "Haitian Numeric"
+    description = Column(Text, nullable=True)
+    scale_type = Column(String(50), nullable=False) # e.g., 'letter', 'numeric_range', 'percentage', 'pass_fail', 'descriptive'
+
+    # Relationships
+    school = relationship('School', backref=db.backref('grade_scales', lazy='dynamic'))
+    grade_scale_levels = relationship('GradeScaleLevel', backref='grade_scale', lazy='dynamic', cascade="all, delete-orphan")
+
+    __table_args__ = (UniqueConstraint('school_id', 'name', name='uq_school_gradingscale_name'),)
+
+    def __repr__(self):
+        return f'<GradeScale {self.name} (School ID: {self.school_id or "System"})>'
+
+class GradeScaleLevel(db.Model):
+    __tablename__ = 'grade_scale_levels'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    grade_scale_id = Column(Integer, ForeignKey('grade_scales.id', ondelete='CASCADE'), nullable=False)
+    label = Column(String(100), nullable=False) # e.g., "A", "Pass", "7.5-8.4", "Excellent", "Satisfactory"
+    numeric_value = Column(db.Float, nullable=True) # Optional, for sorting/calculation if applicable (e.g., A=4.0, B=3.0 or a specific point value)
+    min_score_inclusive = Column(db.Float, nullable=True) # Optional, for percentage/numeric_range scales (e.g., 90 for A, 7.5 for Haitian)
+    max_score_exclusive = Column(db.Float, nullable=True) # Optional, for percentage/numeric_range scales (e.g., 101 for A (up to 100.99), 8.5 for Haitian 7.5-8.4 range)
+    is_passing_grade = Column(db.Boolean, default=True, nullable=False)
+    # order = Column(Integer, nullable=True) # Optional: for explicit ordering of levels if not by numeric_value
+
+    # Relationship (backref defined in GradeScale)
+
+    def __repr__(self):
+        return f'<GradeScaleLevel {self.label} (Scale: {self.grade_scale_id})>'
+
+class EvaluationType(db.Model):
+    __tablename__ = 'evaluation_types'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), nullable=True) # Nullable for system-wide types
+    name = Column(String(100), nullable=False) # e.g., "Examen Final", "Devoir", "Quiz", "Participation", "Projet de Classe"
+    description = Column(Text, nullable=True)
+    default_weight = Column(db.Float, nullable=True) # Optional: e.g., Quiz defaults to 10% (0.10) if not specified per course
+
+    # Relationships
+    school = relationship('School', backref=db.backref('evaluation_types', lazy='dynamic'))
+    # course_evaluations = relationship('CourseEvaluation', backref='evaluation_type', lazy='dynamic') # Defined later
+
+    __table_args__ = (UniqueConstraint('school_id', 'name', name='uq_school_evaluationtype_name'),)
+
+    def __repr__(self):
+        return f'<EvaluationType {self.name} (School ID: {self.school_id or "System"})>'
+
+class CourseEvaluation(db.Model):
+    __tablename__ = 'course_evaluations'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    course_id = Column(Integer, ForeignKey('courses_new.id', ondelete='CASCADE'), nullable=False)
+    evaluation_type_id = Column(Integer, ForeignKey('evaluation_types.id'), nullable=False)
+    # grade_scale_id: Optional. If null, might use course's default scale or allow raw scores.
+    grade_scale_id = Column(Integer, ForeignKey('grade_scales.id'), nullable=True)
+    name = Column(String(255), nullable=False) # e.g., "Midterm Exam", "Homework 1: Chapters 1-2"
+    description = Column(Text, nullable=True)
+    max_score = Column(db.Float, nullable=True) # Max possible score (e.g., 100, 20). Used if not strictly following levels of a grade_scale.
+    due_date = Column(DateTime, nullable=True)
+    weight_in_course = Column(db.Float, nullable=True) # e.g., 0.25 for 25% of the final grade for this course. Sum of weights for a course should ideally be 1.0.
+
+    # Relationships
+    course = relationship('Course', backref=db.backref('evaluations', lazy='dynamic', cascade="all, delete-orphan"))
+    evaluation_type = relationship('EvaluationType', backref=db.backref('course_instances', lazy='dynamic'))
+    grade_scale = relationship('GradeScale', backref=db.backref('course_evaluations', lazy='dynamic'))
+    # student_grades = relationship('StudentGrade', backref='course_evaluation', lazy='dynamic', cascade="all, delete-orphan") # Defined later
+
+    def __repr__(self):
+        return f'<CourseEvaluation {self.name} (Course ID: {self.course_id})>'
+
+class StudentGrade(db.Model):
+    __tablename__ = 'student_grades'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    course_enrollment_id = Column(Integer, ForeignKey('course_enrollments.id', ondelete='CASCADE'), nullable=False)
+    course_evaluation_id = Column(Integer, ForeignKey('course_evaluations.id', ondelete='CASCADE'), nullable=False)
+
+    # Grade can be represented by a level from a scale OR a raw numeric score OR a text grade
+    grade_scale_level_id = Column(Integer, ForeignKey('grade_scale_levels.id'), nullable=True)
+    numeric_score = Column(db.Float, nullable=True) # Actual score, e.g. 85 (if max_score was 100)
+    text_grade = Column(String(255), nullable=True) # For purely descriptive grades or overrides, e.g., "Exempt", "Incomplete"
+
+    comments = Column(Text, nullable=True)
+    graded_by_person_id = Column(Integer, ForeignKey('persons.id'), nullable=True) # Person who entered/confirmed the grade
+    grading_date = Column(DateTime, nullable=True, default=datetime.utcnow)
+
+    # Relationships
+    course_enrollment = relationship('CourseEnrollment', backref=db.backref('grades', lazy='dynamic', cascade="all, delete-orphan"))
+    course_evaluation = relationship('CourseEvaluation', backref=db.backref('student_grades', lazy='dynamic', cascade="all, delete-orphan"))
+    grade_scale_level = relationship('GradeScaleLevel', backref=db.backref('student_grades', lazy='dynamic'))
+    graded_by_person = relationship('Person', foreign_keys=[graded_by_person_id])
+
+    __table_args__ = (
+        UniqueConstraint('course_enrollment_id', 'course_evaluation_id', name='uq_student_evaluation_grade'),
+        # Potentially a CheckConstraint to ensure at least one grade representation is present if grade_scale_level_id is null
+        # e.g. CHECK ((grade_scale_level_id IS NOT NULL) OR (numeric_score IS NOT NULL) OR (text_grade IS NOT NULL))
+    )
+
+    def __repr__(self):
+        return f'<StudentGrade Enrollment: {self.course_enrollment_id}, Eval: {self.course_evaluation_id}>'
+
 
 # =============================================================================
 # CONTACT LOG & MESSAGE TEMPLATE (from old schema, adapted)

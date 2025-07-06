@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "bootstrap_flask/form.html" import render_form, render_field %}
+
+{% block title %}{{ title }} - {{ _('Admin') }}{% endblock %}
+
+{% block app_content %}
+<div class="container-fluid mt-4"> {# Using container-fluid for wider gradebook #}
+    <div class="row">
+        <div class="col-12">
+            <h1>{{ title }}</h1>
+            <p>
+                <strong>{{ _('Course:') }}</strong> <a href="{{ url_for('admin.edit_new_course', course_id=course.id) }}">{{ course.name }}</a><br>
+                <strong>{{ _('Evaluation Type:') }}</strong> {{ evaluation.evaluation_type.name if evaluation.evaluation_type else _('N/A') }}<br>
+                {% if evaluation.grade_scale %}
+                    <strong>{{ _('Grade Scale:') }}</strong> {{ evaluation.grade_scale.name }} ({{ evaluation.grade_scale.scale_type|title }})<br>
+                {% elif evaluation.max_score is not none %}
+                    <strong>{{ _('Max Score:') }}</strong> {{ evaluation.max_score }}<br>
+                {% endif %}
+                {% if evaluation.weight_in_course is not none %}
+                    <strong>{{ _('Weight in Course:') }}</strong> {{ "%.0f%%" % (evaluation.weight_in_course * 100) }}<br>
+                {% endif %}
+                {% if evaluation.due_date %}
+                    <strong>{{ _('Due Date:') }}</strong> {{ evaluation.due_date.strftime('%Y-%m-%d') }}<br>
+                {% endif %}
+            </p>
+            <hr>
+
+            {% include '_flash_messages.html' %}
+
+            {% if enrollments and enrollments|length > 0 %}
+            <form method="POST" action="" novalidate>
+                {{ form.hidden_tag() }} {# CSRF token for the main form #}
+                <div class="table-responsive">
+                    <table class="table table-striped table-sm">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width: 3%;">#</th>
+                                <th style="width: 20%;">{{ _('Student Name') }}</th>
+                                <th style="width: 20%;">{{ _('Grade Level (from Scale)') }}</th>
+                                <th style="width: 15%;">{{ _('Numeric Score') }}</th>
+                                <th style="width: 17%;">{{ _('Text Grade') }}</th>
+                                <th style="width: 25%;">{{ _('Comments') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student_form_entry in form.grades %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    {# Find the student name from enrollments list based on course_enrollment_id #}
+                                    {% set current_enrollment_id = student_form_entry.course_enrollment_id.data | int %}
+                                    {% set student_person = (enrollments|selectattr('id', 'equalto', current_enrollment_id)|first).student_person %}
+                                    {{ student_person.first_name }} {{ student_person.last_name or '' }}
+                                    {{ student_form_entry.course_enrollment_id() }} {# Hidden field #}
+                                </td>
+                                <td>{{ render_field(student_form_entry.grade_scale_level_id, class="form-control form-control-sm") }}</td>
+                                <td>{{ render_field(student_form_entry.numeric_score, class="form-control form-control-sm") }}</td>
+                                <td>{{ render_field(student_form_entry.text_grade, class="form-control form-control-sm") }}</td>
+                                <td>{{ render_field(student_form_entry.comments, class="form-control form-control-sm", rows="1") }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="form-group row mt-3">
+                    <div class="col-md-12">
+                        {{ form.submit(class="btn btn-primary") }}
+                        <a href="{{ url_for('admin.edit_new_course', course_id=course.id) }}" class="btn btn-outline-secondary">{{ _('Back to Course Edit') }}</a>
+                    </div>
+                </div>
+            </form>
+            {% else %}
+            <div class="alert alert-info">
+                {{ _('No students are currently enrolled in this course, or no active enrollments found.') }}
+            </div>
+            <a href="{{ url_for('admin.edit_new_course', course_id=course.id) }}" class="btn btn-outline-secondary mt-2">{{ _('Back to Course Edit') }}</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
