@@ -85,6 +85,7 @@
         </div>
         <div class="card-body">
             <div class="mb-3 text-right">
+                {# Re-typing url_for call to ensure no hidden characters #}
                 <a href="{{ url_for('admin.add_course_section', course_id=course.id) }}" class="btn btn-sm btn-success">
                     <i class="fas fa-plus"></i> {{ _('Add New Section') }}
                 </a>

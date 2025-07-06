@@ -768,18 +768,12 @@ def add_new_course():
                                      [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
                                       for p in teacher_query.order_by(Person.last_name, Person.first_name).all()]
 
-    # Get evaluations for this course to display on the form
-    course_evaluations = CourseEvaluation.query.filter_by(course_id=course.id)\
-                                           .join(EvaluationType)\
-                                           .options(db.joinedload(CourseEvaluation.evaluation_type))\
-                                           .order_by(CourseEvaluation.due_date.desc(), CourseEvaluation.name).all()
-
-    # Get sections for this course to display on the form
-    course_sections = CourseSection.query.filter_by(course_id=course.id)\
-                                     .outerjoin(Person, CourseSection.teacher_person_id == Person.id)\
-                                     .options(db.joinedload(CourseSection.teacher))\
-                                     .order_by(CourseSection.section_identifier).all()
-
+    # For a new course, there are no existing evaluations or sections yet.
+    # These are typically shown when editing an existing course.
+    # However, the template new_course_form.html might expect these variables.
+    # Initialize them as empty lists for the 'add' context.
+    course_evaluations = []
+    course_sections = []
 
     if form.validate_on_submit():
         # Additional validation: Ensure selected teacher (if any) belongs to the selected course's school
@@ -849,6 +843,16 @@ def edit_new_course(course_id):
                                      [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
                                       for p in teacher_query.order_by(Person.last_name, Person.first_name).all()]
 
+    # Get evaluations and sections for this course to display on the form, for both GET and POST (if validation fails)
+    course_evaluations = CourseEvaluation.query.filter_by(course_id=course.id)\
+                                           .join(EvaluationType)\
+                                           .options(db.joinedload(CourseEvaluation.evaluation_type))\
+                                           .order_by(CourseEvaluation.due_date.desc(), CourseEvaluation.name).all()
+
+    course_sections = CourseSection.query.filter_by(course_id=course.id)\
+                                     .outerjoin(Person, CourseSection.teacher_person_id == Person.id)\
+                                     .options(db.joinedload(CourseSection.teacher))\
+                                     .order_by(CourseSection.section_identifier).all()
 
     if form.validate_on_submit():
         # Additional validation: Ensure selected teacher (if any) belongs to the selected course's school
@@ -1405,7 +1409,7 @@ def populate_course_evaluation_form_choices(form, school_id):
 @bp.route('/new-courses/<int:course_id>/evaluations/add', methods=['GET', 'POST'])
 @login_required
 @admin_required
-def add_course_evaluation(course_id):
+def add_course_evaluation(course_id): # Correctly named: add_course_evaluation
     course = NewCourse.query.get_or_404(course_id)
     form = CourseEvaluationForm()
     form = populate_course_evaluation_form_choices(form, course.school_id)
@@ -1614,8 +1618,7 @@ def manage_grades_for_evaluation(course_id, eval_id):
                            current_app=current_app)
 
 # --- CourseSection CRUD (within Course context) (Phase 7) ---
-from ..models import CourseSection # Import new model
-from ..forms import CourseSectionForm # Import new form
+from ..forms import CourseSectionForm # Make sure CourseSectionForm is imported
 
 def populate_course_section_form_choices(form, school_id):
     """Helper to populate choices for teacher_person_id for CourseSectionForm."""
@@ -1640,8 +1643,8 @@ def add_course_section(course_id):
     if form.validate_on_submit():
         section = CourseSection(
             course_id=course.id,
-            school_id=course.school_id, # Inherit from course
-            academic_period_id=course.academic_period_id, # Inherit from course
+            school_id=course.school_id,
+            academic_period_id=course.academic_period_id,
             section_identifier=form.section_identifier.data,
             teacher_person_id=form.teacher_person_id.data if form.teacher_person_id.data and form.teacher_person_id.data > 0 else None,
             max_capacity=form.max_capacity.data,
@@ -1656,11 +1659,11 @@ def add_course_section(course_id):
             db.session.commit()
             flash(_('Section "%(name)s" for course "%(course_name)s" added successfully.', name=section.section_identifier, course_name=course.name), 'success')
             return redirect(url_for('admin.edit_new_course', course_id=course.id))
-        except Exception as e: # Catch potential unique constraint violation etc.
+        except Exception as e:
             db.session.rollback()
             flash(_('Error adding section: %(error)s', error=str(e)), 'danger')
             current_app.logger.error(f"Error adding section for course {course_id}: {e}", exc_info=True)
-            form = populate_course_section_form_choices(form, course.school_id) # Repopulate choices
+            form = populate_course_section_form_choices(form, course.school_id)
 
     return render_template('admin/course_section_form.html', title=_('Add Section to Course'), form=form, course=course, current_app=current_app)
 
@@ -1673,7 +1676,7 @@ def edit_course_section(course_id, section_id):
     form = CourseSectionForm(obj=section)
     form = populate_course_section_form_choices(form, course.school_id)
 
-    if request.method == 'GET': # Pre-select teacher if exists
+    if request.method == 'GET':
         form.teacher_person_id.data = section.teacher_person_id if section.teacher_person_id else 0
 
     if form.validate_on_submit():
@@ -1685,7 +1688,6 @@ def edit_course_section(course_id, section_id):
         section.end_time = form.end_time.data
         section.location = form.location.data
         section.status = form.status.data
-        # school_id and academic_period_id are derived from parent course and typically not changed here.
         try:
             db.session.commit()
             flash(_('Section "%(name)s" updated successfully.', name=section.section_identifier), 'success')
@@ -1702,13 +1704,10 @@ def edit_course_section(course_id, section_id):
 @login_required
 @admin_required
 def delete_course_section(course_id, section_id):
-    course = NewCourse.query.get_or_404(course_id) # Ensure course context
+    course = NewCourse.query.get_or_404(course_id)
     section = CourseSection.query.filter_by(id=section_id, course_id=course.id).first_or_404()
     section_identifier = section.section_identifier
     try:
-        # Consider implications: what happens to enrollments tied to this section?
-        # If CourseEnrollment.course_section_id has ondelete='SET NULL' or similar, handle that.
-        # If it's ondelete='CASCADE', enrollments to this section will be deleted. (Current model setup)
         db.session.delete(section)
         db.session.commit()
         flash(_('Section "%(name)s" from course "%(course_name)s" deleted successfully.', name=section_identifier, course_name=course.name), 'success')
@@ -1742,4 +1741,124 @@ def student_grades_overview(person_id):
                            title=title,
                            student=student,
                            enrollments=enrollments,
+                           current_app=current_app)
+
+# --- Attendance Management (Phase 7) ---
+from ..models import Attendance, CourseSection # Already have Person, CourseEnrollment
+from ..forms import SelectAttendanceCriteriaForm, BulkAttendanceForm, StudentAttendanceEntryForm
+
+@bp.route('/attendance/manage', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def manage_attendance():
+    select_form = SelectAttendanceCriteriaForm()
+    # Populate course section choices - show sections from all schools, maybe with school name
+    # Consider sections that are 'active' or 'completed' (but not 'cancelled')
+    active_sections = CourseSection.query \
+        .join(NewCourse, CourseSection.course_id == NewCourse.id) \
+        .join(School, CourseSection.school_id == School.id) \
+        .filter(CourseSection.status.in_(['active', 'completed', 'full'])) \
+        .order_by(School.name, NewCourse.name, CourseSection.section_identifier).all()
+    select_form.course_section_id.choices = [
+        (s.id, f"{s.school.name} - {s.course.name} - Section: {s.section_identifier}") for s in active_sections
+    ]
+
+    bulk_form = BulkAttendanceForm()
+    students_to_display = []
+    selected_section = None
+    selected_date = None
+
+    if 'submit_select' in request.form and select_form.validate_on_submit():
+        selected_section_id = select_form.course_section_id.data
+        selected_date = select_form.attendance_date.data
+        selected_section = CourseSection.query.get_or_404(selected_section_id)
+
+        # Fetch students enrolled in this section
+        enrollments = CourseEnrollment.query \
+            .filter_by(course_section_id=selected_section_id, status='enrolled') \
+            .join(Person, CourseEnrollment.student_person_id == Person.id) \
+            .options(db.joinedload(CourseEnrollment.student_person)) \
+            .order_by(Person.last_name, Person.first_name).all()
+
+        # Populate bulk_form
+        bulk_form.course_section_id.data = selected_section_id
+        bulk_form.attendance_date.data = selected_date.isoformat() # Store as string for hidden field
+
+        # Clear previous entries if any (e.g., if form is redisplayed after error)
+        while len(bulk_form.students_attendance.entries) > 0:
+            bulk_form.students_attendance.pop_entry()
+
+        for enrollment in enrollments:
+            student_person = enrollment.student_person
+            # Check existing attendance record for this student, section, date
+            existing_attendance = Attendance.query.filter_by(
+                course_section_id=selected_section_id,
+                student_person_id=student_person.id,
+                attendance_date=selected_date
+            ).first()
+
+            entry_form_data = {
+                'student_person_id': student_person.id,
+                'status': existing_attendance.status if existing_attendance else 'present', # Default to 'present'
+                'remarks': existing_attendance.remarks if existing_attendance else ''
+            }
+            bulk_form.students_attendance.append_entry(data=entry_form_data)
+            students_to_display.append(student_person) # For displaying names in template
+
+    elif 'submit_save' in request.form and bulk_form.validate_on_submit():
+        course_section_id = bulk_form.course_section_id.data
+        attendance_date_str = bulk_form.attendance_date.data
+        attendance_date_obj = datetime.strptime(attendance_date_str, '%Y-%m-%d').date() # Convert back to date object
+
+        try:
+            for student_att_data in bulk_form.students_attendance.data:
+                student_person_id = student_att_data['student_person_id']
+                status = student_att_data['status']
+                remarks = student_att_data['remarks']
+
+                # Find existing or create new
+                attendance_record = Attendance.query.filter_by(
+                    course_section_id=course_section_id,
+                    student_person_id=student_person_id,
+                    attendance_date=attendance_date_obj
+                ).first()
+
+                if attendance_record:
+                    attendance_record.status = status
+                    attendance_record.remarks = remarks
+                    attendance_record.updated_at = datetime.utcnow()
+                else:
+                    attendance_record = Attendance(
+                        course_section_id=course_section_id,
+                        student_person_id=student_person_id,
+                        attendance_date=attendance_date_obj,
+                        status=status,
+                        remarks=remarks
+                    )
+                    db.session.add(attendance_record)
+            db.session.commit()
+            flash(_('Attendance for %(date)s saved successfully.', date=attendance_date_obj.strftime('%Y-%m-%d')), 'success')
+            # Redirect to clear form and avoid resubmission, perhaps back to selection
+            return redirect(url_for('admin.manage_attendance'))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Error saving attendance: %(error)s', error=str(e)), 'danger')
+            current_app.logger.error(f"Error saving attendance: {e}", exc_info=True)
+            # If error, need to repopulate students_to_display for the template
+            selected_section = CourseSection.query.get(course_section_id)
+            enrollments = CourseEnrollment.query \
+                .filter_by(course_section_id=course_section_id, status='enrolled') \
+                .join(Person).options(db.joinedload(CourseEnrollment.student_person)) \
+                .order_by(Person.last_name, Person.first_name).all()
+            for enrollment in enrollments: students_to_display.append(enrollment.student_person)
+            selected_date = attendance_date_obj
+
+
+    return render_template('admin/manage_attendance.html',
+                           title=_('Manage Attendance'),
+                           select_form=select_form,
+                           bulk_form=bulk_form,
+                           students_to_display=students_to_display,
+                           selected_section=selected_section,
+                           selected_date=selected_date,
                            current_app=current_app)
