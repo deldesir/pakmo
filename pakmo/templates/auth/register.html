@@ -26,7 +26,10 @@
                     </div>
 
                     <div class="mb-3">
-                        {{ render_field(form.email, class="form-control", placeholder=_('Enter your email address')) }}
+                        {{ render_field(form.username, class="form-control", placeholder=_('Choose a username')) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ render_field(form.email, class="form-control", placeholder=_('Enter your email address (for communication)')) }}
                     </div>
                     <div class="mb-3">
                         {{ render_field(form.password, class="form-control", placeholder=_('Choose a password')) }}
@@ -35,11 +38,12 @@
                         {{ render_field(form.confirm_password, class="form-control", placeholder=_('Confirm your password')) }}
                     </div>
 
-                    {% if form.department_id %}
-                    <div class="mb-3">
-                        {{ render_field(form.department_id, class="form-select") }}
-                    </div>
-                    {% endif %}
+                    {# {% if form.department_id %} #}
+                    {# Department field removed from registration form for now #}
+                    {# <div class="mb-3"> #}
+                    {#     {{ render_field(form.department_id, class="form-select") }} #}
+                    {# </div> #}
+                    {# {% endif %} #}
 
                     <div class="d-grid mt-4">
                         {{ render_field(form.submit, class="btn btn-primary btn-block") }}

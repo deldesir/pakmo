@@ -1,30 +1,130 @@
 from . import db, login_manager
 from flask_login import UserMixin
-from sqlalchemy import Column, Integer, String, ForeignKey, Date, DateTime
+from sqlalchemy import Column, Integer, String, ForeignKey, Date, DateTime, Text, UniqueConstraint, CheckConstraint
 from sqlalchemy.orm import relationship
-from datetime import datetime, date # Added datetime and date imports
-from flask_babel import lazy_gettext as _l # For model-level translatable strings
+from datetime import datetime
+
+# Needed for new User model later
+# from flask_babel import lazy_gettext as _l
+
+# =============================================================================
+# 1. CORE INFRASTRUCTURE
+# =============================================================================
+
+class School(db.Model):
+    __tablename__ = 'schools'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(255), nullable=False)
+    motto = Column(Text)
+    logo_url = Column(Text)
+    address = Column(Text)
+    phone = Column(String(50))
+    email = Column(String(255), unique=True)
+    website = Column(Text)
+    principal_name = Column(String(255))
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Relationships
+    # school_settings = relationship('SchoolSetting', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # roles = relationship('Role', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # school_memberships = relationship('SchoolMembership', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # staff_contracts = relationship('StaffContract', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # academic_periods = relationship('AcademicPeriod', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # education_levels = relationship('EducationLevel', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # subjects = relationship('Subject', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # courses = relationship('Course', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # enrollments = relationship('Enrollment', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # infraction_types = relationship('InfractionType', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # fee_templates = relationship('FeeTemplate', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+    # library_books = relationship('LibraryBook', backref='school', lazy='dynamic', cascade="all, delete-orphan")
+
+
+    def __repr__(self):
+        return f'<School {self.name}>'
 
 class Department(db.Model):
-    __tablename__ = 'department'
-    id = Column(Integer, primary_key=True)
-    name = Column(String(100), unique=True, nullable=False)
-    users = relationship('User', backref='department')
+    __tablename__ = 'departments' # Geographic departments
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(100), nullable=False, unique=True) # e.g., 'Ouest', 'Artibonite'
+
+    # Relationships
+    # cities = relationship('City', backref='department', lazy='dynamic')
+
+    def __repr__(self):
+        return f'<Department {self.name}>'
+
+class City(db.Model):
+    __tablename__ = 'cities'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(100), nullable=False)
+    department_id = Column(Integer, ForeignKey('departments.id'), nullable=False)
+
+    department = relationship('Department', backref=db.backref('cities', lazy='dynamic'))
+
+    def __repr__(self):
+        return f'<City {self.name}>'
+
+class SchoolSetting(db.Model):
+    __tablename__ = 'school_settings'
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), primary_key=True)
+    setting_key = Column(String(100), primary_key=True)
+    setting_value = Column(Text, nullable=False)
+
+    school = relationship('School', backref=db.backref('settings', lazy='dynamic', cascade="all, delete-orphan"))
+
+    def __repr__(self):
+        return f'<SchoolSetting {self.school_id} - {self.setting_key}>'
+
+# =============================================================================
+# 2. PEOPLE, USERS & ROLES
+# =============================================================================
+
+class Person(db.Model):
+    __tablename__ = 'persons'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    last_name = Column(String(100), nullable=False)
+    first_name = Column(String(100), nullable=False)
+    email = Column(String(255), unique=True, nullable=True) # Added email to Person, nullable if user account primary email is username
+    gender = Column(String(10), CheckConstraint("gender IN ('Male', 'Female', 'Other')"))
+    birthday = Column(Date)
+    nationality = Column(String(100), default='Haitian')
+    photo_url = Column(Text)
+    sne = Column(String(100), unique=True)  # Haitian Student National ID
+    nif_cin = Column(String(100), unique=True) # Haitian Tax/National ID for adults
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Relationships
+    # user_account = relationship('User', backref='person', uselist=False, cascade="all, delete-orphan")
+    # school_memberships = relationship('SchoolMembership', backref='person', lazy='dynamic', cascade="all, delete-orphan")
+    # student_guardian_relationships_as_student = relationship('StudentGuardianRelationship', foreign_keys='StudentGuardianRelationship.student_person_id', backref='student', cascade="all, delete-orphan")
+    # student_guardian_relationships_as_guardian = relationship('StudentGuardianRelationship', foreign_keys='StudentGuardianRelationship.guardian_person_id', backref='guardian', cascade="all, delete-orphan")
+    # staff_contracts = relationship('StaffContract', backref='person', lazy='dynamic', cascade="all, delete-orphan")
+    # courses_taught = relationship('Course', backref='teacher', lazy='dynamic', foreign_keys='Course.teacher_person_id')
+    # enrollments = relationship('Enrollment', backref='student_person', lazy='dynamic', foreign_keys='Enrollment.student_person_id', cascade="all, delete-orphan")
+    # behavior_incidents_as_student = relationship('BehaviorIncident', foreign_keys='BehaviorIncident.student_person_id', backref='student', cascade="all, delete-orphan")
+    # behavior_incidents_reported_by = relationship('BehaviorIncident', foreign_keys='BehaviorIncident.reported_by_person_id', backref='reporter')
+    # incident_actions_by = relationship('IncidentAction', foreign_keys='IncidentAction.action_by_person_id', backref='actor')
+    # book_loans = relationship('BookLoan', backref='person', lazy='dynamic', cascade="all, delete-orphan")
+    # contact_logs_student = relationship('ContactLog', foreign_keys='ContactLog.student_id', backref='student_person_contacted', cascade="all, delete-orphan")
+    # contact_logs_staff = relationship('ContactLog', foreign_keys='ContactLog.contacted_by_id', backref='staff_person_contacting')
+
+
+    def __repr__(self):
+        return f'<Person {self.first_name} {self.last_name}>'
 
 class User(UserMixin, db.Model):
-    __tablename__ = 'user'
-    id = Column(Integer, primary_key=True)
-    # name = Column(String(100), nullable=False) # Commented out old 'name' field
-    first_name = Column(String(100), nullable=False)
-    last_name = Column(String(100), nullable=True) # Nullable for flexibility
-    email = Column(String(100), unique=True, nullable=False)
+    __tablename__ = 'users'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    person_id = Column(Integer, ForeignKey('persons.id', ondelete='CASCADE'), unique=True)
+    username = Column(String(100), nullable=False, unique=True)
     password_hash = Column(String(128), nullable=False)
-    department_id = Column(Integer, ForeignKey('department.id'), nullable=True) # Changed nullable to True
-    role = Column(String(50), nullable=False) # e.g., 'Student', 'Admin'
-    phone_number = Column(String(20), nullable=True)
-    professional_phone_number = Column(String(20), nullable=True)
-    locale = Column(String(10), nullable=True)  # Added locale field
-    enrollments = relationship('Enrollment', backref='student', cascade="all, delete-orphan")
+    is_active_user = Column(Integer, default=1) # Renamed from is_active to avoid conflict with Flask-Login property
+
+    person = relationship('Person', backref=db.backref('user_account', uselist=False, cascade="all, delete-orphan"))
+    # user_roles = relationship('UserRole', backref='user', lazy='dynamic', cascade="all, delete-orphan")
+    # leave_requests_approved_by = relationship('LeaveRequest', backref='approved_by_user', lazy='dynamic', foreign_keys='LeaveRequest.approved_by_user_id')
+    # audit_logs = relationship('AuditLog', backref='user', lazy='dynamic', foreign_keys='AuditLog.user_id')
+
 
     # Flask-Login required properties/methods
     @property
@@ -32,8 +132,8 @@ class User(UserMixin, db.Model):
         return True
 
     @property
-    def is_active(self):
-        return True
+    def is_active(self): # This is the Flask-Login property
+        return self.is_active_user == 1
 
     @property
     def is_anonymous(self):
@@ -43,147 +143,151 @@ class User(UserMixin, db.Model):
         return str(self.id)
 
     def __repr__(self):
-        return f'<User {self.email}>'
+        return f'<User {self.username}>'
 
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
 
-class Course(db.Model):
-    __tablename__ = 'course'
+class Role(db.Model):
+    __tablename__ = 'roles'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), nullable=True) # Null for system-wide roles
+    name = Column(String(100), nullable=False)
+    description = Column(Text)
+
+    school = relationship('School', backref=db.backref('roles', lazy='dynamic'))
+    # user_roles = relationship('UserRole', backref='role', lazy='dynamic', cascade="all, delete-orphan")
+    # role_permissions = relationship('RolePermission', backref='role', lazy='dynamic', cascade="all, delete-orphan")
+
+
+    __table_args__ = (UniqueConstraint('school_id', 'name', name='uq_school_role_name'),)
+
+    def __repr__(self):
+        return f'<Role {self.name} (School ID: {self.school_id})>'
+
+class UserRole(db.Model):
+    __tablename__ = 'user_roles'
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    role_id = Column(Integer, ForeignKey('roles.id', ondelete='CASCADE'), primary_key=True)
+
+    user = relationship('User', backref=db.backref('user_roles_association', lazy='dynamic', cascade="all, delete-orphan"))
+    role = relationship('Role', backref=db.backref('user_roles_association', lazy='dynamic', cascade="all, delete-orphan"))
+
+
+    def __repr__(self):
+        return f'<UserRole UserID: {self.user_id} RoleID: {self.role_id}>'
+
+class Permission(db.Model):
+    __tablename__ = 'permissions'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(100), nullable=False, unique=True) # e.g., 'student:create', 'grade:view'
+    description = Column(Text)
+
+    # role_permissions = relationship('RolePermission', backref='permission', lazy='dynamic', cascade="all, delete-orphan")
+
+    def __repr__(self):
+        return f'<Permission {self.name}>'
+
+class RolePermission(db.Model):
+    __tablename__ = 'role_permissions'
+    role_id = Column(Integer, ForeignKey('roles.id', ondelete='CASCADE'), primary_key=True)
+    permission_id = Column(Integer, ForeignKey('permissions.id', ondelete='CASCADE'), primary_key=True)
+
+    role = relationship('Role', backref=db.backref('role_permissions_association', lazy='dynamic', cascade="all, delete-orphan"))
+    permission = relationship('Permission', backref=db.backref('role_permissions_association', lazy='dynamic', cascade="all, delete-orphan"))
+
+    def __repr__(self):
+        return f'<RolePermission RoleID: {self.role_id} PermissionID: {self.permission_id}>'
+
+class SchoolMembership(db.Model):
+    __tablename__ = 'school_memberships'
+    person_id = Column(Integer, ForeignKey('persons.id', ondelete='CASCADE'), primary_key=True)
+    school_id = Column(Integer, ForeignKey('schools.id', ondelete='CASCADE'), primary_key=True)
+    role = Column(String(50), CheckConstraint("role IN ('student', 'teacher', 'guardian', 'staff', 'admin')"), primary_key=True)
+    school_specific_id = Column(String(100)) # e.g., Matricule Number
+    status = Column(String(50), CheckConstraint("status IN ('active', 'inactive', 'alumni', 'archived')"), default='active')
+    start_date = Column(Date)
+    end_date = Column(Date)
+
+    person = relationship('Person', backref=db.backref('school_memberships_association', lazy='dynamic', cascade="all, delete-orphan"))
+    school = relationship('School', backref=db.backref('school_memberships_association', lazy='dynamic', cascade="all, delete-orphan"))
+
+    def __repr__(self):
+        return f'<SchoolMembership PersonID: {self.person_id} SchoolID: {self.school_id} Role: {self.role}>'
+
+class StudentGuardianRelationship(db.Model):
+    __tablename__ = 'student_guardian_relationships'
+    student_person_id = Column(Integer, ForeignKey('persons.id', ondelete='CASCADE'), primary_key=True)
+    guardian_person_id = Column(Integer, ForeignKey('persons.id', ondelete='CASCADE'), primary_key=True)
+    relationship_type = Column(String(100), nullable=False) # e.g., 'Mother', 'Father'
+    is_primary_contact = Column(Integer, default=0)
+
+    student = relationship('Person', foreign_keys=[student_person_id], backref=db.backref('guardian_associations', lazy='dynamic', cascade="all, delete-orphan"))
+    guardian = relationship('Person', foreign_keys=[guardian_person_id], backref=db.backref('student_associations', lazy='dynamic', cascade="all, delete-orphan"))
+
+    def __repr__(self):
+        return f'<StudentGuardianRelationship StudentID: {self.student_person_id} GuardianID: {self.guardian_person_id}>'
+
+# =============================================================================
+# ORGANIZATIONAL UNIT (Formerly Department from old schema)
+# =============================================================================
+class OrganizationalUnit(db.Model):
+    __tablename__ = 'organizational_units' # Changed from 'department'
     id = Column(Integer, primary_key=True)
-    name = Column(String(150), unique=True, nullable=False)
-    category = Column(String(100)) # Nullable by default
-    activities = relationship('CourseActivity', backref='course')
-    enrollments = relationship('Enrollment', backref='course')
+    name = Column(String(100), unique=True, nullable=False)
+    # The 'users' relationship needs careful consideration.
+    # Original: users = relationship('User', backref='department')
+    # This might link to Persons (staff/teachers) via SchoolMembership or a dedicated staff role table in the future.
+    # For now, we'll comment it out or make it a placeholder.
+    # persons = relationship('Person', backref='organizational_unit') # Example, if Persons are directly linked
 
-class CourseActivity(db.Model):
-    __tablename__ = 'course_activity'
-    id = Column(Integer, primary_key=True)
-    course_id = Column(Integer, ForeignKey('course.id'), nullable=False)
-    name = Column(String(150), nullable=False)
-    order_index = Column(Integer, nullable=False) # Assuming order_index is mandatory
-    completions = relationship('ActivityCompletion', backref='activity')
+    # If this unit is specific to a school (likely for training centers)
+    school_id = Column(Integer, ForeignKey('schools.id'), nullable=True)
+    school = relationship('School', backref=db.backref('organizational_units', lazy='dynamic'))
 
-class Enrollment(db.Model):
-    __tablename__ = 'enrollment'
-    id = Column(Integer, primary_key=True)
-    student_id = Column(Integer, ForeignKey('user.id'), nullable=False)
-    course_id = Column(Integer, ForeignKey('course.id'), nullable=False)
-    enrollment_date = Column(Date, nullable=False)
-    activity_completions = relationship('ActivityCompletion', backref='enrollment')
 
-    @property
-    def total_activities(self):
-        if self.course and self.course.activities:
-            return len(self.course.activities)
-        return 0
+    def __repr__(self):
+        return f'<OrganizationalUnit {self.name}>'
 
-    @property
-    def completed_activities_count(self):
-        return len(self.activity_completions)
 
-    @property
-    def progress_percentage(self):
-        if self.total_activities == 0:
-            return 0.0
-        return (self.completed_activities_count / self.total_activities) * 100
+# Placeholder for other old models that will be adapted or removed later
+# (e.g., Course, CourseActivity, Enrollment, ActivityCompletion)
 
-    @property
-    def last_activity_date(self):
-        if not self.activity_completions:
-            return None
-        # Assuming activity_completions is a list-like relationship
-        # and completion_date is a datetime object
-        # Filter out completions that might have a None date, just in case
-        valid_completions = [ac.completion_date for ac in self.activity_completions if ac.completion_date]
-        if not valid_completions:
-            return None
-        latest_completion_datetime = max(valid_completions)
-        return latest_completion_datetime.date() # Return only the date part
 
-    @property
-    def activity_gap(self):
-        last_date = self.last_activity_date
-        if last_date is None:
-            # If no activities completed, gap could be from enrollment_date
-            # For now, task implies gap is from last_activity_date.
-            # If we want to consider enrollment date for users with 0 progress:
-            # if self.enrollment_date:
-            #     delta = date.today() - self.enrollment_date
-            #     return delta.days
-            return None
-
-        # last_date is already a date object from last_activity_date property
-        delta = date.today() - last_date
-        return delta.days if delta.days >= 0 else 0 # Return 0 if last_activity_date is in future (data error)
-
-    @property
-    def status(self):
-        if self.progress_percentage == 100:
-            return _l("Completed")
-
-        current_gap = self.activity_gap
-        # Consider 'Inactive' if no activity for a long time, regardless of progress,
-        # unless just started and 0 progress.
-        if current_gap is not None and current_gap > 30:
-             # If 0% progress and old enrollment, it's inactive.
-             # If some progress but old, also inactive.
-            if self.progress_percentage == 0 and self.enrollment_date and (date.today() - self.enrollment_date).days > 7:
-                 return _l("Inactive") # Explicitly inactive if old and no progress
-            elif self.progress_percentage > 0: # If there's some progress, but last activity was long ago
-                 return _l("Inactive")
-
-        if self.progress_percentage == 0:
-            # This condition is now for "Just Started" or potentially "Not Started" (if not inactive)
-            if self.enrollment_date and (date.today() - self.enrollment_date).days <= 7:
-                 return _l("Just Started")
-            # If older than 7 days and 0% progress, and not caught by the main 'Inactive' rule above (e.g. gap is None or <=30)
-            # it might be "Not Started". For simplicity, the above "Inactive" for old 0% is clearer.
-            # If it's not "Just Started" and not "Inactive" (e.g. recent enrollment, 0 progress, no activity yet)
-            # it will fall through to "In Progress" or we could add "Not Started".
-            # Given the current logic, "In Progress" for 0% recent (but >7 days old) enrollment is fine.
-            # Or, if the gap from enrollment is also >30 and 0 progress, it's "Inactive".
-
-        return _l("In Progress") # Default for anything else
-
-class ActivityCompletion(db.Model):
-    __tablename__ = 'activity_completion'
-    id = Column(Integer, primary_key=True)
-    enrollment_id = Column(Integer, ForeignKey('enrollment.id'), nullable=False)
-    activity_id = Column(Integer, ForeignKey('course_activity.id'), nullable=False)
-    completion_date = Column(DateTime, nullable=False)
-
+# =============================================================================
+# CONTACT LOG & MESSAGE TEMPLATE (from old schema, adapted)
+# =============================================================================
 
 class ContactLog(db.Model):
-    __tablename__ = 'contact_log'
+    __tablename__ = 'contact_log' # Keeping same table name for now
     id = db.Column(db.Integer, primary_key=True)
-    student_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    contacted_by_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False) # Admin/teacher who made contact
-    course_id = db.Column(db.Integer, db.ForeignKey('course.id'), nullable=True) # Optional course context
+    student_person_id = db.Column(db.Integer, db.ForeignKey('persons.id'), nullable=False) # Changed from student_id, linked to Person
+    contacted_by_person_id = db.Column(db.Integer, db.ForeignKey('persons.id'), nullable=False) # Changed from contacted_by_id, linked to Person
+    # course_id = db.Column(db.Integer, db.ForeignKey('course.id'), nullable=True) # Optional course context - Revisit when Course is redefined
     contact_date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     method = db.Column(db.String(50), nullable=True)  # e.g., "WhatsApp", "Email", "Call"
     reason = db.Column(db.String(255), nullable=True) # e.g., "Activity Gap", "Low Progress"
     notes = db.Column(db.Text, nullable=True)
 
     # Relationships
-    student = db.relationship('User', foreign_keys=[student_id],
+    student_person = db.relationship('Person', foreign_keys=[student_person_id],
                               backref=db.backref('contact_logs_received',
                                                  lazy='dynamic',
                                                  cascade="all, delete-orphan"))
-    contacted_by = db.relationship('User', foreign_keys=[contacted_by_id],
+    contacted_by_person = db.relationship('Person', foreign_keys=[contacted_by_person_id],
                                    backref=db.backref('contact_logs_made',
-                                                      lazy='dynamic')) # No cascade for logs made by user for now
-    course = db.relationship('Course', backref=db.backref('contact_logs', lazy='dynamic'))
+                                                      lazy='dynamic'))
+    # course = db.relationship('Course', backref=db.backref('contact_logs', lazy='dynamic')) # Revisit
 
     def __repr__(self):
-        return f'<ContactLog {self.id} for student {self.student_id} on {self.contact_date}>'
+        return f'<ContactLog {self.id} for student person {self.student_person_id} on {self.contact_date}>'
 
 class MessageTemplate(db.Model):
-    __tablename__ = 'message_template'
+    __tablename__ = 'message_template' # Keeping same table name
     id = Column(Integer, primary_key=True)
     name = Column(String(100), unique=True, nullable=False, index=True) # e.g., "action_needed_whatsapp"
-    template_text = Column(db.Text, nullable=False) # Using db.Text for potentially longer templates
+    template_text = Column(db.Text, nullable=False)
     description = Column(db.Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -191,12 +295,15 @@ class MessageTemplate(db.Model):
     def __repr__(self):
         return f'<MessageTemplate {self.name}>'
 
+# =============================================================================
+# SITE SETTINGS (from old schema, to be evaluated against SchoolSetting)
+# =============================================================================
 class SiteSetting(db.Model):
-    __tablename__ = 'site_setting'
+    __tablename__ = 'site_setting' # Keeping same table name
     id = Column(Integer, primary_key=True)
     key = Column(String(100), unique=True, nullable=False, index=True)
-    value = Column(db.Text, nullable=True) # Store various types of settings, e.g., template names, booleans as strings
-    description = Column(db.Text, nullable=True) # Optional description of the setting
+    value = Column(db.Text, nullable=True)
+    description = Column(db.Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

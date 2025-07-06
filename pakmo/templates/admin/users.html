@@ -20,30 +20,28 @@
         > {# Added table-hover, table-bordered and wrapped in table-responsive #}
             <thead class="table-dark"> {# Correct class for BS5 thead styling is table-dark #}
                 <tr>
-                    <th>{{ _('ID') }}</th>
-                <th>{{ _('First Name') }}</th>
-                <th>{{ _('Last Name') }}</th>
-                <th>{{ _('Email') }}</th>
-                <th>{{ _('Role') }}</th>
-                <th>{{ _('Department') }}</th>
-                <th>{{ _('Phone') }}</th>
-                <th>{{ _('Prof. Phone') }}</th>
-                                <th style="width: 20%;">{{ _('Actions') }}</th> {# Increased width for more buttons #}
+                    <th>{{ _('User ID') }}</th>
+                    <th>{{ _('Username') }}</th>
+                    <th>{{ _('First Name') }}</th>
+                    <th>{{ _('Last Name') }}</th>
+                    <th>{{ _('Email (Person)') }}</th>
+                    {# Role and Department columns removed for now, will be re-added with new schema logic #}
+                    {# <th>{{ _('Phone') }}</th> #}
+                    {# <th>{{ _('Prof. Phone') }}</th> #}
+                    <th style="width: 20%;">{{ _('Actions') }}</th> {# Increased width for more buttons #}
             </tr>
         </thead>
         <tbody>
-            {% for user in users %}
-            <tr data-user-id="{{ user.id }}">
-                <td>{{ user.id }}</td>
-                <td class="editable" data-field="first_name">{{ user.first_name }}</td>
-                <td class="editable" data-field="last_name">{{ user.last_name if user.last_name else '' }}</td>
-                <td>{{ user.email }}</td> {# Email not editable inline for now #}
-                <td class="editable" data-field="role">{{ user.role }}</td>
-                <td>{% if user.department %}{{ user.department.name }}{% else %}{{_('N/A')}}{% endif %}</td> {# Department not editable inline for now #}
-                <td class="editable" data-field="phone_number">{{ user.phone_number if user.phone_number else '' }}</td>
-                <td class="editable" data-field="professional_phone_number">{{ user.professional_phone_number if user.professional_phone_number else '' }}</td>
+            {% for user_data in users %} {# Changed from 'user' to 'user_data' to reflect dict structure #}
+            <tr data-user-id="{{ user_data.id }}">
+                <td>{{ user_data.id }}</td>
+                <td>{{ user_data.username }}</td>
+                <td>{{ user_data.first_name }}</td>
+                <td>{{ user_data.last_name }}</td>
+                <td>{{ user_data.email }}</td>
+                {# Columns for Role, Department, Phone, Prof. Phone removed for now #}
                 <td class="action-buttons">
-                    <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-primary btn-sm" title="{{ _('Edit User') }}"><i class="fas fa-edit"></i> {{ _('Edit') }}</a>
+                    <a href="{{ url_for('admin.edit_user', user_id=user_data.id) }}" class="btn btn-primary btn-sm" title="{{ _('Edit User') }}"><i class="fas fa-edit"></i> {{ _('Edit') }}</a>
                     {# Add a Delete button/form #}
                     <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" style="display: inline-block;" class="delete-user-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -122,135 +120,25 @@
 {{ super() }}
 <script>
 $(document).ready(function() {
-    // Reinstate minimal DataTables for client-side search/sort on current page & to support inline editing context
-    var table = $('#usersTable').DataTable({
+    // DataTable initialization (client-side search/sort on current page)
+    // Inline editing JavaScript has been removed for Phase 1.
+    $('#usersTable').DataTable({
         paging: false,    // Server handles pagination
-        info: false,      // Server provides this info (template already shows "Showing X to Y of Z")
-        searching: true,  // Re-enable client-side search for the current page (DataTables default)
-        ordering: true,   // Re-enable client-side sorting for the current page (DataTables default)
-        dom: 'Bfrtip',    // Add Buttons ('B') and Filtering input ('f')
+        info: false,      // Server provides this info
+        searching: true,
+        ordering: true,
+        dom: 'Bfrtip',
         buttons: [
-            'colvis'      // Add column visibility button
+            'colvis'
         ]
     });
 
-    // --- Inline Editing Logic ---
-    var activeInput = null; // To track the currently active input field
-
-    // Function to revert cell to original text and remove input
-    function revertToText(tdElement, originalText) {
-        $(tdElement).empty().text(originalText);
-        activeInput = null;
-    }
-
-    // Function to save changes via AJAX
-    function saveChange(tdElement, userId, fieldName, newValue, originalText) {
-        const $td = $(tdElement);
-        // Basic client-side validation (mirroring some backend logic)
-        if ((fieldName === 'first_name' || fieldName === 'role') && newValue.trim() === '') {
-            let errorMsg = $td.closest('table').data('field-empty-msg-pattern') || '{field} cannot be empty.';
-            errorMsg = errorMsg.replace('{field}', fieldName.replace('_', ' '));
-            alert(errorMsg);
-            revertToText(tdElement, originalText); // Revert on validation failure
-            return;
-        }
-
-        // Assuming CSRF token is available in a meta tag or a global JS variable
-        // For example, if you have <meta name="csrf-token" content="{{ csrf_token() }}"> in base.html
-        var csrfToken = $('meta[name="csrf-token"]').attr('content') || '{{ csrf_token() if csrf_token else "" }}';
-
-
-        fetch("{{ url_for('admin.inline_edit_user') }}", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': csrfToken // Send CSRF token
-            },
-            body: JSON.stringify({
-                user_id: userId,
-                field_name: fieldName,
-                new_value: newValue.trim()
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.status === 'success') {
-                $(tdElement).empty().text(data.newValue); // Update with value from server (e.g. if it was processed)
-                // Re-draw the row in DataTable to update its internal search/sort indexes
-                table.row($(tdElement).closest('tr')).invalidate().draw(false);
-            } else {
-                const errorPrefix = $td.closest('table').data('error-updating-prefix') || 'Error updating: ';
-                alert(errorPrefix + (data.message || 'Unknown error'));
-                $(tdElement).empty().text(originalText); // Revert on error
-            }
-        })
-        .catch(error => {
-            console.error('AJAX error:', error);
-            const genericError = $td.closest('table').data('generic-save-error-msg') || 'An error occurred while saving.';
-            alert(genericError);
-            $(tdElement).empty().text(originalText); // Revert on error
-        })
-        .finally(() => {
-            activeInput = null;
-        });
-    }
-
-    $('#usersTable tbody').on('dblclick', 'td.editable', function() {
-        if (activeInput) { // If another input is already active, do nothing or revert it
-            // Optionally, revert the other active input or just prevent new one
-            // For simplicity, just preventing a new one for now.
-            // You could also choose to automatically save/cancel the other one.
-            return;
-        }
-
-        var $td = $(this);
-        var originalText = $td.text().trim();
-        var fieldName = $td.data('field');
-        var userId = $td.closest('tr').data('user-id');
-
-        var input = $('<input type="text" class="form-control form-control-sm">').val(originalText);
-        $td.empty().append(input);
-        input.focus();
-        activeInput = input; // Set this as the active input
-
-        // Handle blur (lose focus) - typically save
-        input.on('blur', function() {
-            var newValue = $(this).val();
-            // Only save if value changed, or if it was empty and became non-empty for required
-            if (newValue !== originalText || ((fieldName === 'first_name' || fieldName === 'role') && newValue.trim() === '' && originalText.trim() !== '')) {
-                 saveChange($td, userId, fieldName, newValue, originalText);
-            } else {
-                 revertToText($td, originalText);
-            }
-        });
-
-        // Handle Enter key - save
-        input.on('keypress', function(e) {
-            if (e.which === 13) { // Enter key
-                $(this).blur(); // Trigger blur to save
-            }
-        });
-
-        // Handle Escape key - cancel
-        input.on('keydown', function(e) {
-            if (e.which === 27) { // Escape key
-                revertToText($td, originalText);
-            }
-        });
-    });
-     // Get CSRF token for AJAX POST (if using Flask-WTF globally)
-     // This assumes you have a meta tag like <meta name="csrf-token" content="{{ csrf_token() }}">
-     // in your base.html, or you pass csrf_token() to this template's context.
-     // For fetch API, you'd typically set 'X-CSRFToken' header.
-     // Flask-WTF usually checks 'csrf_token' form field or 'X-CSRFToken' header.
-
-    // --- Delete Confirmation Logic ---
+    // Delete Confirmation Logic
     $('.delete-user-form').on('submit', function(e) {
         var confirmation = confirm("{{ _('Are you sure you want to delete this user? This action cannot be undone.') }}");
         if (!confirmation) {
             e.preventDefault(); // Stop form submission if user cancels
         }
-        // If confirmed, the form submits normally.
     });
 });
 </script>

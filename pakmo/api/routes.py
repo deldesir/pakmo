@@ -1,6 +1,14 @@
 from flask import jsonify, request, current_app
 from . import api_bp
-from pakmo.models import User, Enrollment, Course, Department, CourseActivity, ActivityCompletion, ContactLog, MessageTemplate, SiteSetting # Added SiteSetting
+# Temporarily adjust imports for Phase 1 migration. Many API routes will be broken.
+from pakmo.models import User, ContactLog, MessageTemplate, SiteSetting # Models that exist
+# from pakmo.models import Department as GeographicDepartment # New geographic department - Not directly used by API routes yet
+from pakmo.models import OrganizationalUnit # Old Department renamed, used as 'Department' in some API routes
+# Models not yet implemented in Phase 1, and are causing import errors:
+# from pakmo.models import Enrollment, Course, CourseActivity, ActivityCompletion
+
+# For routes that use Department, they likely mean OrganizationalUnit now.
+# For routes that use Course, Enrollment, etc., they will need to be refactored or disabled.
 from pakmo.utils.query_helpers import get_students_with_activity_gap, get_students_by_progress, get_completed_students
 from flask_login import login_required, current_user
 from pakmo import db

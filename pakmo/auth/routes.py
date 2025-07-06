@@ -2,52 +2,63 @@ from flask import render_template, redirect, url_for, flash, request, current_ap
 from flask_login import login_user, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from ..forms import RegistrationForm, LoginForm
-from ..models import User, Department
-from .. import db # Import db from the main __init__.py
-from . import bp # Import bp from the auth __init__.py
+from ..models import User, Person # Updated model imports
+from .. import db
+from . import bp
 from flask_babel import _
 
 @bp.route('/register', methods=['GET', 'POST'])
 def register():
     form = RegistrationForm()
-    # Populate department choices
-    form.department_id.choices = [(d.id, d.name) for d in Department.query.order_by('name').all()]
+    # Department choices removed as department_id is removed from RegistrationForm
 
     if form.validate_on_submit():
-        hashed_password = generate_password_hash(form.password.data)
-        # Handle optional last_name: use None if empty string, otherwise WTForms provides empty string.
-        # The model's last_name is nullable=True, so empty string or None are usually fine.
-        # For consistency, let's ensure None if it's truly empty.
-        db_last_name = form.last_name.data.strip() if form.last_name.data else None
-        new_user = User(
-            first_name=form.first_name.data.strip(), # Assuming first_name is DataRequired
-            last_name=db_last_name,
-            email=form.email.data.strip().lower(),
-            password_hash=hashed_password,
-            department_id=form.department_id.data,
-            role='Student'  # Default role, adjust as needed
-        )
-        db.session.add(new_user)
-        db.session.commit()
-        flash(_('Your account has been created! You are now able to log in'), 'success')
-        return redirect(url_for('auth.login'))
-    return render_template('register.html', title=_('Register'), form=form, current_app=flask_current_app)
+        try:
+            # Create Person
+            new_person = Person(
+                first_name=form.first_name.data.strip(),
+                last_name=form.last_name.data.strip() if form.last_name.data else None,
+                email=form.email.data.strip().lower()
+                # Other Person fields like gender, birthday can be added later or be optional
+            )
+            db.session.add(new_person)
+            db.session.flush() # To get new_person.id
+
+            # Create User
+            hashed_password = generate_password_hash(form.password.data)
+            new_user_account = User(
+                username=form.username.data.strip(),
+                password_hash=hashed_password,
+                person_id=new_person.id # Link to the created Person
+                # is_active_user is True by default in model
+            )
+            db.session.add(new_user_account)
+            db.session.commit()
+            flash(_('Your account has been created! You can now log in.'), 'success') # Updated message
+            return redirect(url_for('auth.login'))
+        except Exception as e:
+            db.session.rollback()
+            flash(_('Registration failed. Please try again. Error: %(error)s', error=str(e)), 'danger') # Show generic error
+            current_app.logger.error(f"Registration failed: {e}", exc_info=True)
+
+
+    return render_template('auth/register.html', title=_('Register'), form=form, current_app=flask_current_app) # Assuming template is in auth/
 
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for('main.index')) # Assuming a main.index route
-    form = LoginForm()
+        return redirect(url_for('main.index'))
+    form = LoginForm() # LoginForm now uses username
     if form.validate_on_submit():
-        user = User.query.filter_by(email=form.email.data).first()
+        user = User.query.filter_by(username=form.username.data.strip()).first() # Query by username
         if user and check_password_hash(user.password_hash, form.password.data):
             login_user(user, remember=form.remember_me.data)
             flash(_('Logged in successfully.'), 'success')
             next_page = request.args.get('next')
-            return redirect(next_page or url_for('main.index')) # Assuming a main.index route
+            return redirect(next_page or url_for('main.index'))
         else:
-            flash(_('Login Unsuccessful. Please check email and password'), 'danger')
-    return render_template('login.html', title=_('Login'), form=form, current_app=flask_current_app)
+            flash(_('Login Unsuccessful. Please check username and password.'), 'danger') # Updated message
+    return render_template('auth/login.html', title=_('Login'), form=form, current_app=flask_current_app) # Assuming template is in auth/
 
 @bp.route('/logout', methods=['GET', 'POST'])
 def logout():

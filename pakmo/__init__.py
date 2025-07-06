@@ -16,6 +16,10 @@ bootstrap = Bootstrap5() # Initialize Bootstrap object
 csrf = CSRFProtect() # Create CSRFProtect instance
 
 def get_locale():
+    # If testing, force 'en' to ensure predictable test outcomes
+    if hasattr(current_app, 'testing') and current_app.testing:
+        return 'en'
+
     # Check if we are in a request context
     if request:
         # Determine preferred locale if request context is active
@@ -173,8 +177,11 @@ def create_app(config_class=Config):
 
 
     # Register CLI commands
-    from . import cli
-    cli.register_cli_commands(app)
+    from . import cli as main_cli # Alias to avoid potential naming conflicts
+    main_cli.register_cli_commands(app) # Registers commands from cli.py (like create-admin, backup-restore)
+
+    from .utils import seed_data as seed_data_utils # Import the seed_data module
+    seed_data_utils.register_cli_commands(app) # Register commands from seed_data.py (seed-all, seed-templates, etc.)
 
     # Register context processors
     from .context_processors import inject_current_year

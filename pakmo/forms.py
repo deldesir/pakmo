@@ -2,24 +2,31 @@ from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, SelectField, BooleanField, TextAreaField # Added BooleanField and TextAreaField
 from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, ValidationError # Added Length, Optional, ValidationError
 from flask_babel import lazy_gettext as _l
-from .models import User # Import User model for validation
+from .models import User, Person # Import User and Person models for validation
 
 class RegistrationForm(FlaskForm):
     first_name = StringField(_l('First Name'), validators=[DataRequired(), Length(min=1, max=100)])
     last_name = StringField(_l('Last Name'), validators=[Optional(), Length(max=100)])
-    email = StringField(_l('Email'), validators=[DataRequired(), Email()])
+    username = StringField(_l('Username'), validators=[DataRequired(), Length(min=3, max=100)])
+    email = StringField(_l('Email'), validators=[DataRequired(), Email(), Length(max=255)]) # For Person.email
     password = PasswordField(_l('Password'), validators=[DataRequired(), EqualTo('confirm_password', message=_l('Passwords must match'))])
     confirm_password = PasswordField(_l('Confirm Password'), validators=[DataRequired()])
-    department_id = SelectField(_l('Department'), coerce=int, validators=[DataRequired()])
+    # department_id = SelectField(_l('Department'), coerce=int, validators=[DataRequired()]) # Removed for now
     submit = SubmitField(_l('Register'))
 
-    def validate_email(self, email):
-        user = User.query.filter_by(email=email.data.strip().lower()).first()
+    def validate_username(self, username):
+        user = User.query.filter_by(username=username.data.strip()).first()
         if user:
-            raise ValidationError(_l('Email already exists. Please choose a different one.'))
+            raise ValidationError(_l('Username already exists. Please choose a different one.'))
+
+    def validate_email(self, email):
+        # This email is for the Person model
+        person = Person.query.filter_by(email=email.data.strip().lower()).first()
+        if person:
+            raise ValidationError(_l('Email address already registered to a person. Please choose a different one or login.'))
 
 class LoginForm(FlaskForm):
-    email = StringField(_l('Email'), validators=[DataRequired(), Email()])
+    username = StringField(_l('Username'), validators=[DataRequired()]) # Changed from email
     password = PasswordField(_l('Password'), validators=[DataRequired()])
     remember_me = BooleanField(_l('Remember Me'))
     submit = SubmitField(_l('Login'))
@@ -46,37 +53,50 @@ class CourseProgressImportForm(FlaskForm):
 class EditUserForm(FlaskForm):
     first_name = StringField(_l('First Name'), validators=[DataRequired(), Length(min=1, max=100)])
     last_name = StringField(_l('Last Name'), validators=[Optional(), Length(max=100)])
-    email = StringField(_l('Email'), validators=[DataRequired(), Email()])
+    email = StringField(_l('Email (Person)'), validators=[DataRequired(), Email(), Length(max=255)])
+    username = StringField(_l('Username (Login)'), validators=[DataRequired(), Length(min=3, max=100)])
     phone_number = StringField(_l('Phone Number'), validators=[Optional(), Length(max=20)])
     professional_phone_number = StringField(_l('Professional Phone Number'), validators=[Optional(), Length(max=20)])
-    department_id = SelectField(_l('Department'), coerce=int, validators=[Optional()]) # Optional, as User.department_id is nullable
-    role = StringField(_l('Role'), validators=[DataRequired(), Length(max=50)]) # User.role is not nullable
+    # department_id is now organizational_unit_id, linking to OrganizationalUnit model
+    organizational_unit_id = SelectField(_l('Organizational Unit'), coerce=int, validators=[Optional()])
+    # role = StringField(_l('Role'), validators=[DataRequired(), Length(max=50)]) # Role string removed, handled by UserRole relationships
     password = PasswordField(_l('Password'), validators=[Optional(), EqualTo('confirm_password', message=_l('Passwords must match.'))])
     confirm_password = PasswordField(_l('Confirm Password'), validators=[Optional()])
     submit = SubmitField(_l('Save Changes'))
 
-    def __init__(self, original_email=None, is_new_user=False, *args, **kwargs):
+    def __init__(self, original_username=None, original_email=None, is_new_user=False, *args, **kwargs):
         super(EditUserForm, self).__init__(*args, **kwargs)
-        self.original_email = original_email
+        self.original_username = original_username # For User.username
+        self.original_email = original_email     # For Person.email
         self.is_new_user = is_new_user
 
         if self.is_new_user:
             self.password.validators = [DataRequired(), EqualTo('confirm_password', message=_l('Passwords must match.'))]
             self.confirm_password.validators = [DataRequired()]
-            self.submit.label.text = _l('Add User')
+            self.username.validators.append(DataRequired()) # Username required for new user
+            self.email.validators.append(DataRequired())    # Email required for new person
+            self.submit.label.text = _l('Add User and Person')
         else:
-            # For existing users, password fields are optional
             self.password.validators = [Optional(), EqualTo('confirm_password', message=_l('Passwords must match.'))]
             self.confirm_password.validators = [Optional()]
+            # Username might be editable for existing users or fixed, depending on policy. Assume editable for now.
+            # self.username.validators.append(Optional()) # If username can be optional after creation
             self.submit.label.text = _l('Save Changes')
 
-
-    def validate_email(self, email):
-        email_data = email.data.strip().lower()
-        if self.is_new_user or (self.original_email and email_data != self.original_email.lower()):
-            user = User.query.filter_by(email=email_data).first()
+    def validate_username(self, username_field):
+        username_data = username_field.data.strip()
+        if self.is_new_user or (self.original_username and username_data != self.original_username):
+            user = User.query.filter_by(username=username_data).first()
             if user:
-                raise ValidationError(_l('This email address is already registered.'))
+                raise ValidationError(_l('This username is already taken.'))
+
+    def validate_email(self, email_field):
+        # This email is for the Person model
+        email_data = email_field.data.strip().lower()
+        if self.is_new_user or (self.original_email and email_data != self.original_email.lower()):
+            person = Person.query.filter_by(email=email_data).first()
+            if person:
+                raise ValidationError(_l('This email address is already registered to a person.'))
 
 class EditContactLogForm(FlaskForm):
     method = StringField(_l('Contact Method'), validators=[Optional(), Length(max=50)])

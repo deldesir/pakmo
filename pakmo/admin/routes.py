@@ -4,13 +4,15 @@ import os # For path operations
 from werkzeug.utils import secure_filename # For securing filenames
 from flask import current_app # To access app.config
 from ..auth.decorators import admin_required
-from ..models import User, Course, CourseActivity, Enrollment, ActivityCompletion, ContactLog # Import all needed models
+# Temporarily adjust imports for Phase 1 migration. Many admin routes will be broken or disabled.
+from ..models import User, ContactLog, MessageTemplate, SiteSetting, OrganizationalUnit, Person # Added Person
+# Models not yet implemented in Phase 1: Course, CourseActivity, Enrollment, ActivityCompletion
+# from ..models import Course, CourseActivity, Enrollment, ActivityCompletion
 from .. import db # Import db for database operations
 from . import bp
 from flask_babel import _
 from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm, EditContactLogForm, MessageTemplateForm, SiteSettingsForm
-from ..tasks import process_course_progress_csv
-from ..models import Department, MessageTemplate, SiteSetting # Required for populating department choices
+# from ..tasks import process_course_progress_csv # Commenting this out as tasks.py is being modified / old models
 from sqlalchemy import func # For database functions like COUNT
 from datetime import datetime, timedelta # For date calculations
 from werkzeug.security import generate_password_hash # For hashing new user passwords
@@ -23,14 +25,11 @@ import humanize # For human-readable file sizes
 @login_required
 @admin_required
 def index():
-    total_users = User.query.count()
-    total_courses = Course.query.count()
-
-    # Recent System Events: Count ContactLog entries from the last 7 days
+    total_users = User.query.count() # This User is the new users table
+    total_courses = 0 # Placeholder, Course model not available yet
     seven_days_ago = datetime.utcnow() - timedelta(days=7)
     recent_events_count = ContactLog.query.filter(ContactLog.contact_date >= seven_days_ago).count()
-
-    return render_template('admin_dashboard.html',
+    return render_template('admin/admin_dashboard.html', # Corrected template path
                            title=_('Admin Dashboard'),
                            total_users=total_users,
                            total_courses=total_courses,
@@ -42,255 +41,194 @@ def index():
 @admin_required
 def list_users():
     page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 25, type=int) # Default to 25 items per page
-    # Ensure per_page is within a reasonable range if needed, e.g., max 100
-    if per_page > 100:
-        per_page = 100
-
-    # Example ordering: by user ID. Could be by email, name, etc.
-    # Consistent ordering is important for pagination.
+    per_page = request.args.get('per_page', 25, type=int)
+    if per_page > 100: per_page = 100
+    # Querying new User model. Details of user (like name) are on Person model.
+    # This list will need to be adapted to show Person details.
     users_pagination = User.query.order_by(User.id.asc()).paginate(page=page, per_page=per_page, error_out=False)
-    # error_out=False means if page is out of range, it shows an empty list instead of 404
-
-    users = users_pagination.items
-    return render_template('users.html',
+    users_list = []
+    for u in users_pagination.items:
+        p = Person.query.get(u.person_id) if u.person_id else None
+        users_list.append({
+            'id': u.id,
+            'username': u.username,
+            'person_id': u.person_id,
+            'first_name': p.first_name if p else 'N/A',
+            'last_name': p.last_name if p else '',
+            'email': p.email if p and hasattr(p, 'email') else (u.username if '@' in u.username else 'N/A') # Assuming username might be email
+            # Add other fields as needed, considering new structure
+        })
+    return render_template('admin/users.html', # Corrected template path
                            title=_('Manage Users'),
-                           users=users,
-                           pagination=users_pagination, # Pass pagination object to template
+                           users=users_list, # Passing adapted list
+                           pagination=users_pagination,
                            current_app=current_app)
 
+# --- Course related routes are temporarily disabled / simplified ---
 @bp.route('/courses')
 @login_required
 @admin_required
 def list_courses():
-    courses = Course.query.all()
-    return render_template('courses.html', title=_('Manage Courses'), courses=courses, current_app=current_app)
+    flash(_('Course management is temporarily disabled pending schema update.'), 'info')
+    return render_template('admin/courses.html', title=_('Manage Courses'), courses=[], current_app=current_app)
 
 @bp.route('/add_course', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def add_course():
-    form = AddCourseForm()
-    if form.validate_on_submit():
-        new_course = Course(name=form.name.data, category=form.category.data)
-        db.session.add(new_course)
-        db.session.commit()
-        flash(_('Course "%(course_name)s" has been added successfully.', course_name=new_course.name), 'success')
+    form = AddCourseForm() # Form might still try to validate based on old model
+    flash(_('Adding courses is temporarily disabled.'), 'info')
+    # Simplified logic to prevent errors
+    if request.method == 'POST':
         return redirect(url_for('admin.list_courses'))
-    return render_template('course_form.html', title=_('Add New Course'), form=form, form_action=url_for('admin.add_course'), current_app=current_app)
+    return render_template('admin/course_form.html', title=_('Add New Course'), form=form, form_action=url_for('admin.add_course'), current_app=current_app)
 
 @bp.route('/edit_course/<int:course_id>', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def edit_course(course_id):
-    course = Course.query.get_or_404(course_id)
-    form = EditCourseForm(obj=course) # Pre-populate form with course data
-    if form.validate_on_submit():
-        course.name = form.name.data
-        course.category = form.category.data
-        db.session.commit()
-        flash(_('Course "%(course_name)s" has been updated successfully.', course_name=course.name), 'success')
+    form = EditCourseForm() # Form might still try to validate based on old model
+    flash(_('Editing courses is temporarily disabled.'), 'info')
+    if request.method == 'POST':
         return redirect(url_for('admin.list_courses'))
-    return render_template('course_form.html', title=_('Edit Course'), form=form, form_action=url_for('admin.edit_course', course_id=course_id), current_app=current_app)
-
-# Removed the /update_users route and update_users() function
+    return render_template('admin/course_form.html', title=_('Edit Course'), form=form, form_action=url_for('admin.edit_course', course_id=course_id), current_app=current_app)
 
 @bp.route('/import_course_progress', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def import_course_progress():
     form = CourseProgressImportForm()
-    form.course_id.choices = [(c.id, c.name) for c in Course.query.order_by('name').all()]
-
-    if form.validate_on_submit():
-        course_id = form.course_id.data
-        file = form.csv_file.data
-        filename = secure_filename(file.filename)
-
-        upload_folder = current_app.config.get('UPLOAD_FOLDER', 'instance/uploads')
-        if not os.path.exists(upload_folder):
-            os.makedirs(upload_folder, exist_ok=True)
-
-        file_path = os.path.join(upload_folder, filename)
-        file.save(file_path)
-
-        # Call the function directly instead of using Celery
-        result = process_course_progress_csv(course_id, file_path) # Direct call
-
-        # Provide feedback based on the result
-        if result.get("status") == "Completed":
-            flash(_('Course progress import completed: %(message)s', message=result.get("message")), 'success')
-        elif result.get("status") == "Failed":
-            flash(_('Course progress import failed: %(message)s Details: %(details)s', message=result.get("message"), details=str(result.get("details"))), 'danger')
-        else:
-            flash(_('Course progress import finished with an unknown status.'), 'warning')
-
+    # form.course_id.choices = [] # Course model not available
+    flash(_('Course progress import is temporarily disabled.'), 'info')
+    if request.method == 'POST':
         return redirect(url_for('admin.index'))
+    return render_template('admin/import_course_progress.html', title=_('Import Course Progress'), form=form, current_app=current_app)
+# --- End of temporarily disabled Course routes ---
 
-    return render_template('import_course_progress.html', title=_('Import Course Progress'), form=form, current_app=current_app)
-
-@bp.route('/edit_user/<int:user_id>', methods=['GET', 'POST'])
+@bp.route('/edit_user/<int:user_id>', methods=['GET', 'POST']) # user_id is for User model
 @login_required
 @admin_required
-def edit_user(user_id):
+def edit_user(user_id): # user_id refers to the User model's ID
     is_new_user = (user_id == 0)
-    form_action_title = "" # Initialize form_action_title
 
+    person = None
     if is_new_user:
         user = User()
+        person = Person()
         form_action_title = _('Add New User')
-        # For a new user, original_email is None.
-        # The EditUserForm is initialized with is_new_user=True which handles password validators.
-        form = EditUserForm(original_email=None, is_new_user=True)
+        form = EditUserForm(is_new_user=True, original_email=None) # For new user, no original_email
     else:
         user = User.query.get_or_404(user_id)
+        person = Person.query.get_or_404(user.person_id) if user.person_id else None # Fetch person
+        if not person: # Should not happen if data is consistent
+            flash(_("Error: User record is missing associated person details."), "danger")
+            return redirect(url_for('admin.list_users'))
         form_action_title = _('Edit User')
-        # For an existing user, pass their current email and set is_new_user=False.
-        # obj=user pre-populates the form with existing data.
-        form = EditUserForm(original_email=user.email, obj=user, is_new_user=False)
+        # Pass person's email if available, or user's username as fallback for uniqueness check
+        original_email_for_check = person.email if hasattr(person, 'email') and person.email else user.username
+        form = EditUserForm(obj=person, is_new_user=False, original_email=original_email_for_check) # Populate form from person
+        form.username.data = user.username # Explicitly set username for existing user
 
-    # Populate department choices
-    form.department_id.choices = [(0, _('No Department'))] + [(d.id, d.name) for d in Department.query.order_by('name').all()]
+    # Populate department choices using OrganizationalUnit
+    form.department_id.choices = [(0, _('No Department'))] + [(d.id, d.name) for d in OrganizationalUnit.query.order_by('name').all()]
 
     if form.validate_on_submit():
-        user.first_name = form.first_name.data.strip()
-        user.last_name = form.last_name.data.strip() if form.last_name.data else None
-        user.email = form.email.data.strip().lower()
-        user.phone_number = form.phone_number.data.strip() if form.phone_number.data else None
-        user.professional_phone_number = form.professional_phone_number.data.strip() if form.professional_phone_number.data else None
-        user.role = form.role.data.strip()
+        # Populate Person model
+        person.first_name = form.first_name.data.strip()
+        person.last_name = form.last_name.data.strip() if form.last_name.data else None
+        # Assuming email is stored on Person model now. If your EditUserForm has 'email' field for Person.
+        if hasattr(person, 'email'): person.email = form.email.data.strip().lower()
+        if hasattr(person, 'phone_number'): person.phone_number = form.phone_number.data.strip() if form.phone_number.data else None # Assuming phone on Person
 
-        if form.department_id.data and form.department_id.data > 0:
-            user.department_id = form.department_id.data
-        else:
-            user.department_id = None
+        # Populate User model
+        user.username = form.username.data.strip() # Username from form
 
-        # Handle password for new user or if password is being changed for existing user
-        if form.password.data: # This implies password was entered
-            if is_new_user or (not is_new_user and form.password.data): # Always set for new, or if provided for existing
-                user.password_hash = generate_password_hash(form.password.data)
-        elif is_new_user:
-            # This case should ideally be caught by form validation (password required for new user)
-            # but as a safeguard:
-            flash(_('Password is required for a new user.'), 'danger')
-            return render_template('admin/edit_user.html',
-                                   title=form_action_title,
-                                   form=form,
-                                   user=user, # Pass user, even if new and empty, for template consistency
-                                   is_new_user=is_new_user,
-                                   current_app=current_app)
+        # Handle department (OrganizationalUnit) - Assuming User has an organizational_unit_id
+        # This part needs to align with how you link User/Person to OrganizationalUnit
+        # For now, let's assume no direct link on User, and it's managed via SchoolMembership or similar.
+        # So, we might not set user.organizational_unit_id directly here.
+        # selected_org_unit_id = form.department_id.data # This was for the old department_id on User
+        # user.organizational_unit_id = selected_org_unit_id if selected_org_unit_id and selected_org_unit_id > 0 else None
+        # For Phase 1, direct assignment of OrganizationalUnit to User/Person is deferred.
+        # This will be handled via SchoolMembership or specific staff roles later.
+
+        # Handle password
+        if form.password.data:
+            user.password_hash = generate_password_hash(form.password.data)
+        elif is_new_user and not user.password_hash: # Password required for new user if not already set
+             flash(_('Password is required for a new user.'), 'danger')
+             return render_template('admin/edit_user.html', title=form_action_title, form=form, user_proxy={'person': person, 'user': user}, is_new_user=is_new_user, current_app=current_app)
 
         try:
             if is_new_user:
-                db.session.add(user)
-                flash_message = _('User "%(user_email)s" has been added successfully.', user_email=user.email)
-            else:
-                flash_message = _('User "%(user_email)s" has been updated successfully.', user_email=user.email)
+                db.session.add(person) # Add person first
+                db.session.flush()    # Get person.id
+                user.person_id = person.id # Link user to person
+                db.session.add(user)  # Add user
+            else: # Existing user, person already linked
+                db.session.add(person) # Add person to session if modified
+                db.session.add(user)   # Add user to session if modified
 
             db.session.commit()
-            flash(flash_message, 'success')
+            flash(_('User "%(username)s" (Person: %(person_name)s) processed successfully.', username=user.username, person_name=person.first_name), 'success')
             return redirect(url_for('admin.list_users'))
         except Exception as e:
             db.session.rollback()
-            current_app.logger.error(f"Error processing user {user.email if user.email else 'new user'}: {e}")
+            current_app.logger.error(f"Error processing user {user.username or 'new user'}: {e}", exc_info=True)
             flash(_('Error processing user: %(error)s', error=str(e)), 'danger')
 
-    # Pre-select department for GET request if user has no department
-    if request.method == 'GET':
-        if not is_new_user and user.department_id is None:
-            form.department_id.data = 0 # Default to 'No Department'
+    elif request.method == 'GET':
+        if not is_new_user and user.person_id and person: # Check if person has org unit link if that's where it's stored
+            # This depends on how org unit is linked. If it's on User or SchoolMembership...
+            # For now, assuming form.department_id relates to a field that might be on person or user.
+            # If user.organizational_unit_id exists:
+            # form.department_id.data = user.organizational_unit_id if hasattr(user, 'organizational_unit_id') and user.organizational_unit_id else 0
+            pass # Logic for pre-selecting department needs to be clear based on schema
         elif is_new_user:
             form.department_id.data = 0 # Default for new user form
 
-    return render_template('admin/edit_user.html',
-                           title=form_action_title,
-                           form=form,
-                           user=user, # Pass user, even if new and empty, for template consistency
-                           is_new_user=is_new_user,
-                           current_app=current_app)
+    # Create a proxy object for template if needed, to pass both person and user
+    user_proxy = {'person': person, 'user': user, 'email': person.email if person and hasattr(person, 'email') else user.username}
+    if not is_new_user: user_proxy['email'] = person.email if person and hasattr(person, 'email') else user.username
+
+    return render_template('admin/edit_user.html', title=form_action_title, form=form, user_proxy=user_proxy, is_new_user=is_new_user, current_app=current_app)
+
 
 @bp.route('/inline_edit_user', methods=['POST'])
 @login_required
 @admin_required
 def inline_edit_user():
-    data = request.get_json()
-    if not data:
-        return jsonify({'status': 'error', 'message': _('Invalid request. No JSON data received.')}), 400
+    # This route needs significant refactoring for Person/User split.
+    # Most user-editable fields are now on Person.
+    flash(_('Inline editing is temporarily disabled pending schema updates.'), 'info')
+    return jsonify({'status': 'error', 'message': 'Inline editing disabled.'}), 400
 
-    user_id = data.get('user_id')
-    field_name = data.get('field_name')
-    new_value = data.get('new_value', '').strip() # Default to empty string and strip
-
-    if not all([user_id, field_name]):
-        return jsonify({'status': 'error', 'message': _('Missing user_id or field_name.')}), 400
-
-    user = User.query.get(user_id)
-    if not user:
-        return jsonify({'status': 'error', 'message': _('User not found.')}), 404
-
-    allowed_fields = ['first_name', 'last_name', 'role', 'phone_number', 'professional_phone_number']
-    if field_name not in allowed_fields:
-        return jsonify({'status': 'error', 'message': _('Field %(field_name)s is not allowed for inline editing.') % {'field_name': field_name}}), 400
-
-    # Basic validation for required fields
-    if field_name in ['first_name', 'role'] and not new_value:
-        # For dynamic field names in messages, it's better to have specific messages if possible,
-        # or a generic one like _("Field cannot be empty.") if field names aren't predefined for translation.
-        # Here, since 'first_name' and 'role' are known, we can be specific.
-        if field_name == 'first_name':
-            return jsonify({'status': 'error', 'message': _('First name cannot be empty.')}), 400
-        elif field_name == 'role':
-            return jsonify({'status': 'error', 'message': _('Role cannot be empty.')}), 400
-        # Fallback for any other unexpected case, though logic implies only these two
-        return jsonify({'status': 'error', 'message': _('%(field_name)s cannot be empty.') % {'field_name': field_name.replace("_", " ").capitalize()}}), 400
-
-
-    # For nullable fields, allow empty string to set them to None
-    if field_name in ['last_name', 'phone_number', 'professional_phone_number'] and not new_value:
-        new_value = None
-
-    try:
-        setattr(user, field_name, new_value)
-        db.session.commit()
-        # Return the processed new value (e.g. None if it was an empty string for a nullable field)
-        # For display consistency, it might be better to return the actual attribute value after commit
-        processed_value = getattr(user, field_name)
-        return jsonify({'status': 'success', 'message': _('User updated successfully.'), 'newValue': processed_value if processed_value is not None else ''})
-    except Exception as e:
-        db.session.rollback()
-        current_app.logger.error(f"Error during inline edit for user {user_id}, field {field_name}: {e}")
-        return jsonify({'status': 'error', 'message': _('An error occurred: %(error_message)s') % {'error_message': str(e)}}), 500
-
-@bp.route('/users/<int:user_id>/delete', methods=['POST'])
+@bp.route('/users/<int:user_id>/delete', methods=['POST']) # user_id is User.id
 @login_required
 @admin_required
 def delete_user(user_id):
     user_to_delete = User.query.get_or_404(user_id)
-
     if user_to_delete.id == current_user.id:
         flash(_('You cannot delete your own account.'), 'danger')
         return redirect(url_for('admin.list_users'))
 
+    person_to_delete = Person.query.get(user_to_delete.person_id) if user_to_delete.person_id else None
+
     try:
-        # Note: This is a simple delete. If User model has relationships that are
-        # non-nullable and don't have cascade delete, this operation might fail
-        # due to database integrity constraints.
-        # Example related data: Enrollments, ContactLogs (as student or as contacter).
-        # A more robust implementation would handle these explicitly based on policy
-        # (e.g., delete related records, nullify foreign keys if nullable, or prevent deletion).
+        # Deleting User should cascade to UserRole due to model definition.
+        # SchoolMembership also has cascade delete from person_id.
+        # If Person is deleted, User should be deleted by cascade from person_id FK.
+        if person_to_delete:
+            db.session.delete(person_to_delete) # This should cascade to User if User.person_id has ondelete='CASCADE'
+        else: # Should not happen if data is consistent, but handle User deletion if no person
+            db.session.delete(user_to_delete)
 
-        # For now, we rely on current DB schema's relationship handling (e.g. ondelete SET NULL or CASCADE if defined)
-        # or expect potential integrity errors if not handled.
-
-        db.session.delete(user_to_delete)
         db.session.commit()
-        flash(_('User "%(email)s" has been deleted successfully.', email=user_to_delete.email), 'success')
+        flash(_('User account for "%(username)s" and associated person data deleted.', username=user_to_delete.username), 'success')
     except Exception as e:
         db.session.rollback()
-        current_app.logger.error(f"Error deleting user {user_to_delete.email}: {e}")
-        flash(_('Error deleting user "%(email)s": %(error)s. Check for related data (enrollments, contact logs) that might prevent deletion.',
-                email=user_to_delete.email, error=str(e)), 'danger')
-
+        current_app.logger.error(f"Error deleting user {user_to_delete.username}: {e}", exc_info=True)
+        flash(_('Error deleting user "%(username)s": %(error)s.', username=user_to_delete.username, error=str(e)), 'danger')
     return redirect(url_for('admin.list_users'))
 
 @bp.route('/site_settings', methods=['GET', 'POST'])
@@ -298,86 +236,45 @@ def delete_user(user_id):
 @admin_required
 def site_settings():
     form = SiteSettingsForm()
-
-    # Populate choices for template selection fields
     available_templates = [('', _('--- None (Use Convention/Fallback) ---'))] + \
                           [(tpl.name, tpl.name) for tpl in MessageTemplate.query.order_by('name').all()]
-
     form_fields_to_populate_choices = [
-        'action_needed_whatsapp_default_template_name',
-        'student_dashboard_whatsapp_default_template_name',
-        'template_name_for_gap_gt_14',
-        'template_name_for_gap_gt_7',
-        'template_name_for_progress_lt_20_percent',
-        'template_name_for_status_not_started',
+        'action_needed_whatsapp_default_template_name', 'student_dashboard_whatsapp_default_template_name',
+        'template_name_for_gap_gt_14', 'template_name_for_gap_gt_7',
+        'template_name_for_progress_lt_20_percent', 'template_name_for_status_not_started',
         'template_name_for_status_inactive'
     ]
     for field_name in form_fields_to_populate_choices:
-        if hasattr(form, field_name):
-            getattr(form, field_name).choices = available_templates
-
+        if hasattr(form, field_name): getattr(form, field_name).choices = available_templates
     if form.validate_on_submit():
-        settings_to_update = {
-            'action_needed_whatsapp_default_template_name': form.action_needed_whatsapp_default_template_name.data,
-            'student_dashboard_whatsapp_default_template_name': form.student_dashboard_whatsapp_default_template_name.data,
-            'template_name_for_gap_gt_14': form.template_name_for_gap_gt_14.data,
-            'template_name_for_gap_gt_7': form.template_name_for_gap_gt_7.data,
-            'template_name_for_progress_lt_20_percent': form.template_name_for_progress_lt_20_percent.data,
-            'template_name_for_status_not_started': form.template_name_for_status_not_started.data,
-            'template_name_for_status_inactive': form.template_name_for_status_inactive.data
-        }
+        settings_to_update = {k: getattr(form, k).data for k in form_fields_to_populate_choices}
         try:
             for key, value in settings_to_update.items():
                 setting = SiteSetting.query.filter_by(key=key).first()
-                if not setting: # If setting doesn't exist, create it
-                    setting = SiteSetting(key=key)
-                    db.session.add(setting)
-                # Store empty string from form as None in DB if it means 'no selection'
-                # Or store as empty string if that's preferred. For SelectField, empty value is often default.
+                if not setting: setting = SiteSetting(key=key); db.session.add(setting)
                 setting.value = value if value else None
             db.session.commit()
             flash(_('Site settings updated successfully.'), 'success')
             return redirect(url_for('admin.site_settings'))
         except Exception as e:
-            db.session.rollback()
-            current_app.logger.error(f"Error updating site settings: {e}")
-            flash(_('Error updating site settings: %(error)s', error=str(e)), 'danger')
-
-    # Populate form with current settings for GET request
+            db.session.rollback(); current_app.logger.error(f"Error site settings: {e}"); flash(_('Error: %(e)s', e=str(e)), 'danger')
     elif request.method == 'GET':
-        # Iterate over form fields that correspond to SiteSetting keys by matching form field names
-        for field_name in form_fields_to_populate_choices: # Re-use the list from choices population
-            if not hasattr(form, field_name): # Should not happen if form is consistent
-                continue
+        for field_name in form_fields_to_populate_choices:
+            if hasattr(form, field_name):
+                setting = SiteSetting.query.filter_by(key=field_name).first()
+                form[field_name].data = setting.value if setting and setting.value else ''
+    return render_template('admin/site_settings.html', title=_('Site Settings'), form=form, current_app=current_app)
 
-            # The key in SiteSetting model is the same as the form field's name
-            setting = SiteSetting.query.filter_by(key=field_name).first()
-            if setting and setting.value:
-                form[field_name].data = setting.value # Corrected: field_name instead of key_name
-            else:
-                form[field_name].data = '' # Corrected: field_name instead of key_name. Default to the 'None' option (empty value)
-
-    return render_template('admin/site_settings.html',
-                           title=_('Site Settings'),
-                           form=form,
-                           current_app=current_app)
-
-@bp.route('/student/<int:student_id>/contact_logs')
+@bp.route('/student/<int:person_id>/contact_logs') # Changed student_id to person_id
 @login_required
 @admin_required
-def student_contact_logs(student_id):
-    student = User.query.get_or_404(student_id)
-    # Ensure the user is a student, or adjust logic if admins can have contact logs recorded against them
-    if 'Student' not in student.role:
-        flash(_('Contact logs are typically for students.'), 'warning')
-        # Or abort(404) if strictly students only
-
-    # Fetch contact logs, ordered by date descending
-    logs = ContactLog.query.filter_by(student_id=student.id).order_by(ContactLog.contact_date.desc()).all()
-
+def student_contact_logs(person_id):
+    person = Person.query.get_or_404(person_id)
+    logs = ContactLog.query.filter_by(student_person_id=person.id).order_by(ContactLog.contact_date.desc()).all()
+    student_name = f"{person.first_name} {person.last_name or ''}".strip()
     return render_template('admin/student_contact_logs.html',
-                           title=_('Contact Logs for %(student_name)s', student_name=student.first_name + " " + (student.last_name or "")),
-                           student=student,
+                           title=_('Contact Logs for %(student_name)s', student_name=student_name),
+                           student=person,
                            logs=logs,
                            current_app=current_app)
 
@@ -386,57 +283,40 @@ def student_contact_logs(student_id):
 @admin_required
 def edit_contact_log(log_id):
     log_entry = ContactLog.query.get_or_404(log_id)
-    student = User.query.get_or_404(log_entry.student_id) # To link back or display student info
-    form = EditContactLogForm(obj=log_entry) # Pre-populate form with log data
-
+    person = Person.query.get_or_404(log_entry.student_person_id)
+    form = EditContactLogForm(obj=log_entry)
     if form.validate_on_submit():
         log_entry.method = form.method.data.strip() if form.method.data else None
         log_entry.reason = form.reason.data.strip() if form.reason.data else None
         log_entry.notes = form.notes.data.strip() if form.notes.data else None
-        # contact_date and contacted_by_id are not changed here by design for now.
-
         try:
-            db.session.commit()
-            flash(_('Contact log entry updated successfully.'), 'success')
-            return redirect(url_for('admin.student_contact_logs', student_id=log_entry.student_id))
+            db.session.commit(); flash(_('Contact log updated.'), 'success')
+            return redirect(url_for('admin.student_contact_logs', person_id=log_entry.student_person_id)) # Use person_id
         except Exception as e:
-            db.session.rollback()
-            current_app.logger.error(f"Error updating contact log {log_entry.id}: {e}")
-            flash(_('Error updating contact log: %(error)s', error=str(e)), 'danger')
-
+            db.session.rollback(); current_app.logger.error(f"Err contact log {log_entry.id}: {e}"); flash(_('Err: %(e)s', e=str(e)), 'danger')
+    student_name = f"{person.first_name} {person.last_name or ''}".strip()
     return render_template('admin/edit_contact_log.html',
-                           title=_('Edit Contact Log for %(student_name)s', student_name=student.first_name),
-                           form=form,
-                           log_entry=log_entry,
-                           student=student,
-                           current_app=current_app)
+                           title=_('Edit Contact Log for %(student_name)s', student_name=student_name),
+                           form=form, log_entry=log_entry, student=person, current_app=current_app)
 
 @bp.route('/contact_log/<int:log_id>/delete', methods=['POST'])
 @login_required
 @admin_required
 def delete_contact_log(log_id):
     log_entry = ContactLog.query.get_or_404(log_id)
-    student_id = log_entry.student_id # Store before deleting for redirect
+    student_person_id = log_entry.student_person_id
     try:
-        db.session.delete(log_entry)
-        db.session.commit()
-        flash(_('Contact log entry has been deleted successfully.'), 'success')
+        db.session.delete(log_entry); db.session.commit(); flash(_('Contact log deleted.'), 'success')
     except Exception as e:
-        db.session.rollback()
-        current_app.logger.error(f"Error deleting contact log {log_entry.id}: {e}")
-        flash(_('Error deleting contact log: %(error)s', error=str(e)), 'danger')
-    return redirect(url_for('admin.student_contact_logs', student_id=student_id))
+        db.session.rollback(); current_app.logger.error(f"Err del contact log {log_entry.id}: {e}"); flash(_('Err: %(e)s', e=str(e)), 'danger')
+    return redirect(url_for('admin.student_contact_logs', person_id=student_person_id)) # Use person_id
 
-# Message Template Management
 @bp.route('/message_templates')
 @login_required
 @admin_required
 def list_message_templates():
     templates = MessageTemplate.query.order_by(MessageTemplate.name).all()
-    return render_template('admin/message_templates.html',
-                           title=_('Manage Message Templates'),
-                           templates=templates,
-                           current_app=current_app)
+    return render_template('admin/message_templates.html', title=_('Manage Message Templates'), templates=templates, current_app=current_app)
 
 @bp.route('/message_templates/add', methods=['GET', 'POST'])
 @login_required
@@ -444,68 +324,37 @@ def list_message_templates():
 def add_message_template():
     form = MessageTemplateForm()
     if form.validate_on_submit():
-        # Check for name uniqueness before attempting to add
         existing_template = MessageTemplate.query.filter_by(name=form.name.data.strip()).first()
-        if existing_template:
-            flash(_('A template with this name already exists. Please choose a different name.'), 'danger')
+        if existing_template: flash(_('Template name exists.'), 'danger')
         else:
-            new_template = MessageTemplate(
-                name=form.name.data.strip(),
-                template_text=form.template_text.data, # .strip() might be too aggressive for templates
-                description=form.description.data.strip() if form.description.data else None
-            )
+            new_template = MessageTemplate(name=form.name.data.strip(), template_text=form.template_text.data, description=form.description.data.strip() if form.description.data else None)
             try:
-                db.session.add(new_template)
-                db.session.commit()
-                flash(_('Message template "%(name)s" has been added successfully.', name=new_template.name), 'success')
+                db.session.add(new_template); db.session.commit(); flash(_('Template added.'), 'success')
                 return redirect(url_for('admin.list_message_templates'))
             except Exception as e:
-                db.session.rollback()
-                current_app.logger.error(f"Error adding message template {form.name.data}: {e}")
-                flash(_('Error adding message template: %(error)s', error=str(e)), 'danger')
-    return render_template('admin/message_template_form.html',
-                           title=_('Add New Message Template'),
-                           form=form,
-                           form_action_url=url_for('admin.add_message_template'),
-                           current_app=current_app)
+                db.session.rollback(); current_app.logger.error(f"Err add template {form.name.data}: {e}"); flash(_('Err: %(e)s', e=str(e)), 'danger')
+    return render_template('admin/message_template_form.html', title=_('Add Message Template'), form=form, form_action_url=url_for('admin.add_message_template'), current_app=current_app)
 
 @bp.route('/message_templates/<int:template_id>/edit', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def edit_message_template(template_id):
     template = MessageTemplate.query.get_or_404(template_id)
-    form = MessageTemplateForm(obj=template) # Pre-populate form
-
+    form = MessageTemplateForm(obj=template)
     if form.validate_on_submit():
-        # Check if name is being changed and if new name conflicts
         new_name = form.name.data.strip()
-        if new_name != template.name:
-            existing_template = MessageTemplate.query.filter(MessageTemplate.name == new_name, MessageTemplate.id != template.id).first()
-            if existing_template:
-                flash(_('Another template with this name already exists. Please choose a different name.'), 'danger')
-                return render_template('admin/message_template_form.html',
-                                   title=_('Edit Message Template'),
-                                   form=form,
-                                   form_action_url=url_for('admin.edit_message_template', template_id=template.id),
-                                   current_app=current_app)
-
-        template.name = new_name
-        template.template_text = form.template_text.data
-        template.description = form.description.data.strip() if form.description.data else None
-        try:
-            db.session.commit()
-            flash(_('Message template "%(name)s" has been updated successfully.', name=template.name), 'success')
-            return redirect(url_for('admin.list_message_templates'))
-        except Exception as e:
-            db.session.rollback()
-            current_app.logger.error(f"Error updating message template {template.name}: {e}")
-            flash(_('Error updating message template: %(error)s', error=str(e)), 'danger')
-
-    return render_template('admin/message_template_form.html',
-                           title=_('Edit Message Template'),
-                           form=form,
-                           form_action_url=url_for('admin.edit_message_template', template_id=template.id),
-                           current_app=current_app)
+        if new_name != template.name and MessageTemplate.query.filter(MessageTemplate.name == new_name, MessageTemplate.id != template.id).first():
+            flash(_('Another template name exists.'), 'danger')
+        else:
+            template.name = new_name
+            template.template_text = form.template_text.data
+            template.description = form.description.data.strip() if form.description.data else None
+            try:
+                db.session.commit(); flash(_('Template updated.'), 'success')
+                return redirect(url_for('admin.list_message_templates'))
+            except Exception as e:
+                db.session.rollback(); current_app.logger.error(f"Err update template {template.name}: {e}"); flash(_('Err: %(e)s', e=str(e)), 'danger')
+    return render_template('admin/message_template_form.html', title=_('Edit Message Template'), form=form, form_action_url=url_for('admin.edit_message_template', template_id=template.id), current_app=current_app)
 
 @bp.route('/message_templates/<int:template_id>/delete', methods=['POST'])
 @login_required
@@ -513,135 +362,62 @@ def edit_message_template(template_id):
 def delete_message_template(template_id):
     template = MessageTemplate.query.get_or_404(template_id)
     try:
-        db.session.delete(template)
-        db.session.commit()
-        flash(_('Message template "%(name)s" has been deleted successfully.', name=template.name), 'success')
+        db.session.delete(template); db.session.commit(); flash(_('Template deleted.'), 'success')
     except Exception as e:
-        db.session.rollback()
-        current_app.logger.error(f"Error deleting message template {template.name}: {e}")
-        flash(_('Error deleting message template: %(error)s', error=str(e)), 'danger')
+        db.session.rollback(); current_app.logger.error(f"Err del template {template.name}: {e}"); flash(_('Err: %(e)s', e=str(e)), 'danger')
     return redirect(url_for('admin.list_message_templates'))
 
 from ..backup_utils import perform_backup, perform_restore
-import tempfile # For temporary directories/files
-from flask import send_file, after_this_request # For sending files and cleanup
-
-# --- Backup and Restore UI Routes (Synchronous approach) ---
+import tempfile
+from flask import send_file, after_this_request
 
 @bp.route('/backup-restore', methods=['GET'])
 @login_required
 @admin_required
 def backup_restore_page():
-    """Displays the main backup and restore page for UI-driven actions."""
-    # This page will now primarily offer "Download Backup" and "Upload to Restore"
-    # Listing of server-side backups is removed from this UI page.
-    return render_template('admin/backup_restore.html',
-                           title=_('Backup & Restore'),
-                           current_app=current_app)
+    return render_template('admin/backup_restore.html', title=_('Backup & Restore'), current_app=current_app)
 
-@bp.route('/backup-restore/create', methods=['GET']) # Changed to GET for simple link/button click
+@bp.route('/backup-restore/create', methods=['GET'])
 @login_required
 @admin_required
 def create_backup_ui():
-    """Triggers a new backup creation and streams it for download."""
     db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI')
     upload_folder = current_app.config.get('UPLOAD_FOLDER')
-
     try:
-        with tempfile.TemporaryDirectory() as temp_dir_for_backup_creation:
-            current_app.logger.info(f"Admin UI: Creating backup in temp dir: {temp_dir_for_backup_creation}")
-
-            # The perform_backup function creates the final .tar.gz inside temp_dir_for_backup_creation
-            backup_archive_path = perform_backup(
-                db_uri_str=db_uri,
-                upload_folder_path=upload_folder,
-                output_dir_temp=temp_dir_for_backup_creation
-            )
-
+        with tempfile.TemporaryDirectory() as temp_dir:
+            backup_archive_path = perform_backup(db_uri, upload_folder, temp_dir)
             backup_filename = os.path.basename(backup_archive_path)
-            current_app.logger.info(f"Admin UI: Backup archive created: {backup_archive_path}")
-
-            # Ensure file is closed by perform_backup before sending.
-            # send_file needs the path.
-
             @after_this_request
             def remove_file(response):
-                try:
-                    # The temp_dir_for_backup_creation and its contents (including backup_archive_path)
-                    # will be cleaned up automatically when the 'with' block of TemporaryDirectory exits.
-                    # This happens *after* send_file has streamed the data if send_file is efficient.
-                    # If send_file needs the file to exist for longer (e.g. X-Sendfile), this auto-cleanup is fine.
-                    # For direct streaming from Flask, this should also be fine.
-                    current_app.logger.info(f"Admin UI: Temporary backup {backup_archive_path} will be cleaned up after request.")
-                except Exception as error:
-                    current_app.logger.error(f"Error removing temporary backup file {backup_archive_path}: {error}")
                 return response
-
-            return send_file(
-                backup_archive_path,
-                as_attachment=True,
-                download_name=backup_filename, # Suggests filename to browser
-                mimetype='application/gzip'
-            )
-
+            return send_file(backup_archive_path, as_attachment=True, download_name=backup_filename, mimetype='application/gzip')
     except Exception as e:
-        current_app.logger.error(f"Admin UI: Backup creation for download failed: {e}", exc_info=True)
-        flash(_('Backup creation failed: %(error)s', error=str(e)), 'danger')
+        current_app.logger.error(f"Backup creation failed: {e}", exc_info=True)
+        flash(_('Backup failed: %(e)s', e=str(e)), 'danger')
         return redirect(url_for('admin.backup_restore_page'))
 
 @bp.route('/backup-restore/restore', methods=['POST'])
 @login_required
 @admin_required
 def restore_backup_ui():
-    """Handles file upload and triggers restore from the uploaded backup."""
-    if 'backup_file' not in request.files:
-        flash(_('No backup file selected for upload.'), 'danger')
-        return redirect(url_for('admin.backup_restore_page'))
-
+    if 'backup_file' not in request.files: flash(_('No file selected.'), 'danger'); return redirect(url_for('admin.backup_restore_page'))
     file = request.files['backup_file']
-    if file.filename == '':
-        flash(_('No backup file selected for upload.'), 'danger')
-        return redirect(url_for('admin.backup_restore_page'))
-
-    if file: #and file.filename.endswith('.tar.gz'): # Add more validation if needed
-        original_filename = secure_filename(file.filename) # Sanitize
-        temp_dir = tempfile.mkdtemp() # Create a temporary directory
+    if file.filename == '': flash(_('No file selected.'), 'danger'); return redirect(url_for('admin.backup_restore_page'))
+    if file:
+        original_filename = secure_filename(file.filename)
+        temp_dir = tempfile.mkdtemp()
         temp_uploaded_backup_path = os.path.join(temp_dir, original_filename)
-
         try:
             file.save(temp_uploaded_backup_path)
-            current_app.logger.info(f"Admin UI: Uploaded backup file saved to {temp_uploaded_backup_path}")
-
             db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI')
             upload_folder_target = current_app.config.get('UPLOAD_FOLDER')
-
-            # Call the core restore logic
-            perform_restore(
-                backup_filepath_param=temp_uploaded_backup_path,
-                db_uri_str=db_uri,
-                upload_folder_path=upload_folder_target
-            )
-            flash(_('Restore from "%(filename)s" completed successfully.', filename=original_filename), 'success')
-            current_app.logger.info(f"Admin UI: Restore from {original_filename} successful.")
-
+            perform_restore(temp_uploaded_backup_path, db_uri, upload_folder_target)
+            flash(_('Restore from "%(filename)s" successful.', filename=original_filename), 'success')
         except Exception as e:
-            current_app.logger.error(f"Admin UI: Restore from uploaded file {original_filename} failed: {e}", exc_info=True)
-            flash(_('Restore from "%(filename)s" failed: %(error)s', filename=original_filename, error=str(e)), 'danger')
+            current_app.logger.error(f"Restore failed: {e}", exc_info=True)
+            flash(_('Restore from "%(filename)s" failed: %(e)s', filename=original_filename, e=str(e)), 'danger')
         finally:
-            # Clean up the temporary directory and its contents
-            try:
-                import shutil
-                shutil.rmtree(temp_dir)
-                current_app.logger.info(f"Admin UI: Cleaned up temporary directory {temp_dir}")
-            except Exception as e_clean:
-                current_app.logger.error(f"Admin UI: Error cleaning up temp directory {temp_dir}: {e_clean}")
-
+            try: import shutil; shutil.rmtree(temp_dir)
+            except Exception as e_clean: current_app.logger.error(f"Err cleaning temp dir {temp_dir}: {e_clean}")
         return redirect(url_for('admin.backup_restore_page'))
-    else:
-        flash(_('Invalid file type or no file uploaded.'), 'danger')
-        return redirect(url_for('admin.backup_restore_page'))
-
-# Routes for downloading/deleting specific server-side backups are removed
-# as the UI page no longer lists them.
-# @bp.route('/backup-restore/download/<path:filename>', methods=['GET']) ...
-# @bp.route('/backup-restore/delete/<string:filename>', methods=['POST']) ...
+    flash(_('Invalid file or no file.'), 'danger'); return redirect(url_for('admin.backup_restore_page'))
