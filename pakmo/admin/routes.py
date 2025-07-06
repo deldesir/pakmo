@@ -11,12 +11,12 @@ from ..models import (User, ContactLog, MessageTemplate, SiteSetting, Organizati
 from .. import db
 from . import bp
 from flask_babel import _
-from ..forms import (AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm,
-                     EditContactLogForm, MessageTemplateForm, SiteSettingsForm, AcademicPeriodForm,
-                     EducationLevelForm, SubjectForm, NewCourseForm, CourseEnrollmentForm,
-                     GradeScaleForm, EvaluationTypeForm, CourseEvaluationForm, GradeBookForm,
-                     CourseSectionForm, SelectAttendanceCriteriaForm, BulkAttendanceForm, StudentAttendanceEntryForm,
-                     StudentReportSelectionForm, CoursePerformanceSelectionForm)
+from .forms import (AddCourseForm, EditCourseForm, CourseProgressImportForm, EditUserForm,  # Updated import
+                    EditContactLogForm, MessageTemplateForm, SiteSettingsForm, AcademicPeriodForm,
+                    EducationLevelForm, SubjectForm, NewCourseForm, CourseEnrollmentForm,
+                    GradeScaleForm, EvaluationTypeForm, CourseEvaluationForm, GradeBookForm,
+                    CourseSectionForm, SelectAttendanceCriteriaForm, BulkAttendanceForm, StudentAttendanceEntryForm,
+                    StudentReportSelectionForm, CoursePerformanceSelectionForm)
 
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload
