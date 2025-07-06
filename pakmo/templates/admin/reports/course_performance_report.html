@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "bootstrap5/form.html" import render_form, render_field, render_form_row %}
+
+{% block title %}{{ title }} - {{ _('Admin') }}{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    {# Add Chart.js if not already in base.html, or if specific charts are used here #}
+    {# <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script> #}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>{{ title }}</h1>
+    <hr>
+
+    {% include '_flash_messages.html' %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            {{ _('Select Report Criteria') }}
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('admin.course_performance_report') }}" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="row">
+                    <div class="col-md-4">
+                        {{ render_field(form.course_id) }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ render_field(form.academic_period_id) }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ render_field(form.course_section_id) }}
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        {{ form.submit(class="btn btn-primary w-100") }}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if report_data and selected_course %}
+    <div class="card">
+        <div class="card-header">
+            <h4>
+                {{ _('Performance Report for: %(course_name)s', course_name=selected_course.name) }}
+            </h4>
+            <p class="mb-0">
+                <strong>{{ _('Academic Period:') }}</strong> {{ selected_academic_period.name if selected_academic_period else report_data.get('academic_period_name_effective', _('N/A')) }} |
+                <strong>{{ _('Section:') }}</strong> {{ selected_section.section_identifier if selected_section else _('All Sections') }}
+            </p>
+        </div>
+        <div class="card-body">
+            <h5>{{ _('Summary Statistics') }}</h5>
+            <ul>
+                <li><strong>{{ _('Total Enrollments:') }}</strong> {{ report_data.metrics.get('total_enrollments', 'N/A') }}</li>
+                <li><strong>{{ _('Average Final Grade:') }}</strong> {{ "%.2f" % report_data.metrics.get('average_final_grade') if report_data.metrics.get('average_final_grade') is not none else 'N/A' }}</li>
+                <li><strong>{{ _('Pass Rate:') }}</strong> {{ "%.2f%%" % report_data.metrics.get('pass_rate') if report_data.metrics.get('pass_rate') is not none else 'N/A' }}</li>
+                 <li><strong>{{ _('Failure Rate:') }}</strong> {{ "%.2f%%" % report_data.metrics.get('failure_rate') if report_data.metrics.get('failure_rate') is not none else 'N/A' }}</li>
+            </ul>
+
+            {% if report_data.metrics.get('grade_distribution') %}
+            <h5 class="mt-4">{{ _('Grade Distribution') }}</h5>
+            {# Placeholder for a chart or table for grade distribution #}
+            {# <canvas id="gradeDistributionChart" width="400" height="200"></canvas> #}
+            <table class="table table-sm table-bordered mt-2">
+                <thead class="table-light">
+                    <tr>
+                        <th>{{_('Grade/Label')}}</th>
+                        <th>{{_('Count')}}</th>
+                        <th>{{_('Percentage')}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for grade_item in report_data.metrics.grade_distribution %}
+                    <tr>
+                        <td>{{ grade_item.label }}</td>
+                        <td>{{ grade_item.count }}</td>
+                        <td>{{ "%.2f%%" % grade_item.percentage }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3">{{_('No grade distribution data available.')}}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {# TODO: Add more detailed views or tables if needed #}
+
+            <div class="mt-4 text-end">
+                {% if selected_course %}
+                <a href="{{ url_for('admin.export_course_performance_csv', course_id=selected_course.id, academic_period_id=selected_academic_period.id if selected_academic_period else 0, section_id=selected_section.id if selected_section else 0) }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-file-csv"></i> {{ _('Export as CSV') }}
+                </a>
+                <a href="{{ url_for('admin.export_course_performance_pdf', course_id=selected_course.id, academic_period_id=selected_academic_period.id if selected_academic_period else 0, section_id=selected_section.id if selected_section else 0) }}" class="btn btn-outline-danger">
+                    <i class="fas fa-file-pdf"></i> {{ _('Export as PDF') }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% elif request.method == 'POST' %}
+        <div class="alert alert-warning">{{ _('Please select a course to generate the report.') }}</div>
+    {% endif %}
+
+</div>
+
+{# {% if report_data and report_data.metrics.get('grade_distribution') %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const ctx = document.getElementById('gradeDistributionChart').getContext('2d');
+    const gradeData = {{ report_data.metrics.grade_distribution|tojson }};
+    new Chart(ctx, {
+        type: 'bar', // or 'pie'
+        data: {
+            labels: gradeData.map(item => item.label),
+            datasets: [{
+                label: '{{ _("Number of Students") }}',
+                data: gradeData.map(item => item.count),
+                backgroundColor: [ /* Add colors here or generate dynamically */ ],
+                borderColor: [ /* Add border colors */ ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1 // Ensure y-axis shows whole numbers for student counts
+                    }
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+});
+</script>
+{% endif %} #}
+{% endblock %}
