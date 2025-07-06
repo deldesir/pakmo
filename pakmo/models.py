@@ -364,6 +364,107 @@ class CourseEnrollment(db.Model):
     def __repr__(self):
         return f'<CourseEnrollment StudentPersonID: {self.student_person_id} CourseID: {self.course_id} Status: {self.status}>'
 
+    def calculate_current_grade(self, final_fallback=True):
+        """
+        Calculates the current weighted grade for this course enrollment.
+        Returns a percentage (0-100) or None if not calculable.
+        If final_fallback is True and enrollment status is 'completed' or 'failed' with a final_grade,
+        it might try to parse that if direct calculation isn't possible (complex, for future).
+        For now, focuses on weighted average of numeric scores.
+        """
+        total_weighted_score = 0.0
+        total_weights_considered = 0.0
+
+        # Iterate through student's grades for this enrollment
+        # Ensure that 'grades' backref is correctly defined from StudentGrade to CourseEnrollment
+        for student_grade in self.grades: # self.grades is from backref in StudentGrade model
+            evaluation = student_grade.course_evaluation
+
+            if evaluation and evaluation.weight_in_course is not None and evaluation.weight_in_course > 0:
+                actual_score = None
+                max_score_for_eval = evaluation.max_score
+
+                if student_grade.numeric_score is not None:
+                    actual_score = student_grade.numeric_score
+                elif student_grade.grade_scale_level and student_grade.grade_scale_level.numeric_value is not None:
+                    # This assumes grade_scale_level.numeric_value is a raw score or can be directly used.
+                    # If it's a GPA value (e.g. 4.0 for A), it's not directly comparable to max_score unless max_score is also on that GPA scale.
+                    # For V1, let's assume if numeric_value is used, max_score should align (e.g. max_score = 4.0 for a GPA scale)
+                    # Or, a convention that numeric_value from scale level IS the score if numeric_score field is null.
+                    # This part needs careful thought on how scales are defined and used.
+                    # Simplification for now: if numeric_value exists, and max_score is reasonable (e.g. not 100 if numeric_value is 4.0)
+                    # This is a placeholder for more robust scale conversion.
+                    # Let's prioritize numeric_score for now.
+                    pass # Deferring use of grade_scale_level.numeric_value for direct calculation for now to avoid complexity.
+
+                if actual_score is not None and max_score_for_eval is not None and max_score_for_eval > 0:
+                    normalized_score = (actual_score / max_score_for_eval)
+                    total_weighted_score += normalized_score * evaluation.weight_in_course
+                    total_weights_considered += evaluation.weight_in_course
+                # else:
+                    # print(f"Debug: Skipping grade for eval '{evaluation.name}' due to missing score/max_score. Score: {actual_score}, Max: {max_score_for_eval}")
+
+
+        if total_weights_considered > 0:
+            # If total_weights_considered is not 1.0 (or 100%), this result is a percentage of the achieved parts.
+            # To get a percentage score out of 100 for the whole course (assuming all weighted items contribute to 100% eventually):
+            # final_percentage_grade = (total_weighted_score / total_weights_considered) * 100 if total_weights_considered > 0 else 0
+            # However, if sum of all possible weights is > total_weights_considered (e.g. future assignments)
+            # then this is just current progress based on completed items.
+            # For now, let's return the sum of (score/max_score * weight), assuming weights sum to 1.
+            # This means total_weighted_score will be a value between 0 and 1 (if weights sum to 1).
+            # Multiply by 100 to get a percentage.
+            return round(total_weighted_score * 100, 2)
+
+        # Fallback for 'completed' or 'failed' status if final_grade is present (very basic)
+        if final_fallback and self.status in ['completed', 'failed'] and self.final_grade:
+            try:
+                # Attempt to parse self.final_grade if it's a number or percentage string
+                if isinstance(self.final_grade, (int, float)):
+                    return float(self.final_grade)
+                if isinstance(self.final_grade, str) and '%' in self.final_grade:
+                    return float(self.final_grade.replace('%','').strip())
+                # Add more parsing if other formats are expected for self.final_grade
+            except ValueError:
+                pass # Cannot parse final_grade into a number
+
+        return None # No grade calculable or no relevant final_grade
+
+    @property
+    def current_grade_details(self):
+        """
+        Provides the calculated grade and an indication of its nature.
+        Returns a dict: {'grade': value, 'type': 'calculated'/'final_entry'} or None
+        """
+        # Try calculation first
+        calculated_grade = self.calculate_current_grade(final_fallback=False) # Don't use fallback here
+        if calculated_grade is not None:
+            return {'grade': calculated_grade, 'type': 'calculated', 'display': f"{calculated_grade}%"}
+
+        # If no calculation, try the final_grade field directly if status is appropriate
+        if self.status in ['completed', 'failed'] and self.final_grade:
+            # Try to parse self.final_grade to see if it's numeric-like for consistency, or just return as is
+            try:
+                if isinstance(self.final_grade, (int, float)):
+                    return {'grade': float(self.final_grade), 'type': 'final_entry', 'display': str(self.final_grade)}
+                if isinstance(self.final_grade, str) and '%' in self.final_grade:
+                    return {'grade': float(self.final_grade.replace('%','').strip()), 'type': 'final_entry', 'display': self.final_grade}
+                # If it's just a string (like "Pass", "A"), return that as display
+                return {'grade': self.final_grade, 'type': 'final_entry_text', 'display': self.final_grade }
+            except ValueError: # If it's a non-numeric, non-percentage string like "Pass"
+                 return {'grade': self.final_grade, 'type': 'final_entry_text', 'display': self.final_grade }
+
+        return None
+
+    @property
+    def current_grade_display(self):
+        """Returns a display-friendly version of the current grade."""
+        details = self.current_grade_details
+        if details:
+            return details['display']
+        return "-" # Default display for no grade
+
+
 # =============================================================================
 # 6. GRADING SYSTEM
 # =============================================================================
@@ -400,6 +501,17 @@ class GradeScaleLevel(db.Model):
 
     def __repr__(self):
         return f'<GradeScaleLevel {self.label} (Scale: {self.grade_scale_id})>'
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'label': self.label,
+            'numeric_value': self.numeric_value,
+            'min_score_inclusive': self.min_score_inclusive,
+            'max_score_exclusive': self.max_score_exclusive,
+            'is_passing_grade': self.is_passing_grade
+            # Do not include grade_scale object to avoid circular references if not careful
+        }
 
 class EvaluationType(db.Model):
     __tablename__ = 'evaluation_types'

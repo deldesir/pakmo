@@ -58,14 +58,26 @@ def list_users():
     users_list = []
     for u in users_pagination.items:
         p = Person.query.get(u.person_id) if u.person_id else None
+        is_student = False
+        if p:
+            # Check if this person has an active student membership in any school
+            student_membership = SchoolMembership.query.filter_by(
+                person_id=p.id,
+                role='student',
+                status='active'
+            ).first()
+            if student_membership:
+                is_student = True
+
         users_list.append({
             'id': u.id,
             'username': u.username,
-            'person_id': u.person_id,
-            'first_name': p.first_name if p else 'N/A',
+            'person_id': p.id if p else None, # Ensure person_id is from p if p exists
+            'first_name': p.first_name if p else _('N/A'),
             'last_name': p.last_name if p else '',
-            'email': p.email if p and hasattr(p, 'email') else (u.username if '@' in u.username else 'N/A') # Assuming username might be email
-            # Add other fields as needed, considering new structure
+            'email': p.email if p and hasattr(p, 'email') else (u.username if '@' in u.username else _('N/A')),
+            'is_student': is_student # Add flag for template
+            # Add other fields as needed
         })
     return render_template('admin/users.html', # Corrected template path
                            title=_('Manage Users'),
@@ -305,10 +317,24 @@ def student_contact_logs(person_id):
     person = Person.query.get_or_404(person_id)
     logs = ContactLog.query.filter_by(student_person_id=person.id).order_by(ContactLog.contact_date.desc()).all()
     student_name = f"{person.first_name} {person.last_name or ''}".strip()
+
+    # Fetch student's course enrollments
+    # Using the backref 'course_enrollments' from Person model, assuming it's set up from CourseEnrollment.student_person
+    # If not, direct query: CourseEnrollment.query.filter_by(student_person_id=person.id)...
+    student_enrollments = person.course_enrollments \
+                            .join(NewCourse, CourseEnrollment.course_id == NewCourse.id) \
+                            .join(AcademicPeriod, NewCourse.academic_period_id == AcademicPeriod.id) \
+                            .options(
+                                db.joinedload(CourseEnrollment.course).joinedload(NewCourse.academic_period),
+                                db.joinedload(CourseEnrollment.course).joinedload(NewCourse.subject)
+                             )\
+                            .order_by(AcademicPeriod.start_date.desc(), NewCourse.name).all()
+
     return render_template('admin/student_contact_logs.html',
-                           title=_('Contact Logs for %(student_name)s', student_name=student_name),
+                           title=_('Contact Logs & Enrollments for %(student_name)s', student_name=student_name),
                            student=person,
                            logs=logs,
+                           enrollments=student_enrollments, # Pass enrollments to template
                            current_app=current_app)
 
 @bp.route('/contact_log/<int:log_id>/edit', methods=['GET', 'POST'])
@@ -1469,10 +1495,31 @@ def manage_grades_for_evaluation(course_id, eval_id):
     if evaluation.grade_scale_id:
         grade_scale = GradeScale.query.get(evaluation.grade_scale_id)
         if grade_scale:
-            grade_scale_levels_choices = [(0, _('-- Select Level --'))] + \
-                [(level.id, level.label) for level in grade_scale.grade_scale_levels.order_by(GradeScaleLevel.id).all()]
-    else: # Default empty choice if no scale
+            # Prepare choices with data attributes for JS
+            grade_scale_levels_choices = [(0, _('-- Select Level --'))]
+            for level in grade_scale.grade_scale_levels.order_by(GradeScaleLevel.numeric_value.desc(), GradeScaleLevel.min_score_inclusive.desc(), GradeScaleLevel.label).all():
+                choice_label = level.label
+                data_attrs = {}
+                if level.numeric_value is not None: data_attrs['data-numeric-value'] = str(level.numeric_value)
+                if level.min_score_inclusive is not None: data_attrs['data-min-score'] = str(level.min_score_inclusive)
+                if level.max_score_exclusive is not None: data_attrs['data-max-score'] = str(level.max_score_exclusive)
+                # WTForms choices don't directly support dicts for data attributes easily.
+                # A common workaround is to pass this data separately or embed it in the label/value if simple,
+                # or handle it purely client-side if the data is also available to JS via another route/JSON.
+                # For now, we'll pass the full level objects to the template for JS to use,
+                # and keep choices simple for WTForms.
+                grade_scale_levels_choices.append((level.id, choice_label))
+
+            # Pass the actual level objects to the template for JS
+            # This is simpler than trying to embed all data into option attributes via WTForms.
+            grade_scale_levels_for_js = grade_scale.grade_scale_levels.order_by(GradeScaleLevel.numeric_value.desc(), GradeScaleLevel.min_score_inclusive.desc(), GradeScaleLevel.label).all()
+        else: # Grade scale ID present but not found (data integrity issue)
+            grade_scale_levels_choices = [(0, _('-- Scale Error --'))]
+            grade_scale_levels_for_js = []
+
+    else: # Default empty choice if no scale for the evaluation
         grade_scale_levels_choices = [(0, _('-- No Scale Defined --'))]
+        grade_scale_levels_for_js = []
 
 
     for enrollment in enrollments:
@@ -1499,4 +1546,32 @@ def manage_grades_for_evaluation(course_id, eval_id):
     return render_template('admin/gradebook_form.html',
                            title=_('Gradebook for %(eval_name)s', eval_name=evaluation.name),
                            form=form, course=course, evaluation=evaluation, enrollments=enrollments,
+                           grade_scale_levels_json= [level.to_dict() for level in grade_scale_levels_for_js] if grade_scale_levels_for_js else [], # Pass for JS
+                           evaluation_scale_type=evaluation.grade_scale.scale_type if evaluation.grade_scale else None, # Pass scale type
+                           current_app=current_app)
+
+# --- Student Grades Overview (Phase 6) ---
+@bp.route('/student/<int:person_id>/grades-overview')
+@login_required
+@admin_required
+def student_grades_overview(person_id):
+    student = Person.query.get_or_404(person_id)
+
+    # Fetch student's course enrollments with necessary details for display
+    enrollments = student.course_enrollments \
+        .join(NewCourse, CourseEnrollment.course_id == NewCourse.id) \
+        .join(AcademicPeriod, NewCourse.academic_period_id == AcademicPeriod.id) \
+        .options(
+            db.joinedload(CourseEnrollment.course).joinedload(NewCourse.academic_period),
+            db.joinedload(CourseEnrollment.course).joinedload(NewCourse.subject)
+        ) \
+        .order_by(AcademicPeriod.start_date.desc(), NewCourse.name).all()
+
+    student_name = f"{student.first_name} {student.last_name or ''}".strip()
+    title = _('Grades Overview for %(student_name)s', student_name=student_name)
+
+    return render_template('admin/student_grades_overview.html',
+                           title=title,
+                           student=student,
+                           enrollments=enrollments,
                            current_app=current_app)

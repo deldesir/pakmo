@@ -6,11 +6,64 @@
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1>{{ title }}</h1>
-        <a href="{{ url_for('admin.list_users') }}" class="btn btn-outline-secondary">
-            <i class="fas fa-arrow-left me-1"></i> {{_('Back to User List')}}
-        </a>
+        <div>
+            <a href="{{ url_for('admin.student_grades_overview', person_id=student.id) }}" class="btn btn-sm btn-info mr-2">{{ _('View Full Grades Overview') }}</a>
+            <a href="{{ url_for('admin.list_users') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> {{_('Back to User List')}}
+            </a>
+        </div>
     </div>
     <hr class="mt-0">
+
+    {# Course Enrollments Section #}
+    <div class="card mb-4">
+        <div class="card-header">
+            {{ _('Course Enrollments & Grades') }}
+        </div>
+        <div class="card-body">
+            {% if enrollments %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>{{ _('Course') }}</th>
+                            <th>{{ _('Academic Period') }}</th>
+                            <th>{{ _('Enrollment Status') }}</th>
+                            <th>{{ _('Current/Final Grade') }}</th>
+                            <th>{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for enrollment in enrollments %}
+                        <tr>
+                            <td>
+                                {% if enrollment.course %}
+                                    <a href="{{ url_for('admin.edit_new_course', course_id=enrollment.course.id) }}">{{ enrollment.course.name }}</a>
+                                {% else %}
+                                    {{ _('N/A') }}
+                                {% endif %}
+                            </td>
+                            <td>{{ enrollment.course.academic_period.name if enrollment.course and enrollment.course.academic_period else _('N/A') }}</td>
+                            <td><span class="badge bg-info text-dark">{{ enrollment.status|title }}</span></td> {# Use bg-info for visibility #}
+                            <td>
+                                <span class="badge bg-primary">{{ enrollment.current_grade_display }}</span> {# Use bg-primary #}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin.edit_course_enrollment', enrollment_id=enrollment.id) }}" class="btn btn-xs btn-outline-secondary" title="{{ _('Edit Enrollment') }}"><i class="fas fa-edit"></i></a>
+                                {# Future: Link to detailed grade report for this enrollment #}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                {{ _('No course enrollments found for this student.') }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}

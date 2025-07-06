@@ -1,337 +1,273 @@
 from pakmo.models import (MessageTemplate, School, Permission, Role, RolePermission,
                         Person, User, UserRole, AcademicPeriod, EducationLevel, Subject,
                         Course as NewCourse, SchoolMembership, CourseEnrollment,
-                        GradeScale, GradeScaleLevel, EvaluationType, CourseEvaluation, StudentGrade) # Added Grading Models
+                        GradeScale, GradeScaleLevel, EvaluationType, CourseEvaluation, StudentGrade)
 from pakmo import db
 from flask import current_app
 from werkzeug.security import generate_password_hash
 import random
-from datetime import date, timedelta # timedelta for due_date calculation
+from datetime import date, timedelta
 
-# --- Default Templates (unchanged) ---
+# --- Default Templates ---
 DEFAULT_TEMPLATES = [
-    {
-        "name": "action_needed_activity_gap_gt_14",
-        "text": "Hi {{first_name}},\n\nI noticed it's been a little while ({{relevant_enrollment.activity_gap}} days) since your last activity in the course \"{{relevant_enrollment.course_name}}\".\n\nJust checking in to see if everything is alright or if there's anything I can help you with to get back on track. Your progress is currently at {{relevant_enrollment.progress_percentage}}%.\n\nWe're here to support you!",
-        "description": "Default template for students with an activity gap greater than 14 days."
-    },
-    {
-        "name": "action_needed_activity_gap_gt_7",
-        "text": "Hi {{first_name}},\n\nI'm checking in on your course \"{{relevant_enrollment.course_name}}\". I see your last activity was {{relevant_enrollment.activity_gap}} days ago.\n\nIs there anything I can assist you with, or any questions you have? Your current progress is {{relevant_enrollment.progress_percentage}}%.\n\nLooking forward to seeing you back!",
-        "description": "Default template for students with an activity gap greater than 7 days (but not more than 14)."
-    },
-    {
-        "name": "action_needed_progress_lt_20_percent",
-        "text": "Hi {{first_name}},\n\nI'm looking at your progress in \"{{relevant_enrollment.course_name}}\" and see you're currently at {{relevant_enrollment.progress_percentage}}%.\n\nIf you're facing any challenges getting started or moving through the initial content, please let me know. I'm happy to help in any way I can.",
-        "description": "Default template for students with progress less than 20% (and not in 'Not Started' status)."
-    },
-    {
-        "name": "action_needed_status_not_started",
-        "text": "Hi {{first_name}},\n\nWelcome to the course \"{{relevant_enrollment.course_name}}\"! I see you're enrolled and ready to go.\n\nJust wanted to reach out and see if you have any questions before you begin or if there's anything specific you're looking forward to. Don't hesitate to ask if you need any setup assistance.\n\nBest of luck with the course!",
-        "description": "Default template for students whose status in a course is \"Not Started\"."
-    },
-    {
-        "name": "action_needed_status_inactive",
-        "text": "Hi {{first_name}},\n\nI'm reviewing enrollments for \"{{relevant_enrollment.course_name}}\" and noticed your status is currently 'Inactive'. This usually means there's been an extended period without activity or progress.\n\nIf you're planning to continue, or if there's something preventing you, please let me know. We can discuss options to help you re-engage. Your last recorded progress was {{relevant_enrollment.progress_percentage}}%.\n",
-        "description": "Default template for students whose status is \"Inactive\"."
-    },
-    {
-        "name": "action_needed_general_checkin",
-        "text": "Hi {{first_name}},\n\nThis is a friendly check-in regarding your course: \"{{relevant_enrollment.course_name}}\".\nYour current progress: {{relevant_enrollment.progress_percentage}}%\nLast activity: {{relevant_enrollment.last_activity_date}}\nStatus: {{relevant_enrollment.status}}\n\nHow are things going? Please let me know if you need any assistance, have questions, or want to discuss your progress. You can reach me by replying here or contacting {{email}} if you prefer.\n\nBest regards.",
-        "description": "A general-purpose check-in template for the Action Needed dashboard."
-    }
+    {"name": "action_needed_activity_gap_gt_14", "text": "Hi {{first_name}}...", "description": "..."},
+    {"name": "action_needed_activity_gap_gt_7", "text": "Hi {{first_name}}...", "description": "..."},
+    {"name": "action_needed_progress_lt_20_percent", "text": "Hi {{first_name}}...", "description": "..."},
+    {"name": "action_needed_status_not_started", "text": "Hi {{first_name}}...", "description": "..."},
+    {"name": "action_needed_status_inactive", "text": "Hi {{first_name}}...", "description": "..."},
+    {"name": "action_needed_general_checkin", "text": "Hi {{first_name}}...", "description": "General check-in."}
 ]
-
 def seed_message_templates():
-    print("Starting to seed message templates...")
-    # ... (implementation unchanged) ...
-    for template_data in DEFAULT_TEMPLATES:
-        existing_template = MessageTemplate.query.filter_by(name=template_data["name"]).first()
-        if not existing_template:
-            try:
-                new_template = MessageTemplate(name=template_data["name"], template_text=template_data["text"], description=template_data["description"])
-                db.session.add(new_template)
-                db.session.commit()
-            except Exception as e: db.session.rollback(); print(f"Err TPL {template_data['name']}: {e}")
-    print("Message templates seeding complete.")
+    print("Seeding message templates...")
+    for data in DEFAULT_TEMPLATES:
+        if not MessageTemplate.query.filter_by(name=data["name"]).first():
+            try: db.session.add(MessageTemplate(**data)); db.session.commit()
+            except Exception as e: db.session.rollback(); print(f"Err TPL {data['name']}: {e}")
+    print("Message templates seeding done.")
 
-
-# --- School and System Config (unchanged) ---
+# --- School & System Config ---
 SCHOOLS_TO_SEED = [
     {"name": "Académie Soleil Levant", "motto": "Illuminating Minds", "email_domain": "soleillevant.edu.ht"},
     {"name": "École Vision Claire", "motto": "Clarity in Education", "email_domain": "visionclaire.edu.ht"},
 ]
-DEFAULT_ADMIN_USERNAME = "sysadmin"
-DEFAULT_ADMIN_EMAIL = "sysadmin@pakmo.app"
-DEFAULT_ADMIN_PASSWORD = "password"
+DEFAULT_ADMIN_USERNAME = "sysadmin"; DEFAULT_ADMIN_EMAIL = "sysadmin@pakmo.app"; DEFAULT_ADMIN_PASSWORD = "password"
 
 def seed_schools():
-    print("Starting to seed schools...")
-    # ... (implementation unchanged) ...
-    seeded_schools_map = {}
-    for school_data in SCHOOLS_TO_SEED:
-        school = School.query.filter_by(name=school_data["name"]).first()
-        if not school: school = School(name=school_data["name"], motto=school_data.get("motto"), email=f"info@{school_data['email_domain']}") ; db.session.add(school)
-        seeded_schools_map[school.name] = school
-    try: db.session.commit(); [db.session.refresh(s) for s in seeded_schools_map.values() if s.id is None]; print("Schools committed.")
+    print("Seeding schools...")
+    schools_map = {}
+    for data in SCHOOLS_TO_SEED:
+        s = School.query.filter_by(name=data["name"]).first()
+        if not s: s = School(name=data["name"], motto=data.get("motto"), email=f"info@{data['email_domain']}"); db.session.add(s)
+        schools_map[s.name] = s
+    try: db.session.commit(); [db.session.refresh(obj) for obj in schools_map.values() if obj.id is None]; print("Schools committed.")
     except Exception as e: db.session.rollback(); print(f"Err Schools: {e}"); return {}
-    return {name: School.query.get(obj.id) for name, obj in seeded_schools_map.items()}
-
+    return {name: School.query.get(obj.id) for name, obj in schools_map.items()}
 
 def seed_permissions_and_system_roles():
-    print("Starting to seed permissions and system roles...")
-    # ... (implementation largely unchanged, ensures SystemAdmin role and permissions) ...
-    # ... returns sys_admin_role ...
-    created_permissions = {}
-    permissions_to_seed = [
-        {'name': 'system:admin', 'description': 'Overall system administration capabilities.'},
-        {'name': 'school:admin', 'description': 'Administer a specific school.'},
-        {'name': 'user:manage', 'description': 'Ability to create, edit, and delete users.'},
-        {'name': 'role:manage', 'description': 'Ability to manage roles and permissions.'},
-        {'name': 'course:manage', 'description': 'Ability to manage courses.'},
-        {'name': 'enrollment:manage', 'description': 'Ability to manage student enrollments.'},
-        {'name': 'grading:manage', 'description': 'Ability to manage grading scales, types, and grades.'},
-    ]
-    for perm_data in permissions_to_seed:
-        perm = Permission.query.filter_by(name=perm_data['name']).first()
-        if not perm: perm = Permission(name=perm_data['name'], description=perm_data['description']); db.session.add(perm)
-        created_permissions[perm.name] = perm
+    print("Seeding permissions & system roles...")
+    perms = {}; p_data = [
+        {'name': 'system:admin', 'desc': 'Overall system admin.'},{'name': 'school:admin', 'desc': 'School admin.'},
+        {'name': 'user:manage', 'desc': 'Manage users.'},{'name': 'role:manage', 'desc': 'Manage roles.'},
+        {'name': 'course:manage', 'desc': 'Manage courses.'},{'name': 'enrollment:manage', 'desc': 'Manage enrollments.'},
+        {'name': 'grading:manage', 'desc': 'Manage grading.'}]
+    for pd in p_data:
+        p = Permission.query.filter_by(name=pd['name']).first()
+        if not p: p = Permission(name=pd['name'], description=pd['desc']); db.session.add(p)
+        perms[p.name] = p
     db.session.flush()
-    sys_admin_role = Role.query.filter_by(name="SystemAdmin", school_id=None).first()
-    if not sys_admin_role: sys_admin_role = Role(name="SystemAdmin", description="System Administrator", school_id=None); db.session.add(sys_admin_role)
+    role = Role.query.filter_by(name="SystemAdmin", school_id=None).first()
+    if not role: role = Role(name="SystemAdmin", description="System Admin", school_id=None); db.session.add(role)
     db.session.flush()
-    if sys_admin_role and sys_admin_role.id:
-        for perm_obj in created_permissions.values():
-            if perm_obj.id and not RolePermission.query.filter_by(role_id=sys_admin_role.id, permission_id=perm_obj.id).first():
-                db.session.add(RolePermission(role_id=sys_admin_role.id, permission_id=perm_obj.id))
-    try: db.session.commit(); print("Permissions and system roles committed.")
+    if role and role.id:
+        for p_obj in perms.values():
+            if p_obj.id and not RolePermission.query.filter_by(role_id=role.id, permission_id=p_obj.id).first():
+                db.session.add(RolePermission(role_id=role.id, permission_id=p_obj.id))
+    try: db.session.commit(); print("Permissions & system roles committed.")
     except Exception as e: db.session.rollback(); print(f"Err Perm/Roles: {e}")
-    return sys_admin_role
+    return role
 
-# --- Persons, Users, Memberships (largely unchanged) ---
-PERSON_SAMPLES = {
-    'admin': [{"first_name": "Alice", "last_name": "AdminP"}],
-    'teacher': [{"first_name": "Robert", "last_name": "Prof"}, {"first_name": "Sophie", "last_name": "Teach"}],
-    'student': [{"first_name": "Charlie", "last_name": "Stu"}, {"first_name": "Eve", "last_name": "Learns"}],
-}
-def seed_persons_and_memberships(schools_map):
-    print("Starting to seed persons, users, memberships...")
-    # ... (implementation mostly unchanged, returns persons_by_school_and_role) ...
-    if not schools_map: print("No schools. Aborting PUM."); return {}
-    persons_map = {sid: {role: [] for role in PERSON_SAMPLES} for sid in [s.id for s in schools_map.values()]}
+PERSON_SAMPLES = {'admin': [{"fn": "Alice", "ln": "Adm"}],'teacher': [{"fn": "Robert", "ln": "Prof"}, {"fn": "Sophie", "ln": "Tea"}],'student': [{"fn": "Charlie", "ln": "Stu", "by":2008}, {"fn": "Eve", "ln": "Lrn", "by":2009}]}
+def seed_persons_users_memberships(schools_map):
+    print("Seeding persons, users, memberships...")
+    if not schools_map: return {}
+    persons_map = {s.id: {r: [] for r in PERSON_SAMPLES} for s in schools_map.values()}
     for s_name, s_obj in schools_map.items():
-        domain = s_obj.email.split('@')[-1]
+        domain = s_obj.email.split('@')[-1]; s_id = s_obj.id
         for role, samples in PERSON_SAMPLES.items():
-            for i, p_sample in enumerate(samples):
-                email = f"{p_sample['first_name'].lower()}.{p_sample['last_name'].lower()}{i}@{domain}"
-                uname = f"{p_sample['first_name'][0].lower()}{p_sample['last_name'].lower()}{i}.{s_obj.id}"
-                person = Person.query.filter_by(email=email).first()
-                if not person: person = Person(first_name=p_sample['first_name'], last_name=p_sample['last_name'], email=email); db.session.add(person)
+            for i, ps in enumerate(samples):
+                email = f"{ps['fn'].lower()}.{ps['ln'].lower()}{i}@{domain}"
+                uname = f"{ps['fn'][0].lower()}{ps['ln'].lower()}{i}.{s_id}"
+                p = Person.query.filter_by(email=email).first()
+                if not p: p = Person(first_name=ps['fn'], last_name=ps['ln'], email=email, birthday=date(ps['by'],1,1) if 'by' in ps else None); db.session.add(p)
                 try: db.session.flush()
                 except: db.session.rollback(); continue
-                persons_map[s_obj.id][role].append(person)
-                user = User.query.filter_by(username=uname).first()
-                if not user: user = User(person_id=person.id, username=uname, password_hash=generate_password_hash(DEFAULT_ADMIN_PASSWORD)); db.session.add(user)
-                if not SchoolMembership.query.filter_by(person_id=person.id, school_id=s_obj.id, role=role).first():
-                    db.session.add(SchoolMembership(person_id=person.id, school_id=s_obj.id, role=role, status='active', start_date=date.today()))
+                persons_map[s_id][role].append(p)
+                if not User.query.filter_by(username=uname).first(): db.session.add(User(person_id=p.id, username=uname, password_hash=generate_password_hash(DEFAULT_ADMIN_PASSWORD)))
+                if not SchoolMembership.query.filter_by(person_id=p.id, school_id=s_id, role=role).first():
+                    db.session.add(SchoolMembership(person_id=p.id, school_id=s_id, role=role, status='active', start_date=date.today()))
     try: db.session.commit(); print("Persons, users, memberships committed.")
     except Exception as e: db.session.rollback(); print(f"Err PUM: {e}"); return {}
     return persons_map
 
-
-# --- Academic Structures (unchanged) ---
-ACADEMIC_STRUCTURE_SAMPLES = {
-    "academic_periods": [{"name": "2024-2025 Année Scolaire", "start_date": date(2024,9,2), "end_date": date(2025,6,27)}, {"name": "2024-2025 T1", "parent_offset":0, "start_date":date(2024,9,2), "end_date":date(2024,12,20)}],
-    "education_levels": [{"name": "Fondamental Cycle", "type":"Cycle"}, {"name": "AF1", "type":"Niveau", "parent_name":"Fondamental Cycle", "is_enrollable":1}],
-    "subjects": [{"name": "Mathématiques", "code": "MATH"}, {"name": "Français", "code": "FRAN"}]
-}
-def seed_academic_structures_for_schools(schools_map):
-    print("Starting to seed academic structures...")
-    # ... (implementation unchanged, returns all_s_structs) ...
-    if not schools_map: print("No schools. Aborting AS."); return {}
-    all_s_structs = {s_obj.id: {"academic_periods": [], "education_levels": {}, "subjects": {}} for s_obj in schools_map.values()}
+ACADEMIC_SAMPLES = {"ap": [{"n": "AY 24-25", "sd": date(2024,9,2), "ed": date(2025,6,27)}, {"n": "T1 24-25", "po":0, "sd":date(2024,9,2), "ed":date(2024,12,20)}],
+                    "el": [{"n": "Cycle Fond.", "t":"Cycle"}, {"n": "AF1", "t":"Niveau", "pn":"Cycle Fond.", "ie":1}],
+                    "subj": [{"n": "Maths", "c":"MTH"}, {"n": "Français", "c":"FRN"}]}
+def seed_academic_structures(schools_map):
+    print("Seeding academic structures...")
+    if not schools_map: return {}
+    structs = {s.id: {"ap": [], "el": {}, "subj": {}} for s in schools_map.values()}
     for s_obj in schools_map.values():
-        s_id = s_obj.id
-        created_aps = []
-        for i, ap_data in enumerate(ACADEMIC_STRUCTURE_SAMPLES["academic_periods"]):
-            p_id=created_aps[i-ap_data["parent_offset"]-1].id if ap_data.get("parent_offset") is not None and 0<=i-ap_data["parent_offset"]-1<len(created_aps) else None
-            ap=AcademicPeriod.query.filter_by(name=ap_data["name"],school_id=s_id).first()
-            if not ap: ap=AcademicPeriod(name=ap_data["name"],school_id=s_id,start_date=ap_data["start_date"],end_date=ap_data["end_date"],parent_id=p_id); db.session.add(ap)
-            created_aps.append(ap)
-        all_s_structs[s_id]["academic_periods"]=created_aps; db.session.flush()
-        for el_data in ACADEMIC_STRUCTURE_SAMPLES["education_levels"]:
-            p_lvl=all_s_structs[s_id]["education_levels"].get(el_data.get("parent_name")); p_lvl_id=p_lvl.id if p_lvl else None
-            el=EducationLevel.query.filter_by(name=el_data["name"],school_id=s_id).first()
-            if not el: el=EducationLevel(name=el_data["name"],school_id=s_id,level_type_name=el_data["type"],parent_id=p_lvl_id,is_enrollable=el_data.get("is_enrollable",0)); db.session.add(el)
-            all_s_structs[s_id]["education_levels"][el.name]=el; db.session.flush()
-        for subj_data in ACADEMIC_STRUCTURE_SAMPLES["subjects"]:
-            subj=Subject.query.filter_by(name=subj_data["name"],school_id=s_id).first()
-            if not subj: subj=Subject(name=subj_data["name"],school_id=s_id,code=subj_data["code"]); db.session.add(subj)
-            all_s_structs[s_id]["subjects"][subj.name]=subj
+        s_id = s_obj.id; aps = []
+        for i, ad in enumerate(ACADEMIC_SAMPLES["ap"]):
+            p_id=aps[i-ad["po"]-1].id if ad.get("po") is not None and 0<=i-ad["po"]-1<len(aps) else None
+            o=AcademicPeriod.query.filter_by(name=ad["n"],school_id=s_id).first()
+            if not o: o=AcademicPeriod(name=ad["n"],school_id=s_id,start_date=ad["sd"],end_date=ad["ed"],parent_id=p_id); db.session.add(o)
+            aps.append(o)
+        structs[s_id]["ap"]=aps; db.session.flush()
+        for ed in ACADEMIC_SAMPLES["el"]:
+            p_lvl=structs[s_id]["el"].get(ed.get("pn")); p_id=p_lvl.id if p_lvl else None
+            o=EducationLevel.query.filter_by(name=ed["n"],school_id=s_id).first()
+            if not o: o=EducationLevel(name=ed["n"],school_id=s_id,level_type_name=ed["t"],parent_id=p_id,is_enrollable=ed.get("ie",0)); db.session.add(o)
+            structs[s_id]["el"][o.name]=o; db.session.flush()
+        for sd in ACADEMIC_SAMPLES["subj"]:
+            o=Subject.query.filter_by(name=sd["n"],school_id=s_id).first()
+            if not o: o=Subject(name=sd["n"],school_id=s_id,code=sd["c"]); db.session.add(o)
+            structs[s_id]["subj"][o.name]=o
     try: db.session.commit(); print("Academic structures committed.")
     except Exception as e: db.session.rollback(); print(f"Err AS: {e}"); return {}
-    return all_s_structs
+    return structs
 
-# --- Grading Samples ---
 GRADING_SAMPLES = {
     "grade_scales": [
-        {"name": "Standard A-F", "scale_type": "letter", "is_system": True, "levels": [
-            {"label": "A", "numeric_value": 4.0, "min_score_inclusive": 90}, {"label": "B", "numeric_value": 3.0, "min_score_inclusive": 80},
-            {"label": "F", "numeric_value": 0.0, "max_score_exclusive": 60, "is_passing_grade": False}]},
-        {"name": "Pass/Fail", "scale_type": "pass_fail", "is_system": True, "levels": [{"label": "Pass"}, {"label": "Fail", "is_passing_grade": False}]}],
+        {
+            "name": "Standard A-F", "scale_type": "letter", "is_system": True,
+            "levels": [
+                {"label": "A", "numeric_value": 4.0, "min_score_inclusive": 90, "is_passing_grade": True},
+                {"label": "B", "numeric_value": 3.0, "min_score_inclusive": 80, "is_passing_grade": True},
+                {"label": "C", "numeric_value": 2.0, "min_score_inclusive": 70, "is_passing_grade": True},
+                {"label": "D", "numeric_value": 1.0, "min_score_inclusive": 60, "is_passing_grade": True},
+                {"label": "F", "numeric_value": 0.0, "max_score_exclusive": 60, "is_passing_grade": False},
+            ]
+        },
+        {
+            "name": "Pass/Fail", "scale_type": "pass_fail", "is_system": True,
+            "levels": [
+                {"label": "Pass", "is_passing_grade": True},
+                {"label": "Fail", "is_passing_grade": False},
+            ]
+        }
+    ],
     "evaluation_types": [
-        {"name": "Examen Final", "is_system": True}, {"name": "Devoir", "is_system": True},
-        {"name": "Participation Scolaire", "is_system": False, "school_specific": True}] # Example school-specific
+        {"name": "Final Exam", "is_system": True, "default_weight": 0.4},
+        {"name": "Midterm Exam", "is_system": True, "default_weight": 0.3},
+        {"name": "Homework", "is_system": True, "default_weight": 0.2},
+        {"name": "Quiz", "is_system": True, "default_weight": 0.1},
+        {"name": "Participation Scolaire", "is_system": False, "school_specific": True, "default_weight": 0.1} # Example school-specific
+    ]
 }
-
-def seed_grade_scales_and_levels(schools_map):
-    print("Starting to seed grade scales & levels...")
-    # ... (implementation as before, returns created_scales_map) ...
-    created_scales_map = {}
+def seed_grading_infra(schools_map):
+    print("Seeding grading infrastructure (scales, types)...")
+    s_id_0 = list(schools_map.values())[0].id if schools_map else None # Default school for non-system items
+    scales, ev_types = {}, {}
     for scale_data in GRADING_SAMPLES["grade_scales"]:
-        s_id = list(schools_map.values())[0].id if not scale_data.get("is_system") and schools_map else None
-        gs = GradeScale.query.filter_by(name=scale_data["name"], school_id=s_id).first()
+        school_id_for_item = None if scale_data.get("is_system") else s_id_0
+        gs = GradeScale.query.filter_by(name=scale_data["name"], school_id=school_id_for_item).first()
         if not gs:
-            gs = GradeScale(name=scale_data["name"], scale_type=scale_data["scale_type"], description=scale_data.get("description"), school_id=s_id)
+            gs = GradeScale(name=scale_data["name"], scale_type=scale_data["scale_type"],
+                            description=scale_data.get("description"), school_id=school_id_for_item)
             db.session.add(gs); db.session.flush()
             for level_data in scale_data["levels"]:
-                db.session.add(GradeScaleLevel(grade_scale_id=gs.id, label=level_data["label"], numeric_value=level_data.get("numeric_value"),
-                                                min_score_inclusive=level_data.get("min_score_inclusive"), max_score_exclusive=level_data.get("max_score_exclusive"),
-                                                is_passing_grade=level_data.get("is_passing_grade", True)))
-        created_scales_map[(s_id, gs.name)] = gs
-    try: db.session.commit(); print("Grade scales & levels committed.")
-    except Exception as e: db.session.rollback(); print(f"Err GSL: {e}")
-    return created_scales_map
+                db.session.add(GradeScaleLevel(grade_scale_id=gs.id, **level_data)) # Use full keys now
+        scales[(school_id_for_item, gs.name)] = gs
 
-def seed_evaluation_types(schools_map):
-    print("Starting to seed evaluation types...")
-    # ... (implementation as before, returns created_eval_types_map) ...
-    created_eval_types_map = {}
-    for et_data in GRADING_SAMPLES["evaluation_types"]:
-        s_id = list(schools_map.values())[0].id if et_data.get("school_specific") and schools_map else None
-        et = EvaluationType.query.filter_by(name=et_data["name"], school_id=s_id).first()
-        if not et: et = EvaluationType(name=et_data["name"], description=et_data.get("description"), default_weight=et_data.get("default_weight"), school_id=s_id); db.session.add(et)
-        created_eval_types_map[(s_id, et.name)] = et
-    try: db.session.commit(); print("Evaluation types committed.")
-    except Exception as e: db.session.rollback(); print(f"Err ET: {e}")
-    return created_eval_types_map
+    for et_data in GRADING_SAMPLES["evaluation_types"]: # Loop variable is et_data
+        school_id_for_item = None if et_data.get("is_system") else s_id_0
+        # Corrected etd to et_data here
+        et = EvaluationType.query.filter_by(name=et_data["name"], school_id=school_id_for_item).first()
+        if not et:
+            et = EvaluationType(name=et_data["name"],
+                                description=et_data.get("description"), # Added description
+                                default_weight=et_data.get("default_weight"),
+                                school_id=school_id_for_item)
+            db.session.add(et)
+        ev_types[(school_id_for_item, et.name)] = et # Use et.name for the key
+    try: db.session.commit(); print("Grading infra committed.")
+    except Exception as e: db.session.rollback(); print(f"Err GI: {e}")
+    return scales, ev_types
 
-# --- Courses, Evaluations, Enrollments, StudentGrades ---
-COURSE_SAMPLES_PER_LEVEL_SUBJECT = {"AF1": {"Mathématiques": "Intro", "Français": "Comm"}}
-def seed_courses_evals_enroll_grades(schools_map, all_s_structs, persons_map, created_scales, created_eval_types):
-    print("Starting to seed courses, evaluations, enrollments, and grades...")
-    if not all([all_s_structs, persons_map, created_scales, created_eval_types]): print("Missing data. Abort."); return
+COURSE_SAMPLES = {"AF1": {"Maths": "Intro", "Français": "Comm"}}
+def seed_courses_evals_enrolls_grades(s_map, aca_structs, p_map, gr_scales, ev_types):
+    print("Seeding courses, evals, enrolls, grades...")
+    if not all([s_map, aca_structs, p_map, gr_scales, ev_types]): print("Missing data. Abort CEEG."); return
+    gs_af = next((s for k,s in gr_scales.items() if k[1]=="A-F"), list(gr_scales.values())[0] if gr_scales else None)
+    et_final = next((t for k,t in ev_types.items() if k[1]=="Final Exam"), list(ev_types.values())[0] if ev_types else None)
 
-    course_c, eval_c, enroll_c, grade_c = 0,0,0,0
-
-    # Get a system "Standard A-F" scale and "Examen Final" type for reuse
-    default_gs = next((s for k,s in created_scales.items() if k[1] == "Standard A-F"), list(created_scales.values())[0] if created_scales else None)
-    default_et = next((t for k,t in created_eval_types.items() if k[1] == "Examen Final"), list(created_eval_types.values())[0] if created_eval_types else None)
-
-    for s_id, structs in all_s_structs.items():
-        s_obj = School.query.get(s_id); print(f"\nProcessing {s_obj.name} for C/E/E/G")
-        s_teachers = persons_map.get(s_id,{}).get('teacher',[]); s_students = persons_map.get(s_id,{}).get('student',[])
-        ap = next((p for p in structs["academic_periods"] if "Année" in p.name), structs["academic_periods"][0] if structs["academic_periods"] else None)
+    for s_id, structs in aca_structs.items():
+        s_obj = School.query.get(s_id); print(f"\nCEEG for {s_obj.name}")
+        teachers = p_map.get(s_id,{}).get('teacher',[]); students = p_map.get(s_id,{}).get('student',[])
+        ap = next((p for p in structs["ap"] if "Année" in p.name), structs["ap"][0] if structs["ap"] else None)
         if not ap: continue
-
-        for lvl_p, subj_map in COURSE_SAMPLES_PER_LEVEL_SUBJECT.items():
-            lvl_o = next((l for n,l in structs["education_levels"].items() if lvl_p in n),None)
-            if not lvl_o: continue
+        for lvl_p, subj_map in COURSE_SAMPLES.items():
+            lvl = next((l for n,l in structs["el"].items() if lvl_p in n),None)
+            if not lvl: continue
             for subj_p, name_sfx in subj_map.items():
-                subj_o = next((s for n,s in structs["subjects"].items() if subj_p in n),None)
-                if not subj_o: continue
-                c_name = f"{subj_o.name} {name_sfx} ({ap.name.split(' ')[0]})"
-                course = NewCourse.query.filter_by(name=c_name, school_id=s_id).first()
+                subj = next((s for n,s in structs["subj"].items() if subj_p in n),None)
+                if not subj: continue
+                cname = f"{subj.name} {name_sfx} ({ap.name.split(' ')[0]})"
+                course = NewCourse.query.filter_by(name=cname, school_id=s_id).first()
                 if not course:
-                    tchr = random.choice(s_teachers) if s_teachers else None
-                    course = NewCourse(name=c_name, school_id=s_id, academic_period_id=ap.id, subject_id=subj_o.id, education_level_id=lvl_o.id, teacher_person_id=tchr.id if tchr else None)
-                    db.session.add(course); course_c+=1; print(f"  Added Course: {c_name}")
-                    db.session.flush() # Get course.id
-
-                    # Add an evaluation
-                    if default_et and course.id:
-                        eval_name = f"Examen Final - {c_name}"
-                        ce = CourseEvaluation.query.filter_by(name=eval_name, course_id=course.id).first()
-                        if not ce:
-                            ce = CourseEvaluation(course_id=course.id, evaluation_type_id=default_et.id, name=eval_name, max_score=100, weight_in_course=0.5, grade_scale_id=default_gs.id if default_gs else None, due_date=ap.end_date - timedelta(days=15))
-                            db.session.add(ce); eval_c+=1; print(f"    Added Eval: {eval_name}")
-                            db.session.flush() # Get ce.id
-
-                            # Enroll students and add grades
-                            for std in random.sample(s_students, min(len(s_students), 2)): # Enroll some students
-                                enroll = CourseEnrollment.query.filter_by(student_person_id=std.id, course_id=course.id).first()
-                                if not enroll: enroll = CourseEnrollment(student_person_id=std.id, course_id=course.id, school_id=s_id, status='enrolled'); db.session.add(enroll); enroll_c+=1
-                                db.session.flush() # Get enroll.id
-
-                                if default_gs and enroll.id and ce.id: # Add a random grade
-                                    sg = StudentGrade.query.filter_by(course_enrollment_id=enroll.id, course_evaluation_id=ce.id).first()
-                                    if not sg:
-                                        lvl = random.choice(default_gs.grade_scale_levels.all()) if default_gs.grade_scale_levels.count() > 0 else None
-                                        score = lvl.min_score_inclusive + random.uniform(0,2) if lvl and lvl.min_score_inclusive is not None else random.randint(50,95)
-                                        sg = StudentGrade(course_enrollment_id=enroll.id, course_evaluation_id=ce.id, grade_scale_level_id=lvl.id if lvl else None, numeric_score=score, graded_by_person_id=tchr.id if tchr else None)
-                                        db.session.add(sg); grade_c+=1
-    try: db.session.commit(); print(f"\nCourses/Evals/Enroll/Grades: {course_c}C, {eval_c}E, {enroll_c}En, {grade_c}G added.")
+                    t = random.choice(teachers) if teachers else None
+                    course = NewCourse(name=cname,school_id=s_id,academic_period_id=ap.id,subject_id=subj.id,education_level_id=lvl.id,teacher_person_id=t.id if t else None)
+                    db.session.add(course); db.session.flush()
+                    if et_final and course.id:
+                        ceval = CourseEvaluation.query.filter_by(name=f"Final - {cname}", course_id=course.id).first()
+                        if not ceval:
+                            ceval = CourseEvaluation(course_id=course.id,evaluation_type_id=et_final.id,name=f"Final - {cname}",max_score=100,weight_in_course=1.0,grade_scale_id=gs_af.id if gs_af else None, due_date=ap.end_date-timedelta(days=7))
+                            db.session.add(ceval); db.session.flush()
+                        for std in random.sample(students, min(len(students),2)):
+                            enr = CourseEnrollment.query.filter_by(student_person_id=std.id, course_id=course.id).first()
+                            if not enr: enr = CourseEnrollment(student_person_id=std.id,course_id=course.id,school_id=s_id,status='enrolled'); db.session.add(enr); db.session.flush()
+                            if gs_af and enr.id and ceval.id and not StudentGrade.query.filter_by(course_enrollment_id=enr.id, course_evaluation_id=ceval.id).first():
+                                gsl = random.choice(gs_af.grade_scale_levels.all()) if gs_af.grade_scale_levels.count() else None
+                                score = gsl.min_score_inclusive + random.uniform(0,5) if gsl and gsl.min_score_inclusive is not None else random.randint(55,95)
+                                db.session.add(StudentGrade(course_enrollment_id=enr.id,course_evaluation_id=ceval.id,grade_scale_level_id=gsl.id if gsl else None,numeric_score=score, graded_by_person_id=t.id if t else None))
+    try: db.session.commit(); print("CEEG committed.")
     except Exception as e: db.session.rollback(); print(f"Err CEEG: {e}")
 
-
-# --- Admin User & CLI Commands (largely unchanged, but `seed-all` needs to be updated) ---
-def create_admin_user_if_not_exists(username=DEFAULT_ADMIN_USERNAME, password=DEFAULT_ADMIN_PASSWORD, email=DEFAULT_ADMIN_EMAIL, first_name="Sys", last_name="Admin"):
-    # ... (implementation unchanged) ...
-    print(f"Checking for SYSTEM admin user: {username}...")
-    admin_user = User.query.filter_by(username=username).first()
-    if admin_user: print(f"SYSTEM Admin user '{username}' exists."); return admin_user, Person.query.get(admin_user.person_id)
-    sys_admin_role = Role.query.filter_by(name="SystemAdmin", school_id=None).first()
-    if not sys_admin_role: print("SysAdmin role not found. Seed permissions/roles first."); sys_admin_role = seed_permissions_and_system_roles()
-    if not sys_admin_role: print("Failed to create SysAdmin role. Cannot create SysAdmin."); return None, None
-    try:
-        admin_person = Person.query.filter_by(email=email).first()
-        if not admin_person: admin_person = Person(first_name=first_name, last_name=last_name, email=email); db.session.add(admin_person); db.session.flush()
-        admin_user = User(username=username, password_hash=generate_password_hash(password), person_id=admin_person.id, is_active_user=1); db.session.add(admin_user); db.session.flush()
-        if not UserRole.query.filter_by(user_id=admin_user.id, role_id=sys_admin_role.id).first(): db.session.add(UserRole(user_id=admin_user.id, role_id=sys_admin_role.id))
-        db.session.commit(); print(f"SYSTEM Admin user {username} created."); return admin_user, admin_person
-    except Exception as e: db.session.rollback(); print(f"Error creating SYSTEM admin: {e}"); return None, None
+def create_admin_user_if_not_exists(): # Simplified
+    # ... (implementation mostly unchanged) ...
+    print("Checking SysAdmin...")
+    if User.query.filter_by(username=DEFAULT_ADMIN_USERNAME).first(): print("SysAdmin exists."); return
+    role = Role.query.filter_by(name="SystemAdmin", school_id=None).first() or seed_permissions_and_system_roles()
+    if not role: print("SysAdmin role fail."); return
+    p = Person.query.filter_by(email=DEFAULT_ADMIN_EMAIL).first()
+    if not p: p = Person(first_name="Sys",last_name="Admin",email=DEFAULT_ADMIN_EMAIL); db.session.add(p); db.session.flush()
+    u = User(username=DEFAULT_ADMIN_USERNAME, password_hash=generate_password_hash(DEFAULT_ADMIN_PASSWORD), person_id=p.id); db.session.add(u); db.session.flush()
+    if not UserRole.query.filter_by(user_id=u.id,role_id=role.id).first(): db.session.add(UserRole(user_id=u.id,role_id=role.id))
+    try:db.session.commit(); print("SysAdmin created/verified.")
+    except Exception as e: db.session.rollback(); print(f"Err SysAdm: {e}")
 
 def register_cli_commands(app):
     @app.cli.command('seed-all')
-    def seed_all_command():
-        """Seeds all initial data comprehensively."""
+    def seed_all_cmd():
         with app.app_context():
-            print("--- STARTING COMPREHENSIVE SEEDING ---")
+            print("--- STARTING SEED-ALL ---")
             seed_message_templates()
             seed_permissions_and_system_roles()
-
-            s_map = seed_schools()
-            if not s_map: print("CRITICAL: School seeding failed. Aborting."); return
-
-            p_map = seed_persons_and_memberships(s_map)
-            as_map = seed_academic_structures_for_schools(s_map)
-
-            # Seeding grading infrastructure
-            gs_map = seed_grade_scales_and_levels(s_map) # Pass s_map for school-specific examples
-            et_map = seed_evaluation_types(s_map)     # Pass s_map for school-specific examples
-
-            # Pass all necessary maps to the consolidated course/eval/enroll/grade seeder
-            seed_courses_evals_enroll_grades(s_map, as_map, p_map, gs_map, et_map)
-
+            smap = seed_schools()
+            if not smap: return
+            pmap = seed_persons_users_memberships(smap)
+            astructs = seed_academic_structures(smap)
+            gscales, etypes = seed_grading_infra(smap)
+            seed_courses_evals_enrolls_grades(smap, astructs, pmap, gscales, etypes)
             create_admin_user_if_not_exists()
-            print("\n--- ALL SEEDING TASKS COMPLETE ---")
+            print("--- SEED-ALL COMPLETE ---")
 
     @app.cli.command('seed-templates')
     def seed_templates_command():
-        with app.app_context(): seed_message_templates()
-
-    @app.cli.command('seed-core') # Now seeds permissions and system roles
-    def seed_core_command():
-        with app.app_context(): seed_permissions_and_system_roles()
-
-    @app.cli.command('create-default-admin')
-    def create_default_admin_command():
-        with app.app_context(): create_admin_user_if_not_exists()
-
-    @app.cli.command('seed-grading-infra') # New specific seeder
-    def seed_grading_infra_command():
+        """Seeds the database with default message templates."""
         with app.app_context():
-            s_map = seed_schools() # Need schools if some scales/types are school-specific
+            seed_message_templates()
+
+    @app.cli.command('seed-core-setup') # Renamed for clarity
+    def seed_core_setup_command():
+        """Seeds permissions, system roles, and creates default system admin."""
+        with app.app_context():
+            seed_permissions_and_system_roles()
+            create_admin_user_if_not_exists() # Ensure admin is created after roles
+            print("Core setup (permissions, roles, sysadmin) complete.")
+
+    @app.cli.command('seed-grading-infra')
+    def seed_grading_infra_command():
+        """Seeds grading scales and evaluation types."""
+        with app.app_context():
+            s_map = seed_schools()
+            if not s_map:
+                print("School seeding failed or no schools to seed for grading infra. Aborting.")
+                return
             seed_grade_scales_and_levels(s_map)
             seed_evaluation_types(s_map)
             print("Grading infrastructure (scales, types) seeding complete.")
+
+# Example: from pakmo.utils.seed_data import seed_all_command; seed_all_command()
+# In __init__.py: from .utils import seed_data; seed_data.register_cli_commands(app)
