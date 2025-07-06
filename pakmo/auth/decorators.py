@@ -16,15 +16,17 @@ def admin_required(f):
         # Assuming `current_user.user_roles_association` gives UserRole objects,
         # and `user_role.role` gives the Role object.
 
-        is_admin = False
-        if hasattr(current_user, 'user_roles_association'): # Check if the relationship exists
-            for user_role_assoc in current_user.user_roles_association:
-                if user_role_assoc.role and (user_role_assoc.role.name == 'Admin' or user_role_assoc.role.name == 'SystemAdmin'):
-                    is_admin = True
-                    break
+        # Check if the user has the 'SystemAdmin' role (system-wide)
+        # The has_role method was added to the User model.
+        # school_id="__SYSTEM__" is a convention we defined for checking roles where role.school_id IS NULL.
+        if not current_user.has_role("SystemAdmin", school_id="__SYSTEM__"):
+            # Optionally, you could also check for a general 'Admin' role if your app uses it:
+            # if not (current_user.has_role("SystemAdmin", school_id="__SYSTEM__") or \
+            #         current_user.has_role("Admin")): # This checks for "Admin" role at any school or system level
 
-        if not is_admin:
-            # flash(_('You do not have permission to access this page.'), 'danger')
-            return redirect(url_for('main.forbidden')) # Redirect to a route that renders 403.html
+            # flash(_('You do not have permission to access this page. System Administrator role required.'), 'danger')
+            # Assuming 'main.forbidden' is a route that renders a 403 error page.
+            # If not, flask.abort(403) can be used directly, which would require importing abort.
+            return redirect(url_for('main.forbidden'))
         return f(*args, **kwargs)
     return decorated_function

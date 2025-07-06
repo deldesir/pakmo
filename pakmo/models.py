@@ -76,6 +76,95 @@ class User(UserMixin, db.Model):
     def get_id(self): return str(self.id)
     def __repr__(self): return f'<User {self.username}>'
 
+    def has_role(self, role_name, school_id=None): # Added school_id parameter for flexibility
+        """
+        Checks if the user has a specific role.
+        If school_id is provided, it checks for a role specific to that school.
+        If school_id is None (default), it can check for system-wide roles (where role.school_id is None)
+        or any role with that name if the check for role.school_id is also None.
+        For a general 'SystemAdmin' check, one might specifically pass school_id='__system__' or handle it.
+        A simpler check for any role with that name:
+        return self.user_roles_association.join(Role).filter(Role.name == role_name).count() > 0
+        """
+        query = self.user_roles_association.join(Role).filter(Role.name == role_name)
+
+        # Handling for school_id:
+        # 1. If school_id is explicitly passed as None, we check for system roles (role.school_id IS NULL)
+        # 2. If school_id is an integer, we check for roles of that specific school.
+        # 3. If school_id is not passed (remains default None in this signature),
+        #    the original intention might be ambiguous. Let's assume for now that
+        #    if school_id is None, we are looking for a system role (role.school_id IS NULL).
+        #    If the user can have a role name at multiple schools or system level, this needs care.
+
+        # Let's refine: if school_id is provided (even if it's None for system roles), filter by it.
+        # If school_id parameter is not provided by the caller, then don't filter by school_id (any school or system).
+        # For this, we need a sentinel value or a different way to interpret the default None.
+        # A common pattern: school_id=False means any school/system, school_id=None means system, school_id=1 means school 1.
+
+        # Simpler approach for now: This method will check for a role name.
+        # If you need to distinguish system vs school role of the same name, the caller or this method needs more info.
+        # The `ensure_system_admin_role_and_permissions` creates 'SystemAdmin' with school_id=None.
+        # So, to check for 'SystemAdmin', we'd expect Role.school_id to be None.
+
+        if school_id is not None: # If a specific school_id (or None for system explicitly) is given
+            query = query.filter(Role.school_id == school_id)
+        # If school_id is the default None (i.e., not passed by caller), this means "any school or system".
+        # However, if we want to specifically check for a SYSTEM role (e.g. "SystemAdmin"),
+        # we should ensure role.school_id IS NULL.
+        # Let's make the default check for a system role if school_id is None.
+        # And if a school_id is given, it checks for that school.
+        # For "any role with that name", we'd omit the school_id filter.
+
+        # Revised logic:
+        # - If role_name is 'SystemAdmin', assume we're checking the system role (school_id is None).
+        # - For other roles, if school_id is passed, use it.
+        # - If school_id is not passed for non-SystemAdmin roles, it's ambiguous.
+        # For now, this implementation will find a role by name.
+        # The `ensure_system_admin_role_and_permissions` creates 'SystemAdmin' with school_id=None.
+
+        # Let's stick to a clear interpretation:
+        # school_id=None (default) -> checks for a system role (role.school_id IS NULL)
+        # school_id=<integer> -> checks for a role in that specific school
+        # To check for a role name irrespective of school, a different method or flag would be needed.
+
+        # Final refined logic for this iteration:
+        # The method will check if the user has a role with role_name.
+        # If school_id is provided as an argument (can be an int for a school, or None for a system role),
+        # it will also filter by that school_id.
+        # If school_id is NOT provided as an argument (i.e. default of the parameter),
+        # then it will NOT filter by school_id, meaning it finds any role with that name.
+        # This is not what I wrote above. Let's simplify.
+
+        # Simplest version: checks if user has a role by this name, period.
+        # return self.user_roles_association.join(Role).filter(Role.name == role_name).count() > 0
+
+        # Version that allows specifying system role (school_id=None) or specific school role
+        # The `school_id=None` in method signature is for the *parameter itself*.
+        if school_id == "__SYSTEM__": # Special marker for system roles
+            return self.user_roles_association.join(Role).filter(
+                Role.name == role_name,
+                Role.school_id.is_(None)
+            ).count() > 0
+        elif school_id is not None: # Integer school_id
+            return self.user_roles_association.join(Role).filter(
+                Role.name == role_name,
+                Role.school_id == school_id
+            ).count() > 0
+        else: # school_id parameter was not provided, check for any role with this name
+            return self.user_roles_association.join(Role).filter(Role.name == role_name).count() > 0
+
+    def has_permission(self, permission_name):
+        """Checks if the user has a specific permission through any of their roles."""
+        # This query joins User -> UserRole -> Role -> RolePermission -> Permission
+        # It effectively asks: "Does this user have any role that, in turn, has this permission?"
+        return db.session.query(Permission.id).join(RolePermission, RolePermission.permission_id == Permission.id)\
+            .join(Role, Role.id == RolePermission.role_id)\
+            .join(UserRole, UserRole.role_id == Role.id)\
+            .filter(UserRole.user_id == self.id)\
+            .filter(Permission.name == permission_name)\
+            .count() > 0
+
+
 @login_manager.user_loader
 def load_user(user_id): return User.query.get(int(user_id))
 

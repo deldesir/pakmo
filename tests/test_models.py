@@ -172,6 +172,114 @@ class TestNewModels(unittest.TestCase):
         db.session.commit()
         self.assertIsNone(Attendance.query.get(attendance_rec_id_for_person_cascade))
 
+    def test_user_roles_and_permissions(self):
+        """Test User model's has_role and has_permission methods."""
+        from pakmo.models import User, Person, Role, UserRole, Permission, RolePermission, School
+        from werkzeug.security import generate_password_hash
+
+        # 1. Setup data
+        # School (optional, for school-specific roles)
+        school1 = School(name="Test School One")
+        db.session.add(school1)
+        db.session.flush()
+
+        # Permissions
+        perm_view_reports = Permission(name="reports:view", description="View reports")
+        perm_edit_users = Permission(name="users:edit", description="Edit users")
+        perm_manage_system = Permission(name="system:manage", description="Manage system")
+        db.session.add_all([perm_view_reports, perm_edit_users, perm_manage_system])
+        db.session.flush()
+
+        # Roles
+        system_admin_role = Role(name="SystemAdmin", school_id=None, description="System Administrator") # System role
+        school_teacher_role = Role(name="Teacher", school_id=school1.id, description="School Teacher")
+        school_viewer_role = Role(name="Viewer", school_id=school1.id, description="School Viewer")
+        db.session.add_all([system_admin_role, school_teacher_role, school_viewer_role])
+        db.session.flush()
+
+        # Assign permissions to roles
+        # SystemAdmin gets system:manage and users:edit
+        db.session.add(RolePermission(role_id=system_admin_role.id, permission_id=perm_manage_system.id))
+        db.session.add(RolePermission(role_id=system_admin_role.id, permission_id=perm_edit_users.id))
+        # Teacher gets reports:view
+        db.session.add(RolePermission(role_id=school_teacher_role.id, permission_id=perm_view_reports.id))
+        # Viewer gets reports:view (can also be assigned directly)
+        db.session.add(RolePermission(role_id=school_viewer_role.id, permission_id=perm_view_reports.id))
+
+        # Users
+        person1 = Person(first_name="Sys", last_name="AdminUser", email="sysadmin@test.com")
+        db.session.add(person1)
+        db.session.flush()
+        sys_admin_user = User(username="sysadm", password_hash=generate_password_hash("pass"), person_id=person1.id)
+        db.session.add(sys_admin_user)
+        db.session.flush()
+
+        person2 = Person(first_name="Tea", last_name="CherUser", email="teacher@test.com")
+        db.session.add(person2)
+        db.session.flush()
+        teacher_user = User(username="teacher1", password_hash=generate_password_hash("pass"), person_id=person2.id)
+        db.session.add(teacher_user)
+        db.session.flush()
+
+        person3 = Person(first_name="View", last_name="ErUser", email="viewer@test.com")
+        db.session.add(person3)
+        db.session.flush()
+        viewer_user = User(username="viewer1", password_hash=generate_password_hash("pass"), person_id=person3.id)
+        db.session.add(viewer_user)
+        db.session.flush()
+
+        person4 = Person(first_name="No", last_name="RoleUser", email="norole@test.com")
+        db.session.add(person4)
+        db.session.flush()
+        no_role_user = User(username="norole", password_hash=generate_password_hash("pass"), person_id=person4.id)
+        db.session.add(no_role_user)
+        db.session.flush()
+
+
+        # Assign roles to users
+        db.session.add(UserRole(user_id=sys_admin_user.id, role_id=system_admin_role.id))
+        db.session.add(UserRole(user_id=teacher_user.id, role_id=school_teacher_role.id))
+        # Viewer user gets both Viewer role and also SystemAdmin role to test multiple roles
+        db.session.add(UserRole(user_id=viewer_user.id, role_id=school_viewer_role.id))
+        db.session.add(UserRole(user_id=viewer_user.id, role_id=system_admin_role.id))
+
+        db.session.commit()
+
+        # 2. Test has_role
+        self.assertTrue(sys_admin_user.has_role("SystemAdmin", school_id="__SYSTEM__"))
+        self.assertFalse(sys_admin_user.has_role("SystemAdmin", school_id=school1.id)) # SystemAdmin is not school-specific
+        self.assertFalse(sys_admin_user.has_role("Teacher")) # Check any school context
+        self.assertTrue(sys_admin_user.has_role("SystemAdmin")) # Check any school context (should find system)
+
+        self.assertTrue(teacher_user.has_role("Teacher", school_id=school1.id))
+        self.assertFalse(teacher_user.has_role("Teacher", school_id="__SYSTEM__"))
+        self.assertTrue(teacher_user.has_role("Teacher")) # Check any school context (finds school1)
+        self.assertFalse(teacher_user.has_role("SystemAdmin", school_id="__SYSTEM__"))
+
+        self.assertTrue(viewer_user.has_role("Viewer", school_id=school1.id))
+        self.assertTrue(viewer_user.has_role("SystemAdmin", school_id="__SYSTEM__"))
+        self.assertTrue(viewer_user.has_role("Viewer")) # Check any
+        self.assertTrue(viewer_user.has_role("SystemAdmin")) # Check any
+
+        self.assertFalse(no_role_user.has_role("SystemAdmin"))
+        self.assertFalse(no_role_user.has_role("Teacher", school_id=school1.id))
+
+        # 3. Test has_permission
+        self.assertTrue(sys_admin_user.has_permission("system:manage"))
+        self.assertTrue(sys_admin_user.has_permission("users:edit"))
+        self.assertFalse(sys_admin_user.has_permission("reports:view")) # SystemAdmin doesn't have this directly
+
+        self.assertTrue(teacher_user.has_permission("reports:view"))
+        self.assertFalse(teacher_user.has_permission("users:edit"))
+        self.assertFalse(teacher_user.has_permission("system:manage"))
+
+        # Viewer user has 'reports:view' via Viewer role AND 'users:edit'/'system:manage' via SystemAdmin role
+        self.assertTrue(viewer_user.has_permission("reports:view"))
+        self.assertTrue(viewer_user.has_permission("users:edit"))
+        self.assertTrue(viewer_user.has_permission("system:manage"))
+
+        self.assertFalse(no_role_user.has_permission("reports:view"))
+        self.assertFalse(no_role_user.has_permission("system:manage"))
 
 if __name__ == '__main__':
     unittest.main()
