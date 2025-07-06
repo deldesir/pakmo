@@ -34,7 +34,7 @@
                             <li class="nav-item">
                                 <a class="nav-link {% if request.endpoint == 'dashboard.reports_dashboard' %}active{% endif %}" href="{{ url_for('dashboard.reports_dashboard') }}">{{ _('Reports') }}</a>
                             </li>
-                            {% if current_user.role == 'Admin' %}
+                            {% if current_user.is_authenticated and current_user.has_role("SystemAdmin", school_id="__SYSTEM__") %}
                             <li class="nav-item">
                                 <a class="nav-link {% if request.endpoint.startswith('admin.') %}active{% endif %}" href="{{ url_for('admin.index') }}">{{ _('Admin') }}</a>
                             </li>
