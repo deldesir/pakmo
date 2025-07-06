@@ -18,10 +18,12 @@ from ..forms import AddCourseForm, EditCourseForm, CourseProgressImportForm, Edi
 from ..models import AcademicPeriod, EducationLevel, Subject, Course as NewCourse, School # School for populating choices
 # Imports for Phase 3 Enrollment
 from ..models import CourseEnrollment, Person # Person needed for student selection
+# Imports for Phase 4 Roles
+from ..models import SchoolMembership # Added for creating initial membership
 from ..forms import AcademicPeriodForm, EducationLevelForm, SubjectForm, NewCourseForm, CourseEnrollmentForm # New forms for Phase 2 & 3
 
 from sqlalchemy import func # For database functions like COUNT
-from datetime import datetime, timedelta # For date calculations
+from datetime import datetime, timedelta # For date calculations, and used for default start_date in SchoolMembership
 from werkzeug.security import generate_password_hash # For hashing new user passwords
 import subprocess # For calling CLI commands
 import glob # For listing backup files
@@ -138,54 +140,78 @@ def edit_user(user_id): # user_id refers to the User model's ID
 
     # Populate department choices using OrganizationalUnit
     form.department_id.choices = [(0, _('No Department'))] + [(d.id, d.name) for d in OrganizationalUnit.query.order_by('name').all()]
+    # Populate school choices for initial SchoolMembership
+    form.initial_school_id.choices = [(0, _('-- Select School --'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
 
     if form.validate_on_submit():
         # Populate Person model
         person.first_name = form.first_name.data.strip()
         person.last_name = form.last_name.data.strip() if form.last_name.data else None
-        # Assuming email is stored on Person model now. If your EditUserForm has 'email' field for Person.
         if hasattr(person, 'email'): person.email = form.email.data.strip().lower()
-        if hasattr(person, 'phone_number'): person.phone_number = form.phone_number.data.strip() if form.phone_number.data else None # Assuming phone on Person
+        # Assuming phone_number is on Person, if your form has it
+        # if hasattr(person, 'phone_number') and form.phone_number.data: person.phone_number = form.phone_number.data.strip()
+
 
         # Populate User model
-        user.username = form.username.data.strip() # Username from form
-
-        # Handle department (OrganizationalUnit) - Assuming User has an organizational_unit_id
-        # This part needs to align with how you link User/Person to OrganizationalUnit
-        # For now, let's assume no direct link on User, and it's managed via SchoolMembership or similar.
-        # So, we might not set user.organizational_unit_id directly here.
-        # selected_org_unit_id = form.department_id.data # This was for the old department_id on User
-        # user.organizational_unit_id = selected_org_unit_id if selected_org_unit_id and selected_org_unit_id > 0 else None
-        # For Phase 1, direct assignment of OrganizationalUnit to User/Person is deferred.
-        # This will be handled via SchoolMembership or specific staff roles later.
+        user.username = form.username.data.strip()
 
         # Handle password
         if form.password.data:
             user.password_hash = generate_password_hash(form.password.data)
-        elif is_new_user and not user.password_hash: # Password required for new user if not already set
+        elif is_new_user and not user.password_hash:
              flash(_('Password is required for a new user.'), 'danger')
+             # Repopulate choices before rendering
+             form.initial_school_id.choices = [(0, _('-- Select School --'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
              return render_template('admin/edit_user.html', title=form_action_title, form=form, user_proxy={'person': person, 'user': user}, is_new_user=is_new_user, current_app=current_app)
 
         try:
             if is_new_user:
-                db.session.add(person) # Add person first
-                db.session.flush()    # Get person.id
-                user.person_id = person.id # Link user to person
-                db.session.add(user)  # Add user
-            else: # Existing user, person already linked
+                db.session.add(person)
+                db.session.flush()  # Get person.id
+                user.person_id = person.id
+                db.session.add(user)
+                db.session.flush() # Get user.id if needed, and ensure user exists before membership
+
+                # Create SchoolMembership for new user
+                if form.initial_school_id.data and form.initial_role.data:
+                    # Ensure school_id is not 0 (placeholder value)
+                    if int(form.initial_school_id.data) == 0:
+                        flash(_('Invalid school selected for initial membership.'), 'warning')
+                        # Potentially raise error or handle differently
+                    else:
+                        membership = SchoolMembership(
+                            person_id=person.id,
+                            school_id=form.initial_school_id.data,
+                            role=form.initial_role.data,
+                            status='active', # Default to active
+                            start_date=datetime.utcnow().date() # Default to today
+                        )
+                        db.session.add(membership)
+                else:
+                    # This case should be caught by form validators if is_new_user
+                    flash(_('School and Role are required for initial membership of a new user.'), 'warning')
+
+            else: # Existing user
                 db.session.add(person) # Add person to session if modified
                 db.session.add(user)   # Add user to session if modified
 
             db.session.commit()
-            flash(_('User "%(username)s" (Person: %(person_name)s) processed successfully.', username=user.username, person_name=person.first_name), 'success')
+            flash_message = _('User "%(username)s" (Person: %(person_name)s) processed successfully.', username=user.username, person_name=person.first_name)
+            if is_new_user and form.initial_school_id.data and form.initial_role.data and int(form.initial_school_id.data) != 0 :
+                flash_message += _(' Initial school membership created as %(role)s.', role=form.initial_role.data)
+            flash(flash_message, 'success')
             return redirect(url_for('admin.list_users'))
         except Exception as e:
             db.session.rollback()
             current_app.logger.error(f"Error processing user {user.username or 'new user'}: {e}", exc_info=True)
             flash(_('Error processing user: %(error)s', error=str(e)), 'danger')
+            # Repopulate choices if error occurs
+            form.initial_school_id.choices = [(0, _('-- Select School --'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
+
 
     elif request.method == 'GET':
-        if not is_new_user and user.person_id and person: # Check if person has org unit link if that's where it's stored
+        if not is_new_user and user.person_id and person:
             # This depends on how org unit is linked. If it's on User or SchoolMembership...
             # For now, assuming form.department_id relates to a field that might be on person or user.
             # If user.organizational_unit_id exists:
@@ -700,9 +726,50 @@ def add_new_course():
     form.academic_period_id.choices = [(ap.id, f"{ap.name} ({ap.school.name})") for ap in AcademicPeriod.query.join(School).order_by(School.name, AcademicPeriod.name).all()]
     form.subject_id.choices = [(s.id, f"{s.name} ({s.school.name})") for s in Subject.query.join(School).order_by(School.name, Subject.name).all()]
     form.education_level_id.choices = [(0, _('--- None ---'))] + [(el.id, f"{el.name} ({el.school.name})") for el in EducationLevel.query.join(School).order_by(School.name, EducationLevel.name).all()]
-    form.teacher_person_id.choices = [(0, _('--- None ---'))] + [(p.id, f"{p.first_name} {p.last_name}") for p in Person.query.order_by(Person.last_name, Person.first_name).all()] # Consider filtering by role='teacher' later via SchoolMembership
+
+    # Populate teacher choices - filter by 'teacher' role and active status.
+    # This assumes that when adding a course, the school_id might not be selected yet, or could change.
+    # A more dynamic approach would be to update teacher choices via JS when school_id changes.
+    # For now, list all active teachers, or teachers from a specific school if form.school_id.data is available (e.g. on GET for edit).
+    teacher_query = Person.query.join(SchoolMembership).filter(SchoolMembership.role == 'teacher', SchoolMembership.status == 'active')
+    # If form.school_id.data is available and valid (e.g. editing existing course, or if school is pre-selected)
+    # This part is tricky on initial load of ADD form if school is not yet picked.
+    # We'll populate with all teachers initially, and rely on validation or JS updates later if cross-school assignment is an issue.
+    # However, for consistency, let's assume school_id should be selected first or is known.
+    # For now, the choices will list all active teachers. The admin must ensure teacher belongs to the course's school.
+    # A better approach for future: an AJAX call to update teachers when school_id field changes.
+    form.teacher_person_id.choices = [(0, _('--- Select Teacher ---'))] + \
+                                     [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
+                                      for p in teacher_query.order_by(Person.last_name, Person.first_name).all()]
+
 
     if form.validate_on_submit():
+        # Additional validation: Ensure selected teacher (if any) belongs to the selected course's school
+        if form.teacher_person_id.data and form.teacher_person_id.data > 0:
+            teacher_person = Person.query.get(form.teacher_person_id.data)
+            school_id_for_course = form.school_id.data
+            is_teacher_in_school = SchoolMembership.query.filter_by(
+                person_id=teacher_person.id,
+                school_id=school_id_for_course,
+                role='teacher',
+                status='active'
+            ).first()
+            if not is_teacher_in_school:
+                flash(_("The selected teacher is not an active teacher at the selected school. Please assign a teacher from the course's school."), "danger")
+                # Need to repopulate other dynamic fields if we return here
+                form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()] # Repopulate
+                form.academic_period_id.choices = [(ap.id, f"{ap.name} ({ap.school.name})") for ap in AcademicPeriod.query.join(School).order_by(School.name, AcademicPeriod.name).all()]
+                form.subject_id.choices = [(s.id, f"{s.name} ({s.school.name})") for s in Subject.query.join(School).order_by(School.name, Subject.name).all()]
+                form.education_level_id.choices = [(0, _('--- None ---'))] + [(el.id, f"{el.name} ({el.school.name})") for el in EducationLevel.query.join(School).order_by(School.name, EducationLevel.name).all()]
+                # Repopulate teacher choices as well
+                current_teacher_choices_query = Person.query.join(SchoolMembership).filter(SchoolMembership.role == 'teacher', SchoolMembership.status == 'active')
+                if school_id_for_course: # Try to filter by selected school if available
+                     current_teacher_choices_query = current_teacher_choices_query.filter(SchoolMembership.school_id == school_id_for_course)
+                form.teacher_person_id.choices = [(0, _('--- Select Teacher ---'))] + \
+                                                 [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
+                                                  for p in current_teacher_choices_query.order_by(Person.last_name, Person.first_name).all()]
+                return render_template('admin/new_course_form.html', title=_('Add New Course'), form=form, current_app=current_app)
+
         course = NewCourse(
             name=form.name.data,
             school_id=form.school_id.data,
@@ -734,9 +801,44 @@ def edit_new_course(course_id):
     form.academic_period_id.choices = [(ap.id, f"{ap.name} ({ap.school.name})") for ap in AcademicPeriod.query.join(School).order_by(School.name, AcademicPeriod.name).all()]
     form.subject_id.choices = [(s.id, f"{s.name} ({s.school.name})") for s in Subject.query.join(School).order_by(School.name, Subject.name).all()]
     form.education_level_id.choices = [(0, _('--- None ---'))] + [(el.id, f"{el.name} ({el.school.name})") for el in EducationLevel.query.join(School).order_by(School.name, EducationLevel.name).all()]
-    form.teacher_person_id.choices = [(0, _('--- None ---'))] + [(p.id, f"{p.first_name} {p.last_name}") for p in Person.query.order_by(Person.last_name, Person.first_name).all()]
+
+    # Populate teacher choices - filter by 'teacher' role and active status.
+    # When editing, we can filter by the current course's school.
+    teacher_query = Person.query.join(SchoolMembership).filter(SchoolMembership.role == 'teacher', SchoolMembership.status == 'active')
+    if course.school_id: # Filter teachers by the course's school
+        teacher_query = teacher_query.filter(SchoolMembership.school_id == course.school_id)
+    form.teacher_person_id.choices = [(0, _('--- Select Teacher ---'))] + \
+                                     [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
+                                      for p in teacher_query.order_by(Person.last_name, Person.first_name).all()]
+
 
     if form.validate_on_submit():
+        # Additional validation: Ensure selected teacher (if any) belongs to the selected course's school
+        if form.teacher_person_id.data and form.teacher_person_id.data > 0:
+            teacher_person = Person.query.get(form.teacher_person_id.data)
+            school_id_for_course = form.school_id.data # This is the potentially new school_id from the form
+            is_teacher_in_school = SchoolMembership.query.filter_by(
+                person_id=teacher_person.id,
+                school_id=school_id_for_course,
+                role='teacher',
+                status='active'
+            ).first()
+            if not is_teacher_in_school:
+                flash(_("The selected teacher is not an active teacher at the selected school. Please assign a teacher from the course's school."), "danger")
+                # Repopulate other dynamic fields
+                form.school_id.choices = [(s.id, s.name) for s in School.query.order_by('name').all()]
+                form.academic_period_id.choices = [(ap.id, f"{ap.name} ({ap.school.name})") for ap in AcademicPeriod.query.join(School).order_by(School.name, AcademicPeriod.name).all()]
+                form.subject_id.choices = [(s.id, f"{s.name} ({s.school.name})") for s in Subject.query.join(School).order_by(School.name, Subject.name).all()]
+                form.education_level_id.choices = [(0, _('--- None ---'))] + [(el.id, f"{el.name} ({el.school.name})") for el in EducationLevel.query.join(School).order_by(School.name, EducationLevel.name).all()]
+                # Repopulate teacher choices, attempting to filter by the (potentially new) school from the form
+                current_teacher_choices_query = Person.query.join(SchoolMembership).filter(SchoolMembership.role == 'teacher', SchoolMembership.status == 'active')
+                if school_id_for_course:
+                     current_teacher_choices_query = current_teacher_choices_query.filter(SchoolMembership.school_id == school_id_for_course)
+                form.teacher_person_id.choices = [(0, _('--- Select Teacher ---'))] + \
+                                                 [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
+                                                  for p in current_teacher_choices_query.order_by(Person.last_name, Person.first_name).all()]
+                return render_template('admin/new_course_form.html', title=_('Edit New Course'), form=form, course=course, current_app=current_app)
+
         course.name = form.name.data
         course.school_id = form.school_id.data
         course.academic_period_id = form.academic_period_id.data
@@ -774,26 +876,30 @@ def delete_new_course(course_id):
 
 def populate_enrollment_form_choices(form, school_id_filter=None):
     """Helper to populate choices for student and course dropdowns."""
-    # Students: For now, list all Persons. Ideally, filter by role 'student' via SchoolMembership.
-    # If school_id_filter is provided, try to filter students and courses by that school.
-    student_query = Person.query
+    # Students: Filter by active 'student' role via SchoolMembership.
+    # If school_id_filter is provided, filter students for that specific school.
+    student_query = Person.query.join(SchoolMembership) \
+        .filter(SchoolMembership.role == 'student', SchoolMembership.status == 'active')
+
     course_query = NewCourse.query.join(School) # Join school to display school name
 
     if school_id_filter:
-        # This assumes students are linked to schools, perhaps via SchoolMembership or if Person has a school_id.
-        # For now, we don't have a direct Person.school_id.
-        # A more robust way would be to filter Persons who have a 'student' SchoolMembership in the given school.
-        # This is a simplified approach:
-        # student_query = student_query.join(SchoolMembership).filter(SchoolMembership.school_id == school_id_filter, SchoolMembership.role == 'student')
-        # For courses, it's straightforward:
+        student_query = student_query.filter(SchoolMembership.school_id == school_id_filter)
         course_query = course_query.filter(NewCourse.school_id == school_id_filter)
 
+    # Add school name to student display if helpful, esp. if not filtering by school_id_filter
+    # For now, keeping it simple. If students from multiple schools can be enrolled in any course,
+    # then displaying student's school might be good. But typically enrollment is within the same school.
+
+    students = student_query.order_by(Person.last_name, Person.first_name).all()
     form.student_person_id.choices = [(0, _('--- Select Student ---'))] + \
-                                     [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})")
-                                      for p in student_query.order_by(Person.last_name, Person.first_name).all()]
+                                     [(p.id, f"{p.first_name} {p.last_name or ''} (ID: {p.id})") # Consider adding (School: {p.school_memberships_association[0].school.name}) if ambiguous
+                                      for p in students]
+
+    courses = course_query.order_by(School.name, NewCourse.name).all()
     form.course_id.choices = [(0, _('--- Select Course ---'))] + \
                              [(c.id, f"{c.name} ({c.school.name})")
-                              for c in course_query.order_by(School.name, NewCourse.name).all()]
+                              for c in courses]
     return form
 
 @bp.route('/course-enrollments')
@@ -931,3 +1037,24 @@ def delete_course_enrollment(enrollment_id):
         flash(_('Error deleting enrollment: %(error)s.', error=str(e)), 'danger')
         current_app.logger.error(f"Error deleting course enrollment {enrollment_id}: {e}", exc_info=True)
     return redirect(url_for('admin.list_course_enrollments'))
+
+# --- SchoolMembership Read-Only List View (Phase 4) ---
+@bp.route('/school-memberships')
+@login_required
+@admin_required
+def list_school_memberships():
+    page = request.args.get('page', 1, type=int)
+    per_page = 25  # Or from request.args
+
+    memberships_query = SchoolMembership.query \
+        .join(Person, SchoolMembership.person_id == Person.id) \
+        .join(School, SchoolMembership.school_id == School.id) \
+        .options(db.joinedload(SchoolMembership.person), db.joinedload(SchoolMembership.school)) \
+        .order_by(School.name, Person.last_name, Person.first_name, SchoolMembership.role)
+
+    memberships_pagination = memberships_query.paginate(page=page, per_page=per_page, error_out=False)
+
+    return render_template('admin/school_memberships.html',
+                           title=_('School Memberships'),
+                           memberships_pagination=memberships_pagination,
+                           current_app=current_app)

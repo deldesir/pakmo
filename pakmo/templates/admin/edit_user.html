@@ -28,8 +28,40 @@
 
     <div class="card">
         <div class="card-body">
-            {# The form variable is passed from the route, pre-populated with user data #}
-            {{ render_form(form) }}
+            <form method="POST" action="" novalidate>
+                {{ form.hidden_tag() }} {# CSRF token and other hidden fields #}
+
+                {# Render common Person fields #}
+                {{ render_form(form.first_name) }}
+                {{ render_form(form.last_name) }}
+                {{ render_form(form.email) }}
+                {{ render_form(form.phone_number) }} {# Assuming phone_number is part of the form #}
+
+                {# Render common User fields #}
+                {{ render_form(form.username) }}
+                {{ render_form(form.password) }}
+                {{ render_form(form.confirm_password) }}
+
+                {# Render department (OrganizationalUnit) #}
+                {{ render_form(form.department_id, help_text=_("Assign user to an organizational unit if applicable.")) }}
+
+                {# Conditional fields for new user's initial SchoolMembership #}
+                {% if is_new_user %}
+                <hr>
+                <h5 class="mt-4 mb-3">{{ _('Initial School Assignment') }}</h5>
+                <div class="alert alert-info small" role="alert">
+                    {{ _("Assigning a school and role here will create an initial active school membership for this new user, starting today.") }}
+                </div>
+                {{ render_form(form.initial_school_id) }}
+                {{ render_form(form.initial_role) }}
+                {% endif %}
+
+                {# Submit button #}
+                <div class="mt-4">
+                    {{ form.submit(class="btn btn-primary") }}
+                    <a href="{{ url_for('admin.list_users') }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+                </div>
+            </form>
         </div>
     </div>
 
