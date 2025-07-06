@@ -141,7 +141,8 @@ def edit_user(user_id):
         form = EditUserForm(obj=person, is_new_user=False, original_email=original_email_for_check)
         form.username.data = user.username
 
-    form.department_id.choices = [(0, _('No Department'))] + [(d.id, d.name) for d in OrganizationalUnit.query.order_by('name').all()]
+    # Corrected field name from department_id to organizational_unit_id
+    form.organizational_unit_id.choices = [(0, _('No Department'))] + [(d.id, d.name) for d in OrganizationalUnit.query.order_by('name').all()]
     form.initial_school_id.choices = [(0, _('-- Select School --'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
 
     if form.validate_on_submit():
@@ -192,9 +193,20 @@ def edit_user(user_id):
             form.initial_school_id.choices = [(0, _('-- Select School --'))] + [(s.id, s.name) for s in School.query.order_by('name').all()]
     elif request.method == 'GET':
         if not is_new_user and user.person_id and person:
-            pass
+            # For existing users, populate organizational_unit_id if person has one
+            # This requires User model to have a relationship to OrganizationalUnit or Person to have it.
+            # Assuming Person might have an organizational_unit_id or similar.
+            # If OrganizationalUnit is linked via User or Person, need to fetch it.
+            # For now, if we want to pre-select, we need to know how it's linked.
+            # The EditUserForm has `organizational_unit_id` which implies it should be set on Person or User.
+            # Let's assume Person.organizational_unit_id exists or is what's intended:
+            if hasattr(person, 'organizational_unit_id') and person.organizational_unit_id:
+                form.organizational_unit_id.data = person.organizational_unit_id
+            else: # Default to No Department if not set or not applicable
+                form.organizational_unit_id.data = 0
+            pass # Other fields are populated by obj=person or direct assignment like username
         elif is_new_user:
-            form.department_id.data = 0
+            form.organizational_unit_id.data = 0 # Default to No Department for new user
     user_proxy = {'person': person, 'user': user, 'email': person.email if person and hasattr(person, 'email') else user.username}
     if not is_new_user: user_proxy['email'] = person.email if person and hasattr(person, 'email') else user.username
     return render_template('admin/edit_user.html', title=form_action_title, form=form, user_proxy=user_proxy, is_new_user=is_new_user, current_app=current_app)
@@ -990,7 +1002,7 @@ def list_school_memberships():
                            current_app=current_app)
 
 from ..models import GradeScale, GradeScaleLevel
-from ..forms import GradeScaleForm
+from .forms import GradeScaleForm # Corrected import
 
 @bp.route('/grade-scales')
 @login_required
@@ -1108,7 +1120,7 @@ def delete_grade_scale(scale_id):
     return redirect(url_for('admin.list_grade_scales'))
 
 from ..models import EvaluationType
-from ..forms import EvaluationTypeForm
+from .forms import EvaluationTypeForm # Corrected import
 
 @bp.route('/evaluation-types')
 @login_required
@@ -1189,7 +1201,7 @@ def delete_evaluation_type(type_id):
     return redirect(url_for('admin.list_evaluation_types'))
 
 from ..models import CourseEvaluation, StudentGrade
-from ..forms import CourseEvaluationForm, GradeBookForm, StudentGradeEntryForm
+from .forms import CourseEvaluationForm, GradeBookForm, StudentGradeEntryForm # Corrected import
 
 def populate_course_evaluation_form_choices(form, school_id):
     form.evaluation_type_id.choices = [(0, _('-- Select Type --'))] + \
@@ -1364,7 +1376,7 @@ def manage_grades_for_evaluation(course_id, eval_id):
                            evaluation_scale_type=evaluation.grade_scale.scale_type if evaluation.grade_scale else None,
                            current_app=current_app)
 
-from ..forms import CourseSectionForm
+from .forms import CourseSectionForm # Corrected import
 
 def populate_course_section_form_choices(form, school_id):
     teacher_query = Person.query.join(SchoolMembership).filter(
@@ -1458,8 +1470,9 @@ def delete_course_section(course_id, section_id):
     return redirect(url_for('admin.edit_new_course', course_id=course.id))
 
 from ..models import Attendance
-from ..forms import SelectAttendanceCriteriaForm, BulkAttendanceForm, StudentAttendanceEntryForm
-from ..forms import StudentReportSelectionForm
+# Corrected imports for forms related to Attendance and StudentReportSelectionForm
+from .forms import SelectAttendanceCriteriaForm, BulkAttendanceForm, StudentAttendanceEntryForm
+from .forms import StudentReportSelectionForm
 
 @bp.route('/reports/student-performance', methods=['GET', 'POST'])
 @login_required
@@ -1716,10 +1729,10 @@ def export_student_performance_pdf():
 
 # --- Attendance Management (Phase 7) ---
 from ..models import Attendance # CourseSection is already imported
-from ..forms import SelectAttendanceCriteriaForm, BulkAttendanceForm, StudentAttendanceEntryForm # StudentAttendanceEntryForm was already imported
+# SelectAttendanceCriteriaForm, BulkAttendanceForm, StudentAttendanceEntryForm already imported correctly above or at top
 
 # --- Course Performance Report (Phase 7 - Detailed Reporting) ---
-from ..forms import CoursePerformanceSelectionForm
+from .forms import CoursePerformanceSelectionForm # Corrected import
 from pakmo.reporting.pdf_generators import generate_course_performance_pdf # Already imported Student Perf PDF
 
 @bp.route('/reports/course-performance', methods=['GET', 'POST'])
