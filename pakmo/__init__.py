@@ -106,6 +106,7 @@ def create_app(config_class=Config):
     from .setup import bp as setup_bp # Import Setup blueprint
     app.register_blueprint(setup_bp) # Register it (url_prefix is in blueprint definition)
 
+    from sqlalchemy import inspect # Import inspect
     from pakmo.utils.app_status import is_initial_admin_setup_complete
 
     @app.before_request
@@ -117,7 +118,7 @@ def create_app(config_class=Config):
 
         # Skip check if running CLI commands or if DB is not initialized (e.g. during migrations)
         # This check might be too simplistic for all CLI scenarios but covers flask shell / flask run.
-        if request.blueprint == 'cli' or not db.engine.dialect.has_table(db.engine, 'site_setting'):
+        if request.blueprint == 'cli' or not inspect(db.engine).has_table('site_setting'):
              # A more robust check for "is database ready?" might be needed
              # For now, checking for 'site_setting' table existence implies migrations have run at least partially.
              # If 'site_setting' doesn't exist, is_initial_admin_setup_complete() would likely fail.
