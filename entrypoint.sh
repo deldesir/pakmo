@@ -43,15 +43,9 @@ echo "Entrypoint: Running database migrations (flask db upgrade)..."
 flask db upgrade
 echo "Entrypoint: Database migrations complete."
 
-echo "Entrypoint: Ensuring core data (admin user, roles, permissions) is seeded..."
-flask seed-core-setup
-echo "Entrypoint: Core data seeding complete."
-
 # --- Optional: Seed Initial Data ---
 # If you have a Flask CLI command for seeding (e.g., 'flask seed --all'),
 # you can uncomment and use it here.
-# Note: 'flask seed-core-setup' already handles the essential admin/role setup.
-# 'flask seed-all' would seed more extensive sample data if needed.
 # echo "Entrypoint: Seeding database (if applicable)..."
 # flask seed --all # Example command
 # echo "Entrypoint: Database seeding complete."

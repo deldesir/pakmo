@@ -103,6 +103,52 @@ def create_app(config_class=Config):
     from .dashboard import dashboard_bp as main_dashboard_blueprint # Import Dashboard blueprint
     app.register_blueprint(main_dashboard_blueprint, url_prefix='/dashboard') # Register it
 
+    from .setup import bp as setup_bp # Import Setup blueprint
+    app.register_blueprint(setup_bp) # Register it (url_prefix is in blueprint definition)
+
+    from pakmo.utils.app_status import is_initial_admin_setup_complete
+
+    @app.before_request
+    def check_initial_setup():
+        # Check if initial setup is complete.
+        # We need to allow access to the setup blueprint itself and static files.
+        # Also, API requests probably shouldn't be redirected to HTML setup page.
+        # And auth routes like login/logout should also be accessible.
+
+        # Skip check if running CLI commands or if DB is not initialized (e.g. during migrations)
+        # This check might be too simplistic for all CLI scenarios but covers flask shell / flask run.
+        if request.blueprint == 'cli' or not db.engine.dialect.has_table(db.engine, 'site_setting'):
+             # A more robust check for "is database ready?" might be needed
+             # For now, checking for 'site_setting' table existence implies migrations have run at least partially.
+             # If 'site_setting' doesn't exist, is_initial_admin_setup_complete() would likely fail.
+            return
+
+        # Check if setup is complete
+        # This needs to be callable even if the database is not fully populated,
+        # so is_initial_admin_setup_complete() must handle cases where SiteSetting table might be empty.
+        try:
+            setup_done = is_initial_admin_setup_complete()
+        except Exception as e:
+            # This might happen if the database isn't fully initialized yet (e.g., during first migration)
+            # We should probably let the request proceed or log an error.
+            # For safety, if we can't determine setup status, let's assume it's not done but avoid redirect loops.
+            current_app.logger.warning(f"Could not determine initial setup status: {e}. Allowing request to proceed to avoid loops during initial migration/setup phases.")
+            return
+
+
+        if not setup_done:
+            # Allow access to the setup blueprint, static files, and auth blueprint
+            if request.blueprint == 'setup' or \
+               request.endpoint == 'static' or \
+               request.blueprint == 'auth' or \
+               (request.blueprint == 'api_v1' and request.endpoint == 'api_v1.status_check'): # Allow API status check
+                return
+
+            # For all other endpoints, redirect to the setup page.
+            # This ensures that users are forced to complete setup first.
+            current_app.logger.info(f"Initial setup not complete. Redirecting to setup page from {request.endpoint}")
+            return redirect(url_for('setup.create_admin'))
+
     @app.before_request
     def before_request_handler():
         g.user = current_user
