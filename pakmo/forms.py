@@ -393,3 +393,37 @@ class CourseSectionForm(FlaskForm):
         if field.data and self.start_time.data:
             if field.data <= self.start_time.data:
                 raise ValidationError(_l('End time must be after start time.'))
+
+# --- Forms for Attendance (Phase 7) ---
+# Potentially an AttendanceForm for individual records or a more complex form for bulk entry.
+# To be defined when implementing attendance UI.
+
+class SelectAttendanceCriteriaForm(FlaskForm):
+    course_section_id = SelectField(_l('Course Section'), coerce=int, validators=[DataRequired(message=_l("Please select a course section."))])
+    attendance_date = DateField(_l('Attendance Date'), validators=[DataRequired()], format='%Y-%m-%d', default=datetime.date.today)
+    submit_select = SubmitField(_l('Load Students'))
+
+    def __init__(self, *args, **kwargs):
+        super(SelectAttendanceCriteriaForm, self).__init__(*args, **kwargs)
+        # course_section_id choices will be populated in the route
+
+
+class StudentAttendanceEntryForm(FlaskForm):
+    """Sub-form for a single student's attendance."""
+    student_person_id = HiddenField(validators=[DataRequired()])
+    # student_name will be displayed in the template, not a field here
+    status = SelectField(_l('Status'), choices=[
+        ('present', _l('Present')),
+        ('absent', _l('Absent')),
+        ('late', _l('Late')),
+        ('excused', _l('Excused'))
+    ], validators=[DataRequired()])
+    remarks = StringField(_l('Remarks'), validators=[Optional(), Length(max=255)])
+
+
+class BulkAttendanceForm(FlaskForm):
+    """Form for marking attendance for multiple students for a specific section and date."""
+    course_section_id = HiddenField(validators=[DataRequired()]) # To carry over selected section
+    attendance_date = HiddenField(validators=[DataRequired()]) # To carry over selected date
+    students_attendance = FieldList(FormField(StudentAttendanceEntryForm))
+    submit_save = SubmitField(_l('Save Attendance'))

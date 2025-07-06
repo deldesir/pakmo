@@ -383,3 +383,27 @@ class StudentGrade(db.Model):
     graded_by_person = relationship('Person', foreign_keys=[graded_by_person_id])
     __table_args__ = (UniqueConstraint('course_enrollment_id', 'course_evaluation_id', name='uq_student_evaluation_grade'),)
     def __repr__(self): return f'<StudentGrade Enr:{self.course_enrollment_id} Eval:{self.course_evaluation_id}>'
+
+# --- Phase 7: Attendance Model ---
+class Attendance(db.Model):
+    __tablename__ = 'attendance'
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    course_section_id = Column(Integer, ForeignKey('course_sections.id', ondelete='CASCADE'), nullable=False)
+    student_person_id = Column(Integer, ForeignKey('persons.id', ondelete='CASCADE'), nullable=False)
+    attendance_date = Column(Date, nullable=False)
+    status = Column(String(50), nullable=False)  # e.g., 'present', 'absent', 'late', 'excused'
+    remarks = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationships
+    course_section = relationship('CourseSection', backref=db.backref('attendance_records', lazy='dynamic', cascade="all, delete-orphan"))
+    student_person = relationship('Person', backref=db.backref('attendance_records', lazy='dynamic', cascade="all, delete-orphan"))
+
+    __table_args__ = (
+        UniqueConstraint('course_section_id', 'student_person_id', 'attendance_date', name='uq_section_student_date_attendance'),
+        CheckConstraint(status.in_(['present', 'absent', 'late', 'excused']), name='ck_attendance_status'),
+    )
+
+    def __repr__(self):
+        return f'<Attendance ID:{self.id} Section:{self.course_section_id} Student:{self.student_person_id} Date:{self.attendance_date} Status:{self.status}>'

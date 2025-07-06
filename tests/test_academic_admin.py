@@ -4,6 +4,7 @@ from pakmo.models import User, Person, Role, UserRole, Permission, RolePermissio
 from config import TestingConfig
 from werkzeug.security import generate_password_hash
 from datetime import date
+import html # Added for unescaping HTML entities in flash messages
 
 class AcademicAdminTestCase(unittest.TestCase):
 
@@ -82,7 +83,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'parent_id': 0 # Assuming 0 means no parent
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Academic period &#34;Test Fall 2024&#34; added successfully.', response.data)
+        self.assertIn('Academic period "Test Fall 2024" added successfully.', html.unescape(response.data.decode()))
         period = AcademicPeriod.query.filter_by(name='Test Fall 2024').first()
         self.assertIsNotNone(period)
         self.assertEqual(period.school_id, self.school.id)
@@ -108,7 +109,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'parent_id': 0
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Academic period "Updated AP Name" updated successfully.', response.data)
+        self.assertIn('Academic period "Updated AP Name" updated successfully.', html.unescape(response.data.decode()))
         updated_period = AcademicPeriod.query.get(period.id)
         self.assertEqual(updated_period.name, 'Updated AP Name')
         self.assertEqual(updated_period.start_date, date(2024,1,2))
@@ -120,7 +121,7 @@ class AcademicAdminTestCase(unittest.TestCase):
         period_id = period.id
         response = self.client.post(f'/admin/academic-periods/{period_id}/delete', follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Academic period "Delete Me AP" deleted successfully.', response.data)
+        self.assertIn('Academic period "Delete Me AP" deleted successfully.', html.unescape(response.data.decode()))
         deleted_period = AcademicPeriod.query.get(period_id)
         self.assertIsNone(deleted_period)
 
@@ -144,7 +145,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'is_enrollable': True
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Education level "Test Grade 1" added successfully.', response.data)
+        self.assertIn('Education level "Test Grade 1" added successfully.', html.unescape(response.data.decode()))
         level = EducationLevel.query.filter_by(name='Test Grade 1').first()
         self.assertIsNotNone(level)
         self.assertTrue(level.is_enrollable)
@@ -170,7 +171,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'is_enrollable': True
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Education level "Updated Level Name" updated successfully.', response.data)
+        self.assertIn('Education level "Updated Level Name" updated successfully.', html.unescape(response.data.decode()))
         updated_level = EducationLevel.query.get(level.id)
         self.assertEqual(updated_level.name, 'Updated Level Name')
         self.assertEqual(updated_level.level_type_name, 'Stage')
@@ -183,7 +184,7 @@ class AcademicAdminTestCase(unittest.TestCase):
         level_id = level.id
         response = self.client.post(f'/admin/education-levels/{level_id}/delete', follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Education level "Delete Me Level" deleted successfully.', response.data)
+        self.assertIn('Education level "Delete Me Level" deleted successfully.', html.unescape(response.data.decode()))
         deleted_level = EducationLevel.query.get(level_id)
         self.assertIsNone(deleted_level)
 
@@ -205,7 +206,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'code': 'MATH101'
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Subject "Test Mathematics" added successfully.', response.data)
+        self.assertIn('Subject "Test Mathematics" added successfully.', html.unescape(response.data.decode()))
         subject = Subject.query.filter_by(name='Test Mathematics').first()
         self.assertIsNotNone(subject)
         self.assertEqual(subject.code, 'MATH101')
@@ -229,7 +230,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'code': 'UPDS1'
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Subject "Updated Subject Name" updated successfully.', response.data)
+        self.assertIn('Subject "Updated Subject Name" updated successfully.', html.unescape(response.data.decode()))
         updated_subject = Subject.query.get(subject.id)
         self.assertEqual(updated_subject.name, 'Updated Subject Name')
         self.assertEqual(updated_subject.code, 'UPDS1')
@@ -241,7 +242,7 @@ class AcademicAdminTestCase(unittest.TestCase):
         subject_id = subject.id
         response = self.client.post(f'/admin/subjects/{subject_id}/delete', follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Subject "Delete Me Subject" deleted successfully.', response.data)
+        self.assertIn('Subject "Delete Me Subject" deleted successfully.', html.unescape(response.data.decode()))
         deleted_subject = Subject.query.get(subject_id)
         self.assertIsNone(deleted_subject)
 
@@ -273,7 +274,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'description': 'A test course for alpha phase.'
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Course "Test Course Alpha" added successfully.', response.data)
+        self.assertIn('Course "Test Course Alpha" added successfully.', html.unescape(response.data.decode()))
         course = NewCourse.query.filter_by(name='Test Course Alpha').first()
         self.assertIsNotNone(course)
         self.assertEqual(course.description, 'A test course for alpha phase.')
@@ -315,7 +316,7 @@ class AcademicAdminTestCase(unittest.TestCase):
             'description': 'Updated Description.'
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Course "Updated Course Name" updated successfully.', response.data)
+        self.assertIn('Course "Updated Course Name" updated successfully.', html.unescape(response.data.decode()))
         updated_course = NewCourse.query.get(course.id)
         self.assertEqual(updated_course.name, 'Updated Course Name')
         self.assertEqual(updated_course.description, 'Updated Description.')
@@ -333,9 +334,148 @@ class AcademicAdminTestCase(unittest.TestCase):
 
         response = self.client.post(f'/admin/new-courses/{course_id}/delete', follow_redirects=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Course "Delete Me Course" deleted successfully.', response.data)
+        self.assertIn('Course "Delete Me Course" deleted successfully.', html.unescape(response.data.decode()))
         deleted_course = NewCourse.query.get(course_id)
         self.assertIsNone(deleted_course)
+
+    # --- Attendance Management Tests ---
+    def _create_test_course_section_with_student(self, section_identifier="ATT-S1", student_email="student.attend@example.com"):
+        """Helper to create a course, section, student, and enrollment for attendance tests."""
+        from pakmo.models import CourseSection, CourseEnrollment # Local import for helper
+
+        ap = AcademicPeriod.query.filter_by(name='Test AP for Course').first()
+        if not ap:
+            ap = AcademicPeriod(name='Test AP for Course', school_id=self.school.id, start_date=date(2024,1,1), end_date=date(2024,12,31))
+            db.session.add(ap)
+
+        subj = Subject.query.filter_by(code='CRS-SUB-ATT').first()
+        if not subj:
+            subj = Subject(name='Test Subject for Attendance', school_id=self.school.id, code='CRS-SUB-ATT')
+            db.session.add(subj)
+
+        db.session.commit() # Commit AP and Subject before Course
+
+        course = NewCourse(name='Attendance Course Test', school_id=self.school.id, academic_period_id=ap.id, subject_id=subj.id)
+        db.session.add(course)
+        db.session.commit() # Commit course before section
+
+        section = CourseSection(
+            course_id=course.id, school_id=self.school.id,
+            academic_period_id=ap.id, section_identifier=section_identifier
+        )
+        db.session.add(section)
+
+        student_person = Person.query.filter_by(email=student_email).first()
+        if not student_person:
+            student_person = Person(first_name="Student", last_name="Attend", email=student_email)
+            db.session.add(student_person)
+
+        db.session.commit() # Commit section and person before enrollment
+
+        enrollment = CourseEnrollment(
+            student_person_id=student_person.id,
+            course_id=course.id,
+            course_section_id=section.id, # Enroll in specific section
+            school_id=self.school.id,
+            enrollment_date=date(2024,1,10),
+            status='enrolled'
+        )
+        db.session.add(enrollment)
+        db.session.commit()
+        return section, student_person
+
+    def test_manage_attendance_page_loads(self):
+        response = self.client.get('/admin/attendance/manage')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Manage Attendance', response.data)
+        self.assertIn(b'Select Course Section and Date', response.data)
+
+    def test_manage_attendance_select_section_and_date(self):
+        section, student = self._create_test_course_section_with_student()
+
+        attendance_date = date(2024, 3, 15)
+        response = self.client.post('/admin/attendance/manage', data={
+            'course_section_id': section.id,
+            'attendance_date': attendance_date.strftime('%Y-%m-%d'),
+            'submit_select': 'Load Students' # Name of the submit button
+        }, follow_redirects=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Mark Attendance for Section', response.data)
+        self.assertIn(f'Section "{section.section_identifier}"'.encode('utf-8'), response.data)
+        self.assertIn(f'on {attendance_date.strftime("%Y-%m-%d")}'.encode('utf-8'), response.data)
+        self.assertIn(student.first_name.encode('utf-8'), response.data)
+        self.assertIn(b'status', response.data) # Check for status dropdown
+        self.assertIn(b'remarks', response.data) # Check for remarks field
+
+    def test_manage_attendance_submit_attendance(self):
+        from pakmo.models import Attendance # Local import
+        section, student = self._create_test_course_section_with_student(section_identifier="ATT-S2", student_email="student.submit@example.com")
+
+        attendance_date = date(2024, 3, 16)
+
+        # First, load the form to get student IDs in the context of the form
+        self.client.post('/admin/attendance/manage', data={
+            'course_section_id': section.id,
+            'attendance_date': attendance_date.strftime('%Y-%m-%d'),
+            'submit_select': 'Load Students'
+        }, follow_redirects=True)
+
+        # Now submit the attendance data
+        response = self.client.post('/admin/attendance/manage', data={
+            'course_section_id': section.id, # Hidden field
+            'attendance_date': attendance_date.strftime('%Y-%m-%d'), # Hidden field
+            'students_attendance-0-student_person_id': student.id,
+            'students_attendance-0-status': 'late',
+            'students_attendance-0-remarks': 'Arrived 10 mins late',
+            'submit_save': 'Save Attendance' # Name of the save button
+        }, follow_redirects=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(f'Attendance for {attendance_date.strftime("%Y-%m-%d")} saved successfully.'.encode('utf-8'), response.data)
+
+        attendance_record = Attendance.query.filter_by(
+            course_section_id=section.id,
+            student_person_id=student.id,
+            attendance_date=attendance_date
+        ).first()
+        self.assertIsNotNone(attendance_record)
+        self.assertEqual(attendance_record.status, 'late')
+        self.assertEqual(attendance_record.remarks, 'Arrived 10 mins late')
+
+    def test_manage_attendance_prefills_existing_data(self):
+        from pakmo.models import Attendance # Local import
+        section, student = self._create_test_course_section_with_student(section_identifier="ATT-S3", student_email="student.prefill@example.com")
+
+        attendance_date = date(2024, 3, 17)
+
+        # Create an existing attendance record
+        existing_att = Attendance(
+            course_section_id=section.id,
+            student_person_id=student.id,
+            attendance_date=attendance_date,
+            status='absent',
+            remarks='Sick leave'
+        )
+        db.session.add(existing_att)
+        db.session.commit()
+
+        # Load the attendance page for this section and date
+        response = self.client.post('/admin/attendance/manage', data={
+            'course_section_id': section.id,
+            'attendance_date': attendance_date.strftime('%Y-%m-%d'),
+            'submit_select': 'Load Students'
+        }, follow_redirects=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Mark Attendance for Section', response.data)
+        # Check if the form field for status is pre-filled with 'absent'
+        # This is tricky to check directly in HTML for select, but we can check if 'selected' attribute is near 'absent'
+        # A more robust check might involve parsing HTML or ensuring the value is present in the input field if it were text.
+        # For select, we check if the option 'absent' is marked as selected.
+        self.assertIn(f'<option selected value="absent">'.encode('utf-8'), response.data)
+        self.assertIn(b'Sick leave', response.data) # Check if remarks are pre-filled
+
 
 if __name__ == '__main__':
     unittest.main()

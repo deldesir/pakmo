@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "bootstrap5/form.html" import render_form, render_field, render_form_row %}
+
+{% block title %}{{ title }} - {{ _('Admin') }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>{{ title }}</h1>
+    <hr>
+
+    {% include '_flash_messages.html' %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            {{ _('Select Course Section and Date') }}
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('admin.manage_attendance') }}" novalidate>
+                {{ select_form.hidden_tag() }}
+                {{ render_form_row([select_form.course_section_id, select_form.attendance_date], row_class="align-items-end") }}
+                <div class="row">
+                    <div class="col-md-12">
+                        {{ select_form.submit_select(class="btn btn-primary mt-3") }}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if selected_section and selected_date and bulk_form.students_attendance.entries %}
+    <div class="card">
+        <div class="card-header">
+            {{ _('Mark Attendance for Section "%(section_identifier)s" of "%(course_name)s" on %(date)s',
+                section_identifier=selected_section.section_identifier,
+                course_name=selected_section.course.name,
+                date=selected_date.strftime('%Y-%m-%d')) }}
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('admin.manage_attendance') }}" novalidate>
+                {{ bulk_form.hidden_tag() }}
+                {{ bulk_form.course_section_id() }} {# Hidden field to carry over section ID #}
+                {{ bulk_form.attendance_date() }} {# Hidden field to carry over date #}
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width: 30%;">{{ _('Student Name') }}</th>
+                                <th style="width: 25%;">{{ _('Status') }}</th>
+                                <th style="width: 45%;">{{ _('Remarks') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student_entry_form in bulk_form.students_attendance %}
+                                {% set student = students_to_display[loop.index0] %}
+                                <tr>
+                                    <td>
+                                        {{ student.first_name }} {{ student.last_name or '' }}
+                                        {{ student_entry_form.student_person_id() }} {# Hidden field with student_id #}
+                                    </td>
+                                    <td>{{ render_field(student_entry_form.status, field_class="form-control form-control-sm") }}</td>
+                                    <td>{{ render_field(student_entry_form.remarks, field_class="form-control form-control-sm") }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <hr>
+                <div class="text-right">
+                    {{ bulk_form.submit_save(class="btn btn-success") }}
+                     <a href="{{ url_for('admin.manage_attendance') }}" class="btn btn-outline-secondary">{{ _('Cancel / Change Section') }}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% elif 'submit_select' in request.form and not bulk_form.students_attendance.entries %}
+     <div class="alert alert-info" role="alert">
+        {{ _('No students are currently enrolled in section "%(section_identifier)s" of "%(course_name)s", or no active enrollments found.',
+            section_identifier=selected_section.section_identifier if selected_section else 'N/A',
+            course_name=selected_section.course.name if selected_section and selected_section.course else 'N/A') }}
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
