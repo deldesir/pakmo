@@ -245,10 +245,11 @@ def register_cli_commands(app):
 
     @app.cli.command('seed-core-setup')
     def seed_core_setup_command():
+        """Seeds essential permissions and the SystemAdmin role. Does NOT create a default admin user."""
         with app.app_context():
             seed_permissions_and_system_roles()
-            create_admin_user_if_not_exists()
-            print("Core setup (permissions, roles, sysadmin) complete.")
+            # create_admin_user_if_not_exists() # Removed: Admin creation is now interactive.
+            print("Core setup (permissions, roles) complete. Admin user should be created via interactive setup on first run.")
 
     @app.cli.command('seed-grading-infra')
     def seed_grading_infra_command():
