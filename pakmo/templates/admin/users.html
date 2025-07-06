@@ -42,8 +42,14 @@
                 {# Columns for Role, Department, Phone, Prof. Phone removed for now #}
                 <td class="action-buttons">
                     <a href="{{ url_for('admin.edit_user', user_id=user_data.id) }}" class="btn btn-primary btn-sm" title="{{ _('Edit User') }}"><i class="fas fa-edit"></i> {{ _('Edit') }}</a>
-                    {# Add a Delete button/form #}
-                    <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" style="display: inline-block;" class="delete-user-form">
+                    {% if user_data.person_id %} {# person_id should exist for these links #}
+                        <a href="{{ url_for('admin.student_contact_logs', person_id=user_data.person_id) }}" class="btn btn-info btn-sm" title="{{_('View Contact Logs')}}"><i class="fas fa-address-book"></i> {{_('Logs')}}</a>
+                        {% if user_data.is_student %}
+                        <a href="{{ url_for('admin.student_grades_overview', person_id=user_data.person_id) }}" class="btn btn-success btn-sm" title="{{_('View Grades Overview')}}"><i class="fas fa-graduation-cap"></i> {{_('Grades')}}</a>
+                        {% endif %}
+                    {% endif %}
+                    {# Add a Delete button/form - ensure user_data.id is used for delete action #}
+                    <form method="POST" action="{{ url_for('admin.delete_user', user_id=user_data.id) }}" style="display: inline-block;" class="delete-user-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-danger btn-sm delete-user-btn" title="{{ _('Delete User') }}">
                             <i class="fas fa-trash-alt"></i> {{ _('Delete') }}

@@ -36,22 +36,25 @@
                             <tr>
                                 <th style="width: 3%;">#</th>
                                 <th style="width: 20%;">{{ _('Student Name') }}</th>
-                                <th style="width: 20%;">{{ _('Grade Level (from Scale)') }}</th>
-                                <th style="width: 15%;">{{ _('Numeric Score') }}</th>
-                                <th style="width: 17%;">{{ _('Text Grade') }}</th>
-                                <th style="width: 25%;">{{ _('Comments') }}</th>
+                                <th style="width: 15%;">{{ _('Overall Course Grade') }}</th> {# New Column #}
+                                <th style="width: 20%;">{{ _('Grade Level (This Eval)') }}</th>
+                                <th style="width: 12%;">{{ _('Numeric Score (This Eval)') }}</th>
+                                <th style="width: 15%;">{{ _('Text Grade (This Eval)') }}</th>
+                                <th style="width: 15%;">{{ _('Comments (This Eval)') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for student_form_entry in form.grades %}
-                            <tr>
+                            {% set current_enrollment_id = student_form_entry.course_enrollment_id.data | int %}
+                            {% set enrollment = enrollments|selectattr('id', 'equalto', current_enrollment_id)|first %}
+                            <tr class="gradebook-row"> {# Added class for JS targeting #}
                                 <td>{{ loop.index }}</td>
                                 <td>
-                                    {# Find the student name from enrollments list based on course_enrollment_id #}
-                                    {% set current_enrollment_id = student_form_entry.course_enrollment_id.data | int %}
-                                    {% set student_person = (enrollments|selectattr('id', 'equalto', current_enrollment_id)|first).student_person %}
-                                    {{ student_person.first_name }} {{ student_person.last_name or '' }}
+                                    {{ enrollment.student_person.first_name }} {{ enrollment.student_person.last_name or '' }}
                                     {{ student_form_entry.course_enrollment_id() }} {# Hidden field #}
+                                </td>
+                                <td>
+                                    <span class="badge badge-secondary">{{ enrollment.current_grade_display }}</span>
                                 </td>
                                 <td>{{ render_field(student_form_entry.grade_scale_level_id, class="form-control form-control-sm") }}</td>
                                 <td>{{ render_field(student_form_entry.numeric_score, class="form-control form-control-sm") }}</td>
@@ -78,4 +81,106 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const gradeScaleLevels = {{ grade_scale_levels_json | tojson | safe }};
+    const evaluationScaleType = "{{ evaluation_scale_type or '' }}";
+
+    document.querySelectorAll('.gradebook-row').forEach(function(row, index) {
+        const gradeLevelSelect = row.querySelector('select[name^="grades-' + index + '-grade_scale_level_id"]');
+        const numericScoreInput = row.querySelector('input[name^="grades-' + index + '-numeric_score"]');
+        const textGradeInput = row.querySelector('input[name^="grades-' + index + '-text_grade"]');
+
+        // Initial state based on scale type
+        if (evaluationScaleType === 'pass_fail' || evaluationScaleType === 'descriptive') {
+            if (numericScoreInput) numericScoreInput.disabled = true;
+        } else if (evaluationScaleType === 'letter' || evaluationScaleType === 'numeric_range') {
+            // If a grade level is selected, numeric score might be non-editable or auto-filled
+            // If no grade level, numeric score is primary. Text grade might be secondary.
+        }
+
+
+        if (gradeLevelSelect && numericScoreInput) {
+            gradeLevelSelect.addEventListener('change', function () {
+                const selectedLevelId = parseInt(this.value, 10);
+                const selectedLevel = gradeScaleLevels.find(l => l.id === selectedLevelId);
+
+                if (selectedLevel) {
+                    if (selectedLevel.numeric_value !== null) {
+                        numericScoreInput.value = selectedLevel.numeric_value;
+                        // If scale type implies numeric value is primary, maybe disable direct numeric input
+                        // if (evaluationScaleType === 'letter') numericScoreInput.disabled = true;
+                    } else if (selectedLevel.min_score_inclusive !== null) {
+                        // For ranges, often the numeric_score field is for the actual score achieved by student.
+                        // The level selection shows which band it falls into.
+                        // So, don't auto-fill numeric_score from min_score_inclusive for ranges.
+                        // numericScoreInput.disabled = false;
+                    } else {
+                        // numericScoreInput.disabled = (evaluationScaleType === 'pass_fail' || evaluationScaleType === 'descriptive');
+                    }
+                    if (evaluationScaleType === 'pass_fail' || evaluationScaleType === 'descriptive') {
+                         if (textGradeInput && !textGradeInput.value) textGradeInput.value = selectedLevel.label; // Auto-fill text grade
+                    }
+                    // Visual cue for passing/failing
+                    if (selectedLevel.is_passing_grade === false) {
+                        row.classList.add('table-danger');
+                    } else {
+                        row.classList.remove('table-danger');
+                    }
+
+                } else { // '-- Select Level --' or error
+                    row.classList.remove('table-danger');
+                    // numericScoreInput.disabled = (evaluationScaleType === 'pass_fail' || evaluationScaleType === 'descriptive');
+                }
+            });
+            // Trigger change on load to apply initial visual cue
+            if (gradeLevelSelect.value !== "0") {
+                gradeLevelSelect.dispatchEvent(new Event('change'));
+            }
+        }
+
+        if (numericScoreInput && gradeLevelSelect && gradeScaleLevels.length > 0) {
+            numericScoreInput.addEventListener('input', function() {
+                const currentScore = parseFloat(this.value);
+                if (isNaN(currentScore)) {
+                    // gradeLevelSelect.value = "0"; // Reset if score is invalid
+                    return;
+                }
+
+                let matchedLevelId = "0"; // Default to '-- Select Level --'
+                // Try to find a matching level. Iterate in reverse if levels are ordered high-to-low.
+                for (const level of gradeScaleLevels) { // Assuming levels are somewhat ordered
+                    if (level.min_score_inclusive !== null && level.max_score_exclusive !== null) {
+                        if (currentScore >= level.min_score_inclusive && currentScore < level.max_score_exclusive) {
+                            matchedLevelId = level.id.toString();
+                            break;
+                        }
+                    } else if (level.min_score_inclusive !== null) { // Min score only (e.g. 90+ is A)
+                         if (currentScore >= level.min_score_inclusive) {
+                            // This logic is tricky if multiple levels match (e.g. 90+ for A, 80+ for B)
+                            // Need to ensure levels are ordered and we pick the best match.
+                            // For simplicity, if numeric_value is present and matches, use that.
+                            if (level.numeric_value !== null && Math.abs(level.numeric_value - currentScore) < 0.01) { // tolerance for float
+                                matchedLevelId = level.id.toString();
+                                break;
+                            }
+                            // If no numeric_value, this simple min_score check might not be enough without ordering.
+                            // For now, let's assume this means "at least this score for this label"
+                            // but only if it's better than previous match (if any)
+                         }
+                    }
+                    // Note: Matching based on numeric_value directly might be for scales where numeric_value IS the score.
+                }
+                if (gradeLevelSelect.value !== matchedLevelId) {
+                     gradeLevelSelect.value = matchedLevelId;
+                }
+            });
+        }
+    });
+});
+</script>
 {% endblock %}

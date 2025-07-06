@@ -34,21 +34,21 @@ def get_engine_url():
 
 # add your model's MetaData object here
 # for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-config.set_main_option('sqlalchemy.url', get_engine_url())
-target_db = current_app.extensions['migrate'].db
+from pakmo import db as application_db # Explicitly import the db object
+target_metadata = application_db.metadata # Use its metadata
+# config.set_main_option('sqlalchemy.url', get_engine_url()) # sqlalchemy.url will be set by Flask-Migrate from app config
+# target_db = current_app.extensions['migrate'].db # No longer solely relying on this for metadata
+# Ensure target_metadata is globally available if get_metadata is to use it directly.
+# It's defined above, so get_metadata can just return it.
 
 # other values from the config, defined by the needs of env.py,
-# can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
 
 
 def get_metadata():
-    if hasattr(target_db, 'metadatas'):
-        return target_db.metadatas[None]
-    return target_db.metadata
+    # target_metadata is now defined globally in this script from application_db.metadata
+    return target_metadata
 
 
 def run_migrations_offline():
