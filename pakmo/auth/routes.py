@@ -4,6 +4,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from .forms import RegistrationForm, LoginForm # Updated form import
 from ..models import User, Person
 from .. import db
+from ..utils.redirects import local_redirect_target
 from . import bp
 from flask_babel import _
 
@@ -54,7 +55,7 @@ def login():
         if user and check_password_hash(user.password_hash, form.password.data):
             login_user(user, remember=form.remember_me.data)
             flash(_('Logged in successfully.'), 'success')
-            next_page = request.args.get('next')
+            next_page = local_redirect_target(request.args.get('next'))
             return redirect(next_page or url_for('main.index'))
         else:
             flash(_('Login Unsuccessful. Please check username and password.'), 'danger') # Updated message
